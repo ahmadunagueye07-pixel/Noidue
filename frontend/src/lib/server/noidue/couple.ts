@@ -241,6 +241,12 @@ export async function loadCoupleContext(userId: string): Promise<CoupleContext> 
     trialEndsAt: c.trialEndsAt,
     premiumUntil: c.premiumUntil,
     createdAt: c.createdAt,
+    since: c.since,
+    city: c.city,
+    ritualTimePrev: c.ritualTimePrev,
+    ritualTimeChangedDay: c.ritualTimeChangedDay,
+    closedAt: c.closedAt,
+    formerMemberId: c.formerMemberId,
   };
   return { userId, partnerId: partner.userId, couple };
 }
