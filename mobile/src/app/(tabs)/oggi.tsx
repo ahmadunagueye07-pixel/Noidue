@@ -82,7 +82,7 @@ export default function Oggi() {
     setMoodOpen(false);
     if (ritualStep) {
       setRitualStep(false);
-      router.push('/(tabs)/domanda');
+      router.push('/(tabs)/domanda?rituale=1');
     }
   };
 
@@ -90,7 +90,7 @@ export default function Oggi() {
     if (!t?.mood?.mine) {
       setRitualStep(true);
       setMoodOpen(true);
-    } else router.push('/(tabs)/domanda');
+    } else router.push('/(tabs)/domanda?rituale=1');
   };
 
   const hour = new Date().getHours();

@@ -41,6 +41,7 @@ import * as SunDimM from 'phosphor-react-native/src/icons/SunDim';
 import * as CaretRightM from 'phosphor-react-native/src/icons/CaretRight';
 import * as LockSimpleM from 'phosphor-react-native/src/icons/LockSimple';
 import * as ArrowLeftM from 'phosphor-react-native/src/icons/ArrowLeft';
+import * as ClockCounterClockwiseM from 'phosphor-react-native/src/icons/ClockCounterClockwise';
 
 export const AirplaneTilt = AirplaneTiltM.AirplaneTiltIcon as Icon;
 export const AppleLogo = AppleLogoM.AppleLogoIcon as Icon;
@@ -82,3 +83,4 @@ export const SunDim = SunDimM.SunDimIcon as Icon;
 export const CaretRight = CaretRightM.CaretRightIcon as Icon;
 export const LockSimple = LockSimpleM.LockSimpleIcon as Icon;
 export const ArrowLeft = ArrowLeftM.ArrowLeftIcon as Icon;
+export const ClockCounterClockwise = ClockCounterClockwiseM.ClockCounterClockwiseIcon as Icon;
