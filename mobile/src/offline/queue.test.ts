@@ -100,4 +100,27 @@ describe('createOfflineQueue', () => {
     await Promise.all([q.flush(), q.flush()]);
     expect(send).toHaveBeenCalledTimes(1);
   });
+
+  it('signale un élément refusé pour de bon (onDrop)', async () => {
+    const dropped: string[] = [];
+    const q = createOfflineQueue({
+      store: memoryKv(),
+      send: async () => {
+        throw new ApiError('INVALID_DAY', 400);
+      },
+      onDrop: (i, code) => {
+        dropped.push(`${i.clientId}:${code}`);
+      },
+    });
+    await q.enqueue(item('c9'));
+    expect(await q.flush()).toEqual({ sent: 0, left: 0 });
+    expect(dropped).toEqual(['c9:INVALID_DAY']);
+  });
+
+  it('clear() vide la file (déconnexion)', async () => {
+    const q = createOfflineQueue({ store: memoryKv(), send: async () => undefined });
+    await q.enqueue(item('c1'));
+    await q.clear();
+    expect(await q.pending()).toEqual([]);
+  });
 });

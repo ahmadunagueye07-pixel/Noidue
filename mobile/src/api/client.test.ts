@@ -74,6 +74,34 @@ describe('createApi', () => {
     expect(storage.clear).toHaveBeenCalled();
   });
 
+  it('refresh en erreur serveur → jetons gardés, erreur réessayable', async () => {
+    const storage = memoryStorage(OLD);
+    const fetch = vi.fn(async (url: string) =>
+      url.endsWith('/refresh') ? json(503, {}) : json(401, { error: 'UNAUTHORIZED' }),
+    );
+    const api = createApi({ baseUrl: 'https://x', storage, fetch });
+    await expect(api.get('/a')).rejects.toMatchObject({ code: 'SERVER', status: 503 });
+    expect(storage.clear).not.toHaveBeenCalled();
+    expect(storage.value).toEqual(OLD);
+  });
+
+  it('refresh 409 (verrou serveur) → on réessaie puis on rejoue', async () => {
+    let refreshes = 0;
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/refresh'))
+        return ++refreshes === 1
+          ? json(409, { error: 'CONFLICT' })
+          : json(200, { accessToken: 'new', refreshToken: 'r2' });
+      const auth = (init?.headers as Record<string, string>).authorization;
+      return auth === 'Bearer new' ? json(200, { ok: 3 }) : json(401, { error: 'UNAUTHORIZED' });
+    });
+    const storage = memoryStorage(OLD);
+    const api = createApi({ baseUrl: 'https://x', storage, fetch });
+    expect(await api.get('/a')).toEqual({ ok: 3 });
+    expect(refreshes).toBe(2);
+    expect(storage.clear).not.toHaveBeenCalled();
+  });
+
   it('erreur réseau → OFFLINE ; erreur serveur → son code', async () => {
     const offline = createApi({
       baseUrl: 'https://x',

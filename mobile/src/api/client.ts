@@ -24,6 +24,7 @@ export interface Api {
   post<T>(path: string, body?: unknown): Promise<T>;
   patch<T>(path: string, body?: unknown): Promise<T>;
   put<T>(path: string, body?: unknown): Promise<T>;
+  del<T>(path: string): Promise<T>;
   /** Connexion (Apple, Google, test) : enregistre les jetons reçus. */
   signIn(path: string, body: unknown): Promise<MobileSession>;
   signOut(): Promise<void>;
@@ -90,16 +91,34 @@ export function createApi(deps: Deps): Api {
     throw new ApiError('SESSION_EXPIRED', 401);
   }
 
+  /**
+   * Un seul refresh à la fois. `null` = le serveur refuse la session (401/403) :
+   * on déconnecte. Toute autre erreur (réseau, 5xx, 429) est passagère : les
+   * jetons sont gardés et l'erreur remonte, réessayable.
+   */
   function refresh(current: Tokens): Promise<Tokens | null> {
     if (!refreshing) {
       refreshing = (async () => {
         try {
-          const res = await raw('POST', REFRESH_PATH, { refreshToken: current.refreshToken }, null);
-          if (!res.ok) return null;
-          const s = (await res.json()) as Tokens;
-          const next = { accessToken: s.accessToken, refreshToken: s.refreshToken };
-          await deps.storage.set(next);
-          return next;
+          for (let attempt = 1; ; attempt++) {
+            const res = await raw(
+              'POST',
+              REFRESH_PATH,
+              { refreshToken: current.refreshToken },
+              null,
+            );
+            if (res.status === 401 || res.status === 403) return null;
+            // 409 : un autre refresh du même compte est en cours côté serveur.
+            if (res.status === 409 && attempt < 3) {
+              await new Promise((r) => setTimeout(r, 400 * attempt));
+              continue;
+            }
+            if (!res.ok) return parse<never>(res);
+            const s = (await res.json()) as Tokens;
+            const next = { accessToken: s.accessToken, refreshToken: s.refreshToken };
+            await deps.storage.set(next);
+            return next;
+          }
         } finally {
           refreshing = null;
         }
@@ -125,6 +144,7 @@ export function createApi(deps: Deps): Api {
     post: (p, b) => request('POST', p, b),
     patch: (p, b) => request('PATCH', p, b),
     put: (p, b) => request('PUT', p, b),
+    del: (p) => request('DELETE', p),
     async signIn(path, body) {
       const session = await parse<MobileSession>(await raw('POST', path, body, null));
       await deps.storage.set({

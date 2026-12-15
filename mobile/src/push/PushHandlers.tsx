@@ -47,9 +47,7 @@ export function PushHandlers() {
       if (to) router.navigate(to);
     };
 
-    // Ouverture de l'app depuis une notification (app fermée).
-    void Notifications.getLastNotificationResponseAsync().then((r) => r && open(r));
-
+    // App fermée : c'est l'écran d'accueil (app/index.tsx) qui suit la notification.
     const received = Notifications.addNotificationReceivedListener((n) => {
       const data = n.request.content.data;
       if (refreshesToday(data)) void queryClient.invalidateQueries({ queryKey: todayKey });

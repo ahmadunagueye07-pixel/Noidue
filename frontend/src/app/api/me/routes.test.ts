@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { prismaMock } from '@/test-utils/prisma-mock';
 import { asUser } from '@/test-utils/noidue-auth';
-import { PUT as putPushToken } from './push-token/route';
+import { DELETE as deletePushToken, PUT as putPushToken } from './push-token/route';
 import { PATCH as patchProfile } from './profile/route';
 
 describe('PUT /api/me/push-token', () => {
@@ -23,6 +23,26 @@ describe('PUT /api/me/push-token', () => {
     expect(prismaMock.user.update).toHaveBeenCalledWith({
       where: { id: 'u1' },
       data: { pushToken: token },
+    });
+  });
+
+  it('detaches the token from any other account on the same phone', async () => {
+    const token = 'ExponentPushToken[yyyyyyyyyyyyyyyyyyyyyy]';
+    await putPushToken(asUser('u2', 'PUT', '/api/me/push-token', { token }));
+    expect(prismaMock.user.updateMany).toHaveBeenCalledWith({
+      where: { pushToken: token, id: { not: 'u2' } },
+      data: { pushToken: null },
+    });
+  });
+});
+
+describe('DELETE /api/me/push-token', () => {
+  it('clears the token at sign-out', async () => {
+    const res = await deletePushToken(asUser('u1', 'DELETE', '/api/me/push-token'));
+    expect(res.status).toBe(204);
+    expect(prismaMock.user.update).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { pushToken: null },
     });
   });
 });

@@ -2,6 +2,7 @@
 import 'server-only';
 import { prisma } from '@/lib/server/prisma';
 import { createLogger } from '@/lib/server/logger';
+import { LATEST_RITUAL } from './couple';
 import { coupleDay, localTime } from './day';
 import { enqueuePush } from './push';
 import { ensureQuestion } from './ritual';
@@ -12,7 +13,7 @@ const MAX_ATTEMPTS = 5;
 const BACKOFF_MS = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000];
 const STUCK_MS = 2 * 60_000;
 const REMINDER_AT = '22:30';
-const QUIET_FROM = '23:30';
+const QUIET_FROM = LATEST_RITUAL;
 
 export interface DrainDeps {
   fetch?: typeof fetch;
@@ -142,53 +143,84 @@ export async function drainPushJobs(
 /**
  * Evening clock, run every 5 minutes: the ritual push at the couple's time,
  * then one reminder at 22:30 for whoever has not answered. Nothing after 23:30.
+ *
+ * Scales with the evening, not the user base: couples are fetched per time
+ * zone and only once their ritual time has passed, and the "already sent?"
+ * checks are batched (a few queries per zone, not per couple).
  */
 export async function runRitualTick(
   deps: { now?: Date } = {},
 ): Promise<{ ritual: number; reminder: number }> {
   const now = deps.now ?? new Date();
-  const couples = await prisma.couple.findMany({
-    where: { members: { some: {} } },
-    include: { members: { include: { user: { select: { id: true, firstName: true } } } } },
+  const zones = await prisma.couple.findMany({
+    distinct: ['timezone'],
+    select: { timezone: true },
   });
   let ritual = 0;
   let reminder = 0;
-  for (const c of couples) {
-    if (c.members.length !== 2) continue;
-    const t = localTime(now, c.timezone);
-    if (t < c.ritualTime || t >= QUIET_FROM) continue;
-    const day = coupleDay(now, c.timezone);
-    await ensureQuestion(c.id, day);
-    for (const m of c.members) {
-      const before = await prisma.pushJob.count({
-        where: { dedupeKey: `ritual:${c.id}:${day}:${m.userId}` },
-      });
-      if (before) continue;
-      await enqueuePush(prisma, {
-        userId: m.userId,
-        kind: 'ritual',
-        dedupeKey: `ritual:${c.id}:${day}:${m.userId}`,
-      });
-      ritual++;
-    }
-    if (t < REMINDER_AT) continue;
-    const answered = new Set(
-      (
-        await prisma.answer.findMany({ where: { coupleId: c.id, day }, select: { userId: true } })
-      ).map((a) => a.userId),
+  for (const { timezone } of zones) {
+    const t = localTime(now, timezone);
+    if (t >= QUIET_FROM) continue;
+    const day = coupleDay(now, timezone);
+    const couples = await prisma.couple.findMany({
+      where: { timezone, ritualTime: { lte: t }, members: { some: {} } },
+      include: { members: { include: { user: { select: { id: true, firstName: true } } } } },
+    });
+    const pairs = couples.filter((c) => c.members.length === 2);
+    if (pairs.length === 0) continue;
+
+    const ritualKey = (coupleId: string, userId: string) => `ritual:${coupleId}:${day}:${userId}`;
+    const reminderKey = (coupleId: string, userId: string) =>
+      `reminder:${coupleId}:${day}:${userId}`;
+    const wanted = pairs.flatMap((c) =>
+      c.members.flatMap((m) => [ritualKey(c.id, m.userId), reminderKey(c.id, m.userId)]),
     );
-    for (const m of c.members) {
-      if (answered.has(m.userId)) continue;
-      const key = `reminder:${c.id}:${day}:${m.userId}`;
-      if (await prisma.pushJob.count({ where: { dedupeKey: key } })) continue;
-      const other = c.members.find((x) => x.userId !== m.userId)!;
-      await enqueuePush(
-        prisma,
-        answered.has(other.userId)
-          ? { userId: m.userId, kind: 'reminder', dedupeKey: key, nome: other.user.firstName }
-          : { userId: m.userId, kind: 'flame_risk', dedupeKey: key },
-      );
-      reminder++;
+    const sent = new Set(
+      (
+        await prisma.pushJob.findMany({
+          where: { dedupeKey: { in: wanted } },
+          select: { dedupeKey: true },
+        })
+      ).map((j) => j.dedupeKey),
+    );
+
+    for (const c of pairs) {
+      const todo = c.members.filter((m) => !sent.has(ritualKey(c.id, m.userId)));
+      if (todo.length === 0) continue;
+      await ensureQuestion(c.id, day);
+      for (const m of todo) {
+        await enqueuePush(prisma, {
+          userId: m.userId,
+          kind: 'ritual',
+          dedupeKey: ritualKey(c.id, m.userId),
+        });
+        ritual++;
+      }
+    }
+
+    if (t < REMINDER_AT) continue;
+    const pending = pairs.filter((c) =>
+      c.members.some((m) => !sent.has(reminderKey(c.id, m.userId))),
+    );
+    if (pending.length === 0) continue;
+    const answers = await prisma.answer.findMany({
+      where: { coupleId: { in: pending.map((c) => c.id) }, day },
+      select: { coupleId: true, userId: true },
+    });
+    const answered = new Set(answers.map((a) => `${a.coupleId}:${a.userId}`));
+    for (const c of pending) {
+      for (const m of c.members) {
+        const key = reminderKey(c.id, m.userId);
+        if (sent.has(key) || answered.has(`${c.id}:${m.userId}`)) continue;
+        const other = c.members.find((x) => x.userId !== m.userId)!;
+        await enqueuePush(
+          prisma,
+          answered.has(`${c.id}:${other.userId}`)
+            ? { userId: m.userId, kind: 'reminder', dedupeKey: key, nome: other.user.firstName }
+            : { userId: m.userId, kind: 'flame_risk', dedupeKey: key },
+        );
+        reminder++;
+      }
     }
   }
   return { ritual, reminder };

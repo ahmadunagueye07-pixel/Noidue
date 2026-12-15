@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { Prisma } from '@prisma/client';
 import { prismaMock } from '@/test-utils/prisma-mock';
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, type JWTVerifyGetKey } from 'jose';
 import { verifyToken, verifyRefreshToken } from '@/lib/server/auth';
@@ -153,6 +154,24 @@ describe('signInMobile', () => {
     expect(arg.data.email).toBe('marco@gmail.com');
     expect(arg.data.firstName).toBe('Marco');
     expect(arg.data.emailVerifiedAt).toBeInstanceOf(Date);
+  });
+
+  it("double tap on first sign-in: the losing request returns the winner's session", async () => {
+    prismaMock.oAuthAccount.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      user: {
+        id: 'u4',
+        email: 'marco@gmail.com',
+        tokenVersion: 0,
+        firstName: 'Marco',
+        status: 'ACTIVE',
+      },
+    } as never);
+    prismaMock.user.findUnique.mockResolvedValue(null);
+    prismaMock.user.create.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: '5' }),
+    );
+    const s = await signInMobile(identity, 'google');
+    expect(s.user).toEqual({ id: 'u4', firstName: 'Marco' });
   });
 
   it('refuses a suspended account', async () => {

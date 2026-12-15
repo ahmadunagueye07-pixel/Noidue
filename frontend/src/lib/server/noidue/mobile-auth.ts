@@ -3,6 +3,7 @@
 // fournisseur, puis on émet nos propres jetons en JSON (pas de cookies).
 // N'utilise que les exports de `@/lib/server/auth` (fichier protégé).
 import 'server-only';
+import { Prisma } from '@prisma/client';
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import { createAccessToken, createRefreshToken } from '@/lib/server/auth';
 import { prisma } from '@/lib/server/prisma';
@@ -147,6 +148,29 @@ export async function signInMobile(
   });
   if (linked) return issueSession(linked.user);
 
+  // Double tap on first sign-in: the other request may create the user or the
+  // link first (P2002). Look the link up, else go round once more.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await linkAndIssue(identity, provider, email, displayName);
+    } catch (err) {
+      if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) throw err;
+      const again = await prisma.oAuthAccount.findUnique({
+        where: { provider_providerAccountId: { provider, providerAccountId: identity.sub } },
+        select: { user: { select: USER_SELECT } },
+      });
+      if (again) return issueSession(again.user);
+      if (attempt >= 2) throw err;
+    }
+  }
+}
+
+async function linkAndIssue(
+  identity: ProviderIdentity,
+  provider: MobileProvider,
+  email: string,
+  displayName: string | null,
+): Promise<MobileSession> {
   let user = await prisma.user.findUnique({ where: { email }, select: USER_SELECT });
   if (user) {
     if (!user.firstName && displayName) {

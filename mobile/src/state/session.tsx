@@ -59,6 +59,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const path = item.kind === 'answer' ? '/api/couple/answers' : '/api/couple/mood';
         await api.post(path, item.body);
       },
+      // Une réponse refusée pour de bon (ex. partie trop tard) : on la rend au
+      // brouillon et on prévient l'écran Domanda — jamais de perte silencieuse.
+      onDrop: async (item, code) => {
+        if (item.kind !== 'answer') return;
+        const a = item.body as { day: string; text: string; clientId: string };
+        await prefs.remove(`queued:${a.day}`);
+        if (code !== 'ALREADY_SEALED') {
+          await prefs.set(`draft:${a.day}`, { text: a.text, clientId: a.clientId });
+          await prefs.set('lostAnswer', { day: a.day, text: a.text, code });
+        }
+        void queryClient.invalidateQueries({ queryKey: ['today'] });
+      },
     });
     return { api, queue, queryClient };
   }, []);
@@ -114,6 +126,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return session;
     },
     async signOut() {
+      // Le téléphone ne doit plus rien recevoir ni envoyer pour ce compte.
+      await value.api.del('/api/me/push-token').catch(() => undefined);
+      await value.queue.clear();
+      await prefs.removePrefix('draft:');
+      await prefs.removePrefix('queued:');
+      await prefs.remove('lostAnswer');
       await value.api.signOut();
       await prefs.remove('me');
       await prefs.remove('onboardingDone');

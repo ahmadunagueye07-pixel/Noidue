@@ -105,10 +105,29 @@ describeDb('couple', () => {
     expect(ctx.couple.id).toBe(c.id);
   });
 
+  it('two people joining the same code at once: one wins, the other gets COUPLE_FULL', async () => {
+    const g = await makeUser('Giulia');
+    const c = await createCouple(g, NOW);
+    const [m, l] = await Promise.all([makeUser('Marco'), makeUser('Luca')]);
+    const results = await Promise.allSettled([
+      joinCouple(m, c.inviteCode, NOW),
+      joinCouple(l, c.inviteCode, NOW),
+    ]);
+    const ok = results.filter((r) => r.status === 'fulfilled');
+    const ko = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+    expect(ok).toHaveLength(1);
+    expect(ko).toHaveLength(1);
+    expect(ko[0]!.reason).toMatchObject({ code: 'COUPLE_FULL' });
+  });
+
   it('settings validate ritual time and time zone', async () => {
     const g = await makeUser('Giulia');
     await createCouple(g, NOW);
     await expect(updateSettings(g, { ritualTime: '25:00' })).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+    // After 23:30 the evening clock is quiet: the ritual push could never leave.
+    await expect(updateSettings(g, { ritualTime: '23:45' })).rejects.toMatchObject({
       code: 'INVALID_INPUT',
     });
     await expect(updateSettings(g, { timezone: 'Mars/Base' })).rejects.toMatchObject({

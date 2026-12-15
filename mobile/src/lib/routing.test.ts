@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CoupleState } from '../api/types';
-import { nextRoute } from './routing';
+import { entryWithPush, nextRoute } from './routing';
 
 const couple = (status: CoupleState['status']) => ({ status }) as CoupleState;
 
@@ -37,5 +37,12 @@ describe('nextRoute', () => {
     expect(nextRoute({ session: true, couple: null, onboardingDone: true })).toBe(
       '/inizio/collega',
     );
+  });
+
+  it('notification touchée app fermée → son écran, si on va vers les onglets', () => {
+    expect(entryWithPush('/(tabs)/oggi', '/(tabs)/domanda')).toBe('/(tabs)/domanda');
+    expect(entryWithPush('/(tabs)/oggi', null)).toBe('/(tabs)/oggi');
+    // Pas encore d'espace complet : l'accueil garde la main.
+    expect(entryWithPush('/inizio/collega', '/(tabs)/domanda')).toBe('/inizio/collega');
   });
 });

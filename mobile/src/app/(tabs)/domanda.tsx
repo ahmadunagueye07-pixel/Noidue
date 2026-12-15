@@ -28,6 +28,7 @@ import {
   SealedVeil,
 } from '../../components/domanda';
 import { Notice, PrimaryButton, TextButton } from '../../components/ui';
+import { shortItalianDate } from '../../lib/dates';
 import { messageFor } from '../../lib/errors.it';
 import { domandaState, veilModel } from '../../lib/sealed';
 import { prefs } from '../../lib/storage';
@@ -37,6 +38,12 @@ import { colors } from '../../theme/colors';
 interface Draft {
   text: string;
   clientId: string;
+}
+
+interface LostAnswer {
+  day: string;
+  text: string;
+  code: string;
 }
 
 export default function Domanda() {
@@ -52,6 +59,7 @@ export default function Domanda() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [queued, setQueued] = useState<string | null>(null);
+  const [lost, setLost] = useState<LostAnswer | null>(null);
 
   const t = today.data;
   const myName = couple?.me.firstName ?? me?.firstName ?? '';
@@ -75,15 +83,38 @@ export default function Domanda() {
     void prefs.set(`draft:${t.day}`, next);
   };
 
+  // Ce que la file hors ligne a pu changer : réponse partie, ou refusée (rendue au brouillon).
+  const reloadLocal = useCallback(async () => {
+    setLost(await prefs.get<LostAnswer | null>('lostAnswer', null));
+    if (!t?.day) return;
+    setQueued(await prefs.get<string | null>(`queued:${t.day}`, null));
+    const d = await prefs.get<Draft | null>(`draft:${t.day}`, null);
+    if (d) setDraft(d);
+  }, [t?.day]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void reloadLocal();
+    }, [reloadLocal]),
+  );
+
+  const dismissLost = () => {
+    setLost(null);
+    void prefs.remove('lostAnswer');
+  };
+
   // Attente de l'autre : on regarde toutes les 3 s tant que l'écran est ouvert.
   useFocusEffect(
     useCallback(() => {
       if (state !== 'waiting' && !queued) return;
       const id = setInterval(() => {
-        void queue.flush().then(() => qc.invalidateQueries({ queryKey: todayKey }));
+        void queue
+          .flush()
+          .then(reloadLocal)
+          .then(() => qc.invalidateQueries({ queryKey: todayKey }));
       }, 3000);
       return () => clearInterval(id);
-    }, [state, queued, queue, qc]),
+    }, [state, queued, queue, qc, reloadLocal]),
   );
 
   // Une réponse en file part dès que le serveur la connaît.
@@ -267,6 +298,19 @@ export default function Domanda() {
               text="Connessione assente · La tua risposta resta salvata sul telefono e parte da sola."
               action="Riprova"
               onAction={() => void queue.flush().then(() => today.refetch())}
+            />
+          </View>
+        ) : null}
+        {lost ? (
+          <View style={{ marginTop: 12 }}>
+            <Notice
+              text={
+                lost.day === t?.day
+                  ? `La tua risposta non è partita. ${messageFor(lost.code)} L'abbiamo rimessa qui sotto: puoi sigillarla di nuovo.`
+                  : `La tua risposta del ${shortItalianDate(lost.day)} non è partita in tempo: «${lost.text.slice(0, 80)}${lost.text.length > 80 ? '…' : ''}»`
+              }
+              action="Ho capito"
+              onAction={dismissLost}
             />
           </View>
         ) : null}

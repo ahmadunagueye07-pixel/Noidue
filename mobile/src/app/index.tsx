@@ -1,15 +1,31 @@
 // Porte d'entrée : envoie vers le bon écran selon session, couple et onboarding.
+import * as Notifications from 'expo-notifications';
 import { Redirect } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
-import { nextRoute } from '../lib/routing';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, View } from 'react-native';
+import { routeForPush } from '../push/routes';
+import { entryWithPush, nextRoute } from '../lib/routing';
 import { useCouple, useSession } from '../state/session';
 import { colors } from '../theme/colors';
 
 export default function Gate() {
   const { signedIn, onboardingDone } = useSession();
   const couple = useCouple();
+  // App ouverte en touchant une notification : on la lit avant de rediriger.
+  const [push, setPush] = useState<ReturnType<typeof routeForPush> | undefined>(
+    Platform.OS === 'web' ? null : undefined,
+  );
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    void Notifications.getLastNotificationResponseAsync()
+      .then((r) => {
+        setPush(r ? routeForPush(r.notification.request.content.data) : null);
+        if (r) void Notifications.clearLastNotificationResponseAsync();
+      })
+      .catch(() => setPush(null));
+  }, []);
 
-  if (signedIn && couple.isPending) {
+  if ((signedIn && couple.isPending) || push === undefined) {
     return (
       <View
         style={{
@@ -29,7 +45,10 @@ export default function Gate() {
 
   return (
     <Redirect
-      href={nextRoute({ session: signedIn, couple: couple.data ?? null, onboardingDone })}
+      href={entryWithPush(
+        nextRoute({ session: signedIn, couple: couple.data ?? null, onboardingDone }),
+        push,
+      )}
     />
   );
 }

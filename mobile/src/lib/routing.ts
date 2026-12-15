@@ -13,3 +13,14 @@ export function nextRoute(state: {
   if (state.onboardingDone) return '/(tabs)/oggi';
   return state.couple.status === 'COMPLETE' ? '/inizio/progetti' : '/inizio/collega';
 }
+
+/**
+ * Ouverture depuis une notification (app fermée) : on va droit à l'écran
+ * qu'elle annonce, mais seulement quand l'accueil mène de toute façon aux onglets.
+ */
+export function entryWithPush(
+  entry: EntryRoute,
+  pushRoute: '/(tabs)/domanda' | '/(tabs)/oggi' | null,
+): EntryRoute | '/(tabs)/domanda' {
+  return entry === '/(tabs)/oggi' && pushRoute ? pushRoute : entry;
+}

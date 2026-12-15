@@ -54,4 +54,9 @@ export const prefs = {
   set: (key: string, value: unknown) =>
     AsyncStorage.setItem(`noidue.${key}`, JSON.stringify(value)),
   remove: (key: string) => AsyncStorage.removeItem(`noidue.${key}`),
+  /** Supprime toutes les clés qui commencent par `prefix` (ex. « draft: »). */
+  async removePrefix(prefix: string) {
+    const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(`noidue.${prefix}`));
+    if (keys.length) await AsyncStorage.multiRemove(keys);
+  },
 };

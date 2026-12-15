@@ -8,6 +8,8 @@ import { displayInviteCode, makeInviteCode, normalizeInviteCode } from './invite
 import type { CoupleState, LifeProjectDTO, ProjectType } from './types';
 
 const INVITE_TTL_MS = 7 * 86_400_000;
+/** Must match QUIET_FROM in push-delivery.ts. */
+export const LATEST_RITUAL = '23:30';
 const PROJECT_TYPES: readonly ProjectType[] = [
   'MATRIMONIO',
   'VIAGGIO',
@@ -165,7 +167,28 @@ export async function joinCouple(
   now = new Date(),
 ): Promise<CoupleState> {
   const code = normalizeInviteCode(rawCode);
-  const coupleId = await prisma.$transaction(
+  const coupleId = await withSerializableRetry(() => joinTx(userId, code, now));
+  const c = await prisma.couple.findUniqueOrThrow({
+    where: { id: coupleId },
+    include: coupleInclude,
+  });
+  return toState(c, userId, now);
+}
+
+/** Two partners typing the same code at once: Postgres aborts one tx (P2034); retry it. */
+async function withSerializableRetry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await run();
+    } catch (err) {
+      const conflict = err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2034';
+      if (!conflict || i >= attempts) throw err;
+    }
+  }
+}
+
+function joinTx(userId: string, code: string, now: Date): Promise<string> {
+  return prisma.$transaction(
     async (tx) => {
       const target = await tx.couple.findUnique({
         where: { inviteCode: code },
@@ -194,11 +217,6 @@ export async function joinCouple(
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );
-  const c = await prisma.couple.findUniqueOrThrow({
-    where: { id: coupleId },
-    include: coupleInclude,
-  });
-  return toState(c, userId, now);
 }
 
 /** Couple + partner of a user, for routes of the evening ritual. */
@@ -226,7 +244,11 @@ export async function updateSettings(
   input: { ritualTime?: string; timezone?: string },
   now = new Date(),
 ): Promise<CoupleState> {
-  if (input.ritualTime !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.ritualTime)) {
+  // After 23:30 the evening clock is quiet: no ritual push would ever leave.
+  if (
+    input.ritualTime !== undefined &&
+    (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.ritualTime) || input.ritualTime >= LATEST_RITUAL)
+  ) {
     throw new CoupleError('INVALID_INPUT');
   }
   if (input.timezone !== undefined && !isValidTimeZone(input.timezone))

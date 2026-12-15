@@ -6,8 +6,12 @@ import { drainPushJobs, runRitualTick } from './push-delivery';
 
 const TOKEN = 'ExponentPushToken[aaaaaaaaaaaaaaaaaaaa]';
 
-async function pair(at: Date, ritualTime = '20:30'): Promise<{ g: string; m: string; id: string }> {
-  const [g, m] = [await makeUser('Giulia'), await makeUser('Marco')];
+async function pair(
+  at: Date,
+  ritualTime = '20:30',
+  names: [string, string] = ['Giulia', 'Marco'],
+): Promise<{ g: string; m: string; id: string }> {
+  const [g, m] = [await makeUser(names[0]), await makeUser(names[1])];
   await testDb.user.updateMany({ data: { pushToken: TOKEN } });
   const c = await createCouple(g, at);
   await joinCouple(m, c.inviteCode, at);
@@ -31,6 +35,18 @@ describeDb('runRitualTick', () => {
     expect((await runRitualTick({ now: rome('20:31') })).ritual).toBe(2);
     expect((await runRitualTick({ now: rome('20:36') })).ritual).toBe(0);
     expect(await testDb.pushJob.count({ where: { kind: 'ritual' } })).toBe(2);
+  });
+
+  it('each couple follows its own time zone', async () => {
+    const rome1 = await pair(rome('10:00'));
+    const ny = await pair(rome('10:00'), '20:30', ['Sara', 'Luca']);
+    await testDb.couple.update({ where: { id: ny.id }, data: { timezone: 'America/New_York' } });
+    // 20:31 in Rome is 14:31 in New York: only the Roman couple is called.
+    expect((await runRitualTick({ now: rome('20:31') })).ritual).toBe(2);
+    const users = (await testDb.pushJob.findMany({ where: { kind: 'ritual' } })).map(
+      (j) => j.userId,
+    );
+    expect(users.sort()).toEqual([rome1.g, rome1.m].sort());
   });
 
   it('follows the couple’s own ritual time', async () => {

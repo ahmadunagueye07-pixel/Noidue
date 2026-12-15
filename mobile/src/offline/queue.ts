@@ -19,6 +19,8 @@ export interface OfflineQueue {
   enqueue(item: QueueItem): Promise<void>;
   flush(): Promise<{ sent: number; left: number }>;
   pending(): Promise<QueueItem[]>;
+  /** À la déconnexion : rien ne doit partir avec le compte suivant. */
+  clear(): Promise<void>;
 }
 
 const KEY = 'noidue.offline-queue.v1';
@@ -34,6 +36,8 @@ function isRetryable(err: unknown): boolean {
 export function createOfflineQueue(deps: {
   store: KeyValue;
   send: (item: QueueItem) => Promise<void>;
+  /** Le serveur a refusé l'élément pour de bon : l'écran doit le dire. */
+  onDrop?: (item: QueueItem, code: string) => Promise<void> | void;
 }): OfflineQueue {
   let flushing: Promise<{ sent: number; left: number }> | null = null;
 
@@ -60,6 +64,7 @@ export function createOfflineQueue(deps: {
         done = true;
       } catch (err) {
         done = !isRetryable(err);
+        if (done) await deps.onDrop?.(item, err instanceof ApiError ? err.code : 'UNKNOWN');
       }
       if (done) await write((await read()).filter((i) => i.clientId !== item.clientId));
     }
@@ -76,5 +81,6 @@ export function createOfflineQueue(deps: {
       return flushing;
     },
     pending: read,
+    clear: () => write([]),
   };
 }

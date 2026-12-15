@@ -20,6 +20,7 @@ export const MESSAGES: Record<string, string> = {
   INVALID_DAY: 'Questa domanda è passata: ce ne sarà una nuova stasera.',
   INVALID_INPUT: 'Qualcosa non torna. Controlla e riprova.',
   TOO_FAST: 'Il tuo pensiero è appena arrivato. Aspetta un momento.',
+  TOO_MANY_ATTEMPTS: 'Troppi tentativi. Riprova tra qualche minuto.',
   EMAIL_NOT_VERIFIED: 'Questo account non è verificato. Prova con un altro.',
   ACCOUNT_SUSPENDED: 'Questo account è sospeso.',
   INVALID_REFRESH: 'Per sicurezza, accedi di nuovo.',
