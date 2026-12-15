@@ -98,7 +98,7 @@ export default function Oggi() {
     <View style={styles.header}>
       <Monogram width={46} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.greeting} numberOfLines={1}>
+        <Text style={styles.greeting} numberOfLines={2}>
           {`${greeting(hour)}${myName ? `, ${myName}` : ''}`}
         </Text>
         {t ? <Text style={styles.date}>{formatItalianDate(t.day)}</Text> : null}
