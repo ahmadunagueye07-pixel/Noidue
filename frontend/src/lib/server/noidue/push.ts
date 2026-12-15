@@ -13,7 +13,9 @@ export type PushKind =
   | 'ti_penso'
   | 'project_step'
   | 'ritual_time'
-  | 'morning_mood';
+  | 'morning_mood'
+  | 'partner_left'
+  | 'space_closed';
 
 /** Italian copy, to be proofread by a native speaker. `{nome}` = sender's first name. */
 export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
@@ -41,6 +43,14 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
     title: 'Che tempo fa, stamattina?',
     body: 'Scegli il tuo meteo: {nome} lo vedrà nel vostro cielo.',
   },
+  partner_left: {
+    title: '{nome} ha lasciato lo spazio di coppia',
+    body: 'Le vostre risposte restano al sicuro per 30 giorni.',
+  },
+  space_closed: {
+    title: 'Il vostro spazio su Noidue si è chiuso',
+    body: '{nome} ha eliminato il suo account.',
+  },
 };
 
 /** Screen the app opens when the notification is tapped. */
@@ -54,6 +64,8 @@ const TARGET: Record<PushKind, 'domanda' | 'oggi' | 'noi'> = {
   project_step: 'noi',
   ritual_time: 'oggi',
   morning_mood: 'oggi',
+  partner_left: 'oggi',
+  space_closed: 'oggi',
 };
 
 export interface EnqueuePushInput {

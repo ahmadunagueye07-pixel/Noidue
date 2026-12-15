@@ -80,11 +80,15 @@ async function membership(userId: string): Promise<Membership> {
     select: {
       coupleId: true,
       couple: {
-        select: { members: { select: { userId: true, user: { select: { firstName: true } } } } },
+        select: {
+          closedAt: true,
+          members: { select: { userId: true, user: { select: { firstName: true } } } },
+        },
       },
     },
   });
   if (!row) throw new CoupleError('NO_COUPLE');
+  if (row.couple.closedAt) throw new CoupleError('COUPLE_CLOSED');
   const members = row.couple.members.map((m) => ({ id: m.userId, firstName: m.user.firstName }));
   return {
     coupleId: row.coupleId,

@@ -3,6 +3,7 @@ import { prismaMock } from '@/test-utils/prisma-mock';
 import { NextRequest } from 'next/server';
 
 vi.mock('@/lib/server/auth/refresh-lock', () => ({ acquireRefreshLock: vi.fn() }));
+vi.mock('@/lib/server/noidue/apple-revoke', () => ({ exchangeAppleCode: vi.fn() }));
 vi.mock('@/lib/server/noidue/mobile-auth', async () => {
   const actual = await vi.importActual<typeof import('@/lib/server/noidue/mobile-auth')>(
     '@/lib/server/noidue/mobile-auth',
@@ -12,6 +13,7 @@ vi.mock('@/lib/server/noidue/mobile-auth', async () => {
 
 import { acquireRefreshLock } from '@/lib/server/auth/refresh-lock';
 import { createRefreshToken, verifyToken } from '@/lib/server/auth';
+import { exchangeAppleCode } from '@/lib/server/noidue/apple-revoke';
 import { MobileAuthError, verifyIdToken } from '@/lib/server/noidue/mobile-auth';
 import { POST as apple } from './apple/route';
 import { POST as google } from './google/route';
@@ -53,6 +55,28 @@ describe('POST /api/mobile/auth/apple|google', () => {
     const body = await res.json();
     expect((await verifyToken(body.accessToken))?.sub).toBe('u1');
     expect(body.user).toEqual({ id: 'u1', firstName: 'Giulia' });
+  });
+
+  it('Apple: keeps the encrypted token from the one-time code, for revocation at deletion', async () => {
+    vi.mocked(verifyIdToken).mockResolvedValue({ sub: 'a1', email: 'g@x.it', emailVerified: true });
+    prismaMock.oAuthAccount.findUnique.mockResolvedValue({ userId: 'u1', user } as never);
+    vi.mocked(exchangeAppleCode).mockResolvedValue('iv:tag:data');
+    const res = await apple(req('apple', { idToken: 'tok', authorizationCode: 'c0de' }));
+    expect(res.status).toBe(200);
+    expect(exchangeAppleCode).toHaveBeenCalledWith('c0de');
+    expect(prismaMock.user.update).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { appleRefreshToken: 'iv:tag:data' },
+    });
+  });
+
+  it('Apple: a failed exchange never blocks the sign-in', async () => {
+    vi.mocked(verifyIdToken).mockResolvedValue({ sub: 'a1', email: 'g@x.it', emailVerified: true });
+    prismaMock.oAuthAccount.findUnique.mockResolvedValue({ userId: 'u1', user } as never);
+    vi.mocked(exchangeAppleCode).mockResolvedValue(null);
+    const res = await apple(req('apple', { idToken: 'tok', authorizationCode: 'c0de' }));
+    expect(res.status).toBe(200);
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
   });
 
   it('403 EMAIL_NOT_VERIFIED for an unverified Google email', async () => {

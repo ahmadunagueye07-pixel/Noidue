@@ -9,6 +9,7 @@ vi.mock('@/lib/server/prisma', () => ({ prisma: {} }));
 const runRitualTick = vi.fn(async () => ({ ritual: 2, reminder: 0 }));
 const runMorningTick = vi.fn(async () => ({ morning: 1 }));
 const drainPushJobs = vi.fn(async () => ({ sent: 3, failed: 0, dead: 0 }));
+vi.mock('@/lib/server/noidue/account', () => ({ purgeClosedCouples: vi.fn(async () => 0) }));
 vi.mock('@/lib/server/noidue/push-delivery', () => ({
   runRitualTick,
   runMorningTick,

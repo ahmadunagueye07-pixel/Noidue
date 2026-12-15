@@ -58,6 +58,8 @@ export interface CoupleState {
   /** « Insieme da » (`YYYY-MM-DD`) and city, shown at the top of Noi. */
   since: string | null;
   city: string | null;
+  /** The partner left: the space waits 30 days for them, then is erased. */
+  closed: { at: string; formerMemberName: string | null } | null;
   projects: LifeProjectDTO[];
 }
 
@@ -103,4 +105,27 @@ export interface ArchiveItem {
   testo: string;
   mine?: string;
   partner?: string;
+}
+
+/** « Scarica i vostri ricordi » — the file the app shares (version 1). */
+export interface NoidueExport {
+  version: 1;
+  exportedAt: string;
+  me: { firstName: string | null; email: string };
+  couple: {
+    partner: string | null;
+    since: string | null;
+    city: string | null;
+    startedAt: string | null;
+    ritualTime: string;
+  } | null;
+  /** `partner` only on days I answered too (golden rule). */
+  days: {
+    day: string;
+    question: { tema: string; testo: string } | null;
+    mine: string | null;
+    partner?: string;
+  }[];
+  moods: { day: string; mine: string | null; partner: string | null }[];
+  projects: LifeProjectDTO[];
 }

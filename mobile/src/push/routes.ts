@@ -10,7 +10,9 @@ export type PushKind =
   | 'ti_penso'
   | 'project_step'
   | 'ritual_time'
-  | 'morning_mood';
+  | 'morning_mood'
+  | 'partner_left'
+  | 'space_closed';
 
 export function routeForPush(data: unknown): PushRoute | null {
   const kind = (data as { kind?: unknown } | null | undefined)?.kind;

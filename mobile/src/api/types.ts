@@ -75,6 +75,8 @@ export interface CoupleState {
   /** « Insieme da » (`YYYY-MM-DD`) and city, shown at the top of Noi. */
   since: string | null;
   city: string | null;
+  /** The partner left: the space waits 30 days for them, then is erased. */
+  closed: { at: string; formerMemberName: string | null } | null;
   projects: LifeProjectDTO[];
 }
 

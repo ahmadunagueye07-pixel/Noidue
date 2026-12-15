@@ -11,6 +11,8 @@ import { planRitualTimeChange, ritualTimeFromTomorrow } from './ritual-time';
 import type { CoupleState, ProjectType } from './types';
 
 const INVITE_TTL_MS = 7 * 86_400_000;
+/** A space closed by one partner is kept this long, then erased (account.ts). */
+export const CLOSED_KEEP_MS = 30 * 86_400_000;
 const CITY_MAX = 40;
 /** The partner hears about a new ritual time once the changes settle. */
 const RITUAL_TIME_PUSH_DELAY_MS = 60_000;
@@ -35,6 +37,7 @@ export type CoupleErrorCode =
   | 'COUPLE_FULL'
   | 'ALREADY_IN_COUPLE'
   | 'OWN_INVITE'
+  | 'COUPLE_CLOSED'
   | 'NOT_FOUND'
   | 'INVALID_INPUT';
 
@@ -47,6 +50,7 @@ export const COUPLE_ERROR_STATUS: Record<CoupleErrorCode, number> = {
   COUPLE_FULL: 409,
   ALREADY_IN_COUPLE: 409,
   OWN_INVITE: 400,
+  COUPLE_CLOSED: 409,
   NOT_FOUND: 404,
   INVALID_INPUT: 400,
 };
@@ -76,7 +80,12 @@ function appUrl(): string {
   return (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
 }
 
-function toState(c: CoupleWithMembers, userId: string, now: Date): CoupleState {
+function toState(
+  c: CoupleWithMembers,
+  userId: string,
+  now: Date,
+  formerMemberName: string | null = null,
+): CoupleState {
   const me = c.members.find((m) => m.userId === userId);
   const other = c.members.find((m) => m.userId !== userId);
   return {
@@ -94,8 +103,19 @@ function toState(c: CoupleWithMembers, userId: string, now: Date): CoupleState {
     startedAt: c.startedAt,
     since: c.since,
     city: c.city,
+    closed: c.closedAt ? { at: c.closedAt.toISOString(), formerMemberName } : null,
     projects: c.projects.map(toProjectDTO),
   };
+}
+
+/** `toState`, plus the first name of whoever left a closed space. */
+async function stateOf(c: CoupleWithMembers, userId: string, now: Date): Promise<CoupleState> {
+  if (!c.closedAt || !c.formerMemberId) return toState(c, userId, now);
+  const former = await prisma.user.findUnique({
+    where: { id: c.formerMemberId },
+    select: { firstName: true },
+  });
+  return toState(c, userId, now, former?.firstName ?? null);
 }
 
 async function findCoupleOf(userId: string): Promise<CoupleWithMembers | null> {
@@ -122,12 +142,12 @@ export async function getCoupleState(
   now = new Date(),
 ): Promise<CoupleState | null> {
   const c = await findCoupleOf(userId);
-  return c ? toState(c, userId, now) : null;
+  return c ? stateOf(c, userId, now) : null;
 }
 
 export async function createCouple(userId: string, now = new Date()): Promise<CoupleState> {
   const existing = await findCoupleOf(userId);
-  if (existing) return toState(existing, userId, now);
+  if (existing) return stateOf(existing, userId, now);
   const inviteCode = await uniqueInviteCode(userId);
   try {
     const c = await prisma.couple.create({
@@ -143,7 +163,7 @@ export async function createCouple(userId: string, now = new Date()): Promise<Co
     // Double tap: the other request created it first.
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
       const again = await findCoupleOf(userId);
-      if (again) return toState(again, userId, now);
+      if (again) return stateOf(again, userId, now);
     }
     throw err;
   }
@@ -157,11 +177,14 @@ export async function regenerateInvite(userId: string, now = new Date()): Promis
     where: { id: c.id },
     data: {
       inviteCode: await uniqueInviteCode(userId),
-      inviteExpiresAt: new Date(now.getTime() + INVITE_TTL_MS),
+      // A closed space keeps its door open for the whole archive time.
+      inviteExpiresAt: c.closedAt
+        ? new Date(c.closedAt.getTime() + CLOSED_KEEP_MS)
+        : new Date(now.getTime() + INVITE_TTL_MS),
     },
     include: coupleInclude,
   });
-  return toState(updated, userId, now);
+  return stateOf(updated, userId, now);
 }
 
 export async function joinCouple(
@@ -175,7 +198,7 @@ export async function joinCouple(
     where: { id: coupleId },
     include: coupleInclude,
   });
-  return toState(c, userId, now);
+  return stateOf(c, userId, now);
 }
 
 /** Two partners typing the same code at once: Postgres aborts one tx (P2034); retry it. */
@@ -200,6 +223,10 @@ function joinTx(userId: string, code: string, now: Date): Promise<string> {
       if (!target) throw new CoupleError('INVITE_NOT_FOUND');
       if (target.members.some((m) => m.userId === userId)) throw new CoupleError('OWN_INVITE');
       if (target.members.length >= 2) throw new CoupleError('COUPLE_FULL');
+      // A closed space only opens again for the partner who left it; anyone
+      // else learns nothing more than « full ».
+      const reopening = target.closedAt !== null;
+      if (reopening && target.formerMemberId !== userId) throw new CoupleError('COUPLE_FULL');
       if (target.inviteExpiresAt.getTime() <= now.getTime())
         throw new CoupleError('INVITE_EXPIRED');
 
@@ -208,7 +235,10 @@ function joinTx(userId: string, code: string, now: Date): Promise<string> {
         include: { couple: { include: { members: { select: { userId: true } } } } },
       });
       if (mine) {
-        if (mine.couple.members.length >= 2) throw new CoupleError('ALREADY_IN_COUPLE');
+        // A complete space, or a closed one still holding your history:
+        // leave it first (Impostazioni), never silently.
+        if (mine.couple.members.length >= 2 || mine.couple.closedAt)
+          throw new CoupleError('ALREADY_IN_COUPLE');
         // Waiting space of the joiner: its life projects (typed during the
         // onboarding) move into the shared space before the shell is removed.
         await tx.lifeProject.updateMany({
@@ -220,7 +250,10 @@ function joinTx(userId: string, code: string, now: Date): Promise<string> {
       await tx.coupleMember.create({ data: { coupleId: target.id, userId } });
       await tx.couple.update({
         where: { id: target.id },
-        data: { startedAt: coupleDay(now, target.timezone) },
+        // Coming back: « ripartite da dove eravate », the first day stays.
+        data: reopening
+          ? { closedAt: null, formerMemberId: null }
+          : { startedAt: coupleDay(now, target.timezone) },
       });
       return target.id;
     },
@@ -232,6 +265,7 @@ function joinTx(userId: string, code: string, now: Date): Promise<string> {
 export async function loadCoupleContext(userId: string): Promise<CoupleContext> {
   const c = await findCoupleOf(userId);
   if (!c) throw new CoupleError('NO_COUPLE');
+  if (c.closedAt) throw new CoupleError('COUPLE_CLOSED');
   const partner = c.members.find((m) => m.userId !== userId);
   if (!partner) throw new CoupleError('COUPLE_INCOMPLETE');
   const couple: Couple = {
@@ -326,5 +360,5 @@ export async function updateSettings(
     }
     return u;
   });
-  return toState(updated, userId, now);
+  return stateOf(updated, userId, now);
 }
