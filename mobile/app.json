@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "Noidue",
+    "slug": "noidue",
+    "scheme": "noidue",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FDF7EE",
+    "ios": {
+      "bundleIdentifier": "app.noidue",
+      "supportsTablet": false,
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "app.noidue",
+      "adaptiveIcon": {
+        "backgroundColor": "#FDF7EE",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#FDF7EE"
+        }
+      ],
+      "expo-web-browser",
+      "expo-apple-authentication",
+      [
+        "expo-local-authentication",
+        { "faceIDPermission": "Noidue usa Face ID per proteggere le vostre risposte." }
+      ],
+      ["expo-notifications", { "color": "#C4663B" }]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

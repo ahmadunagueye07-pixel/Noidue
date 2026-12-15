@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { MESSAGES, messageFor } from './errors.it';
+
+describe('messageFor', () => {
+  it('code inconnu → message par défaut', () => {
+    expect(messageFor('XYZ')).toBe('Qualcosa non è andato. Riprova tra un attimo.');
+  });
+
+  it('messages clés', () => {
+    expect(messageFor('OFFLINE')).toBe(
+      'Connessione assente. Non abbiamo perso nulla: riprova tra un attimo.',
+    );
+    expect(messageFor('INVITE_NOT_FOUND')).toBe(
+      'Questo codice non ci risulta. Controllatelo insieme, oppure chiedi un nuovo invito.',
+    );
+    expect(messageFor('INVITE_EXPIRED')).toContain("L'invito è scaduto");
+    expect(messageFor('COUPLE_FULL')).toContain('Questo spazio è già al completo');
+  });
+
+  it('aucun mot anglais technique', () => {
+    for (const text of Object.values(MESSAGES)) {
+      for (const word of ['error', 'failed', 'network', 'token']) {
+        expect(text.toLowerCase()).not.toContain(word);
+      }
+    }
+  });
+});

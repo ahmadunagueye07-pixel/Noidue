@@ -11,9 +11,9 @@
   "scripts": {
     "dev": "pnpm --filter frontend run dev",
     "build": "pnpm --filter frontend run build",
-    "test": "pnpm --filter frontend run test",
-    "lint": "pnpm --filter frontend run lint",
-    "typecheck": "pnpm --filter frontend run typecheck",
+    "test": "pnpm --filter frontend run test && pnpm --filter mobile run test",
+    "lint": "pnpm --filter frontend run lint && pnpm --filter mobile run lint",
+    "typecheck": "pnpm --filter frontend run typecheck && pnpm --filter mobile run typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:push": "pnpm --filter frontend run db:push",
