@@ -1,0 +1,136 @@
+// Session Noidue : client API unique, file hors ligne, état connecté.
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ApiError, createApi, type Api } from '../api/client';
+import type { CoupleState, MobileSession } from '../api/types';
+import { API_URL } from '../lib/config';
+import { kv, prefs, tokenStorage } from '../lib/storage';
+import { createOfflineQueue, type OfflineQueue } from '../offline/queue';
+
+export interface Me {
+  id: string;
+  firstName: string | null;
+}
+
+interface SessionValue {
+  ready: boolean;
+  signedIn: boolean;
+  me: Me | null;
+  api: Api;
+  queue: OfflineQueue;
+  queryClient: QueryClient;
+  onboardingDone: boolean;
+  setOnboardingDone(v: boolean): Promise<void>;
+  /** Après Apple / Google / accès de test. */
+  signIn(path: string, body: unknown): Promise<MobileSession>;
+  signOut(): Promise<void>;
+}
+
+const Ctx = createContext<SessionValue | null>(null);
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [me, setMe] = useState<Me | null>(null);
+  const [onboardingDone, setOnboarding] = useState(false);
+
+  const value = useMemo(() => {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: {
+          retry: (n, err) =>
+            n < 2 && !(err instanceof ApiError && err.status >= 400 && err.status < 500),
+          staleTime: 15_000,
+        },
+      },
+    });
+    const api = createApi({
+      baseUrl: API_URL,
+      storage: tokenStorage,
+      onSessionExpired: () => {
+        setSignedIn(false);
+        queryClient.clear();
+      },
+    });
+    const queue = createOfflineQueue({
+      store: kv,
+      send: async (item) => {
+        const path = item.kind === 'answer' ? '/api/couple/answers' : '/api/couple/mood';
+        await api.post(path, item.body);
+      },
+    });
+    return { api, queue, queryClient };
+  }, []);
+
+  useEffect(() => {
+    void (async () => {
+      const [tokens, storedMe, done] = await Promise.all([
+        tokenStorage.get(),
+        prefs.get<Me | null>('me', null),
+        prefs.get('onboardingDone', false),
+      ]);
+      setSignedIn(!!tokens);
+      setMe(tokens ? storedMe : null);
+      setOnboarding(done);
+      setReady(true);
+    })();
+  }, []);
+
+  const ctx: SessionValue = {
+    ready,
+    signedIn,
+    me,
+    ...value,
+    onboardingDone,
+    async setOnboardingDone(v) {
+      setOnboarding(v);
+      await prefs.set('onboardingDone', v);
+    },
+    async signIn(path, body) {
+      const session = await value.api.signIn(path, body);
+      setMe(session.user);
+      await prefs.set('me', session.user);
+      setSignedIn(true);
+      return session;
+    },
+    async signOut() {
+      await value.api.signOut();
+      await prefs.remove('me');
+      await prefs.remove('onboardingDone');
+      value.queryClient.clear();
+      setOnboarding(false);
+      setMe(null);
+      setSignedIn(false);
+    },
+  };
+
+  return (
+    <QueryClientProvider client={value.queryClient}>
+      <Ctx.Provider value={ctx}>{children}</Ctx.Provider>
+    </QueryClientProvider>
+  );
+}
+
+export function useSession(): SessionValue {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useSession outside SessionProvider');
+  return v;
+}
+
+/** L'espace du couple ; `null` quand il n'existe pas encore (404 NO_COUPLE). */
+export function useCouple(opts: { poll?: number } = {}) {
+  const { api, signedIn } = useSession();
+  return useQuery({
+    queryKey: ['couple'],
+    enabled: signedIn,
+    refetchInterval: opts.poll ?? false,
+    queryFn: async (): Promise<CoupleState | null> => {
+      try {
+        return await api.get<CoupleState>('/api/couple');
+      } catch (err) {
+        if (err instanceof ApiError && err.code === 'NO_COUPLE') return null;
+        throw err;
+      }
+    },
+  });
+}

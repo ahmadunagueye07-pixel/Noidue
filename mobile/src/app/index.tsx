@@ -1,28 +1,35 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+// Porte d'entrée : envoie vers le bon écran selon session, couple et onboarding.
+import { Redirect } from 'expo-router';
+import { ActivityIndicator, View } from 'react-native';
+import { nextRoute } from '../lib/routing';
+import { useCouple, useSession } from '../state/session';
 import { colors } from '../theme/colors';
-import { type } from '../theme/type';
 
-export default function Home() {
+export default function Gate() {
+  const { signedIn, onboardingDone } = useSession();
+  const couple = useCouple();
+
+  if (signedIn && couple.isPending) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: colors.cream,
+        }}
+      >
+        <ActivityIndicator color={colors.terracotta} />
+      </View>
+    );
+  }
+  // Hors ligne avec une session : on laisse Oggi afficher son bandeau calme.
+  if (signedIn && couple.isError)
+    return <Redirect href={onboardingDone ? '/(tabs)/oggi' : '/inizio/collega'} />;
+
   return (
-    <View style={styles.root}>
-      <Image
-        source={require('../assets/monogramme.png')}
-        style={styles.logo}
-        resizeMode="contain"
-      />
-      <Text style={type.hero}>Noidue</Text>
-      <Text style={type.subtitle}>Noi due, una storia</Text>
-    </View>
+    <Redirect
+      href={nextRoute({ session: signedIn, couple: couple.data ?? null, onboardingDone })}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.cream,
-    gap: 8,
-  },
-  logo: { width: 220, height: 146 },
-});

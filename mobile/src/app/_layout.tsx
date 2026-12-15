@@ -3,26 +3,41 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SessionProvider, useSession } from '../state/session';
 import { colors } from '../theme/colors';
 import { fontAssets } from '../theme/type';
 
 void SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
-  const [loaded, error] = useFonts(fontAssets);
+function Root() {
+  const { ready } = useSession();
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const go = ready && (fontsLoaded || !!fontError);
 
   useEffect(() => {
-    if (loaded || error) void SplashScreen.hideAsync();
-  }, [loaded, error]);
+    if (go) void SplashScreen.hideAsync();
+  }, [go]);
 
-  if (!loaded && !error) return null;
-
+  if (!go) return null;
   return (
-    <>
-      <StatusBar style="dark" />
-      <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}
-      />
-    </>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.cream },
+        animation: 'fade',
+      }}
+    />
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <SessionProvider>
+        <StatusBar style="dark" />
+        <Root />
+      </SessionProvider>
+    </SafeAreaProvider>
   );
 }
