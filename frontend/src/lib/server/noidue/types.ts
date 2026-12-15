@@ -1,0 +1,81 @@
+// Contrat JSON entre le serveur et l'app mobile Noidue.
+// Toute modification se reporte dans `mobile/src/api/types.ts`.
+import type { Mood, Sky } from './content';
+
+export interface Partner {
+  id: string;
+  firstName: string | null;
+}
+
+export type ProjectType =
+  | 'MATRIMONIO'
+  | 'VIAGGIO'
+  | 'CASA'
+  | 'BEBE'
+  | 'STUDI'
+  | 'NUOVA_VITA'
+  | 'ALTRO';
+
+export interface LifeProjectDTO {
+  id: string;
+  type: ProjectType;
+  title: string;
+  targetLabel: string | null;
+  firstStep: string | null;
+}
+
+export interface CoupleState {
+  id: string;
+  status: 'WAITING' | 'COMPLETE';
+  inviteCode: string;
+  inviteDisplay: string;
+  inviteUrl: string;
+  inviteExpired: boolean;
+  me: Partner;
+  partner: Partner | null;
+  ritualTime: string;
+  timezone: string;
+  startedAt: string | null;
+  projects: LifeProjectDTO[];
+}
+
+export interface MoodBlock {
+  mine: Mood | null;
+  partner: Mood | null;
+  sky: Sky | null;
+  partnerLow: boolean;
+  week: {
+    day: string;
+    label: 'LUN' | 'MAR' | 'MER' | 'GIO' | 'VEN' | 'SAB' | 'DOM';
+    sky: { icona: string } | null;
+    isToday: boolean;
+  }[];
+}
+
+export interface FlameDTO {
+  days: number;
+  streak: number;
+  todayDone: boolean;
+  atRisk: boolean;
+}
+
+export interface TodayDTO {
+  day: string;
+  phase: 'MORNING' | 'EVENING';
+  ritualTime: string;
+  question: { numero: number; tema: string; testo: string };
+  mine: { text: string; sealedAt: string } | null;
+  partner: { firstName: string | null; hasAnswered: boolean; text?: string };
+  mood: MoodBlock | null;
+  flame: FlameDTO | null;
+  couple: { daysTogether: number };
+}
+
+export interface ArchiveItem {
+  day: string;
+  numero: number;
+  tema: string;
+  testo: string;
+  mine?: string;
+  partner?: string;
+}

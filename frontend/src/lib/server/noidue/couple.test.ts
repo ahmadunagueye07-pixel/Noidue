@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
+import {
+  CoupleError,
+  createCouple,
+  getCoupleState,
+  joinCouple,
+  loadCoupleContext,
+  regenerateInvite,
+  replaceProjects,
+  updateSettings,
+} from './couple';
+
+const NOW = new Date('2026-12-12T19:47:00Z');
+
+describeDb('couple', () => {
+  it('creating twice returns the same waiting couple', async () => {
+    const g = await makeUser('Giulia');
+    const a = await createCouple(g, NOW);
+    const b = await createCouple(g, NOW);
+    expect(b.id).toBe(a.id);
+    expect(a.status).toBe('WAITING');
+    expect(a.partner).toBeNull();
+    expect(a.inviteDisplay).toMatch(/^G&[A-Z]-[0-9]{3}[0-9A-Z]$/);
+    expect(a.inviteUrl).toMatch(/\/invito\/G[A-Z0-9]{5}$/);
+    expect(a.ritualTime).toBe('20:30');
+    expect(a.timezone).toBe('Europe/Rome');
+  });
+
+  it('joining completes the couple for both partners', async () => {
+    const g = await makeUser('Giulia');
+    const m = await makeUser('Marco');
+    const c = await createCouple(g, NOW);
+    const joined = await joinCouple(m, c.inviteDisplay.toLowerCase(), NOW);
+    expect(joined.status).toBe('COMPLETE');
+    expect(joined.partner?.firstName).toBe('Giulia');
+    expect(joined.startedAt).toBe('2026-12-12');
+    const seenByG = await getCoupleState(g, NOW);
+    expect(seenByG?.partner?.firstName).toBe('Marco');
+  });
+
+  it('COUPLE_FULL never reveals who is in the other couple', async () => {
+    const [g, m, x] = [await makeUser('Giulia'), await makeUser('Marco'), await makeUser('Luca')];
+    const c = await createCouple(g, NOW);
+    await joinCouple(m, c.inviteCode, NOW);
+    const err = await joinCouple(x, c.inviteCode, NOW).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(CoupleError);
+    expect((err as CoupleError).code).toBe('COUPLE_FULL');
+    expect(JSON.stringify(err)).not.toMatch(/Giulia|Marco/);
+  });
+
+  it('refuses your own code, unknown codes and expired invites', async () => {
+    const [g, m] = [await makeUser('Giulia'), await makeUser('Marco')];
+    const c = await createCouple(g, NOW);
+    await expect(joinCouple(g, c.inviteCode, NOW)).rejects.toMatchObject({ code: 'OWN_INVITE' });
+    await expect(joinCouple(m, 'ZZ999Z', NOW)).rejects.toMatchObject({ code: 'INVITE_NOT_FOUND' });
+    const later = new Date(NOW.getTime() + 8 * 86_400_000);
+    await expect(joinCouple(m, c.inviteCode, later)).rejects.toMatchObject({
+      code: 'INVITE_EXPIRED',
+    });
+  });
+
+  it('refuses a user already in a complete couple', async () => {
+    const [g, m, s, t] = [
+      await makeUser('Giulia'),
+      await makeUser('Marco'),
+      await makeUser('Sara'),
+      await makeUser('Tom'),
+    ];
+    const c1 = await createCouple(g, NOW);
+    await joinCouple(m, c1.inviteCode, NOW);
+    const c2 = await createCouple(s, NOW);
+    await expect(joinCouple(m, c2.inviteCode, NOW)).rejects.toMatchObject({
+      code: 'ALREADY_IN_COUPLE',
+    });
+    expect(t).toBeTruthy();
+  });
+
+  it('a waiting user who joins another couple leaves their empty one', async () => {
+    const [g, m] = [await makeUser('Giulia'), await makeUser('Marco')];
+    const cg = await createCouple(g, NOW);
+    const cm = await createCouple(m, NOW);
+    await joinCouple(m, cg.inviteCode, NOW);
+    expect(await testDb.couple.findUnique({ where: { id: cm.id } })).toBeNull();
+  });
+
+  it('regenerating an invite gives a new code valid 7 more days', async () => {
+    const g = await makeUser('Giulia');
+    const c = await createCouple(g, NOW);
+    const later = new Date(NOW.getTime() + 8 * 86_400_000);
+    expect((await getCoupleState(g, later))?.inviteExpired).toBe(true);
+    const r = await regenerateInvite(g, later);
+    expect(r.inviteCode).not.toBe(c.inviteCode);
+    expect(r.inviteExpired).toBe(false);
+  });
+
+  it('loadCoupleContext: NO_COUPLE then COUPLE_INCOMPLETE then the partner', async () => {
+    const [g, m] = [await makeUser('Giulia'), await makeUser('Marco')];
+    await expect(loadCoupleContext(g)).rejects.toMatchObject({ code: 'NO_COUPLE' });
+    const c = await createCouple(g, NOW);
+    await expect(loadCoupleContext(g)).rejects.toMatchObject({ code: 'COUPLE_INCOMPLETE' });
+    await joinCouple(m, c.inviteCode, NOW);
+    const ctx = await loadCoupleContext(g);
+    expect(ctx.partnerId).toBe(m);
+    expect(ctx.couple.id).toBe(c.id);
+  });
+
+  it('settings validate ritual time and time zone', async () => {
+    const g = await makeUser('Giulia');
+    await createCouple(g, NOW);
+    await expect(updateSettings(g, { ritualTime: '25:00' })).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+    await expect(updateSettings(g, { timezone: 'Mars/Base' })).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+    const s = await updateSettings(g, { ritualTime: '21:15', timezone: 'Europe/Paris' }, NOW);
+    expect(s.ritualTime).toBe('21:15');
+    expect(s.timezone).toBe('Europe/Paris');
+  });
+
+  it('projects are replaced as a whole; Altro needs a title', async () => {
+    const g = await makeUser('Giulia');
+    await createCouple(g, NOW);
+    await expect(replaceProjects(g, [{ type: 'ALTRO', title: '' }])).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+    await replaceProjects(g, [
+      {
+        type: 'MATRIMONIO',
+        title: 'Matrimonio',
+        targetLabel: 'Siena, 2028',
+        firstStep: 'Scegliere la data',
+      },
+      { type: 'VIAGGIO', title: 'Viaggio' },
+    ]);
+    const s = await replaceProjects(g, [{ type: 'CASA', title: 'Casa' }]);
+    expect(s.projects.map((p) => p.type)).toEqual(['CASA']);
+  });
+});
+
+describe('describeDb guard', () => {
+  it('runs (or skips) the DB suite depending on NOIDUE_TEST_DATABASE_URL', () => {
+    expect(typeof describeDb).toBe('function');
+  });
+});
