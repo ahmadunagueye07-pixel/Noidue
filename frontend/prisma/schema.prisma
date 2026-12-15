@@ -23,6 +23,10 @@ model User {
   name              String?
   // Optional avatar URL — populated from OAuth profile on first sign-in.
   avatarUrl         String?
+  // Noidue — prénom affiché, jeton push Expo, verrou Face ID.
+  firstName         String?
+  pushToken         String?
+  lockEnabled       Boolean   @default(true)
   // App-wide role. USER is the default; ADMIN unlocks /admin back-office;
   // SUPERADMIN can promote/demote other admins. Bootstrap an initial
   // SUPERADMIN via `pnpm db:make-superadmin <email>` (see scripts).
@@ -42,6 +46,7 @@ model User {
   withdrawals       Withdrawal[]
   oauthAccounts     OAuthAccount[]
   adminActions      AdminAction[]
+  coupleMember      CoupleMember?
 
   // Multi-tenancy is opt-in per project: by default no resource is org-scoped.
   // Apps that need it (marketplace, B2B SaaS, classifieds) wire owner relations
@@ -331,4 +336,125 @@ model Withdrawal {
   @@index([userId, requestedAt])
   @@index([status, requestedAt])
   @@index([provider, providerPayoutId])
+}
+
+// ───────────────────────────────────────────────────────────────────────
+// Noidue — domaine couple
+// ───────────────────────────────────────────────────────────────────────
+
+model Couple {
+  id              String    @id @default(cuid())
+  inviteCode      String    @unique
+  inviteExpiresAt DateTime
+  startedAt       String? // YYYY-MM-DD, jour du couple où les deux sont reliés
+  timezone        String    @default("Europe/Rome")
+  ritualTime      String    @default("20:30")
+  trialEndsAt     DateTime?
+  premiumUntil    DateTime?
+  createdAt       DateTime  @default(now())
+
+  members   CoupleMember[]
+  projects  LifeProject[]
+  questions DailyQuestion[]
+  answers   Answer[]
+  moods     Mood[]
+  days      DayRecord[]
+}
+
+model CoupleMember {
+  id       String   @id @default(cuid())
+  coupleId String
+  userId   String   @unique
+  joinedAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([coupleId])
+}
+
+model LifeProject {
+  id          String   @id @default(cuid())
+  coupleId    String
+  type        String // MATRIMONIO | VIAGGIO | CASA | BEBE | STUDI | NUOVA_VITA | ALTRO
+  title       String
+  targetLabel String?
+  firstStep   String?
+  createdAt   DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@index([coupleId])
+}
+
+model DailyQuestion {
+  id         String   @id @default(cuid())
+  coupleId   String
+  day        String // YYYY-MM-DD dans le fuseau du couple
+  questionId String
+  createdAt  DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleId, day])
+  @@unique([coupleId, questionId])
+}
+
+model Answer {
+  id       String   @id @default(cuid())
+  coupleId String
+  day      String
+  userId   String
+  text     String
+  clientId String   @unique
+  sealedAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleId, day, userId])
+  @@index([coupleId, day])
+}
+
+model Mood {
+  id        String   @id @default(cuid())
+  coupleId  String
+  userId    String
+  day       String
+  value     String // SERENO | FELICE | STANCO | PIOVOSO | TEMPESTOSO
+  clientId  String
+  updatedAt DateTime @updatedAt
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleId, userId, day])
+  @@index([coupleId, day])
+}
+
+model DayRecord {
+  coupleId        String
+  day             String
+  presentUserIds  String[]
+  answeredUserIds String[]
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@id([coupleId, day])
+}
+
+model PushJob {
+  id          String    @id @default(cuid())
+  userId      String
+  kind        String
+  title       String
+  body        String
+  data        Json      @default("{}")
+  dedupeKey   String    @unique
+  status      String    @default("PENDING") // PENDING | SENT | DEAD
+  attempts    Int       @default(0)
+  lastError   String?
+  scheduledAt DateTime  @default(now())
+  sentAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([status, scheduledAt])
 }
