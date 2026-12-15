@@ -19,7 +19,8 @@
     "db:make-superadmin": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/make-superadmin.ts",
     "seed:dev": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/seed-dev.ts",
     "smoke:auth": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/smoke-auth.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "smoke:noidue": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/noidue-two-partners.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
