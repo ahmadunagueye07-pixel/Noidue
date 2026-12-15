@@ -5,6 +5,7 @@ import 'server-only';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { coupleRoute } from '@/lib/server/noidue/couple-route';
+import { sendPendingSoon } from '@/lib/server/noidue/push-delivery';
 import { apiError, readBody } from '@/lib/server/noidue/http';
 import { setMood } from '@/lib/server/noidue/mood';
 
@@ -13,7 +14,9 @@ const Body = z.object({ value: z.string(), clientId: z.string().uuid() });
 export const POST = coupleRoute(async (req, userId) => {
   const body = await readBody(req, Body);
   if (!body) return apiError('INVALID_INPUT', 400);
-  return NextResponse.json(await setMood(userId, body), {
+  const block = await setMood(userId, body);
+  await sendPendingSoon();
+  return NextResponse.json(block, {
     headers: { 'cache-control': 'no-store' },
   });
 });

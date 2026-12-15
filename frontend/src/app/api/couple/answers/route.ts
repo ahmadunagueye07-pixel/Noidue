@@ -6,6 +6,7 @@ import 'server-only';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { coupleRoute } from '@/lib/server/noidue/couple-route';
+import { sendPendingSoon } from '@/lib/server/noidue/push-delivery';
 import { apiError, readBody } from '@/lib/server/noidue/http';
 import { listArchive, sealAnswer } from '@/lib/server/noidue/ritual';
 
@@ -19,6 +20,7 @@ export const POST = coupleRoute(async (req, userId) => {
   const body = await readBody(req, Body);
   if (!body) return apiError('INVALID_INPUT', 400);
   const r = await sealAnswer(userId, body);
+  if (r.created) await sendPendingSoon();
   return NextResponse.json(r.today, {
     status: r.created ? 201 : 200,
     headers: { 'cache-control': 'no-store' },

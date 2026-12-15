@@ -4,7 +4,13 @@
 import 'server-only';
 import type { Prisma } from '@prisma/client';
 
-export type PushKind = 'ritual' | 'partner_answered' | 'reminder' | 'partner_mood' | 'ti_penso';
+export type PushKind =
+  | 'ritual'
+  | 'partner_answered'
+  | 'reminder'
+  | 'flame_risk'
+  | 'partner_mood'
+  | 'ti_penso';
 
 /** Italian copy, to be proofread by a native speaker. `{nome}` = sender's first name. */
 export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
@@ -15,7 +21,11 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
   },
   reminder: {
     title: '{nome} ti aspetta',
-    body: 'La domanda di stasera è ancora aperta. La fiamma vi aspetta.',
+    body: 'La sua risposta è sigillata. La domanda di stasera è ancora aperta.',
+  },
+  flame_risk: {
+    title: 'La fiamma vi aspetta',
+    body: 'La domanda di stasera è ancora aperta. Bastano due minuti.',
   },
   partner_mood: {
     title: '{nome} ha aggiornato il meteo di noi',
@@ -29,6 +39,7 @@ const TARGET: Record<PushKind, 'domanda' | 'oggi'> = {
   ritual: 'domanda',
   partner_answered: 'domanda',
   reminder: 'domanda',
+  flame_risk: 'domanda',
   partner_mood: 'oggi',
   ti_penso: 'oggi',
 };

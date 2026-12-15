@@ -42,6 +42,11 @@ function pickQuestion(asked: string[]): Question {
   return best;
 }
 
+/** Assign today's question if needed (used by the ritual cron). */
+export async function ensureQuestion(coupleId: string, day: string): Promise<void> {
+  await questionFor(coupleId, day, true);
+}
+
 async function questionFor(
   coupleId: string,
   day: string,

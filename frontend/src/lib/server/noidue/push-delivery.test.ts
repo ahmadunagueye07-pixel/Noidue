@@ -1,0 +1,151 @@
+import { expect, it, vi } from 'vitest';
+import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
+import { createCouple, joinCouple } from './couple';
+import { sealAnswer, buildToday } from './ritual';
+import { drainPushJobs, runRitualTick } from './push-delivery';
+
+const TOKEN = 'ExponentPushToken[aaaaaaaaaaaaaaaaaaaa]';
+
+async function pair(at: Date, ritualTime = '20:30'): Promise<{ g: string; m: string; id: string }> {
+  const [g, m] = [await makeUser('Giulia'), await makeUser('Marco')];
+  await testDb.user.updateMany({ data: { pushToken: TOKEN } });
+  const c = await createCouple(g, at);
+  await joinCouple(m, c.inviteCode, at);
+  await testDb.couple.update({ where: { id: c.id }, data: { ritualTime } });
+  return { g, m, id: c.id };
+}
+
+const rome = (hhmm: string) => new Date(`2026-12-15T${hhmm}:00+01:00`);
+
+function expoOk(n: number) {
+  return vi.fn(
+    async () =>
+      new Response(JSON.stringify({ data: Array.from({ length: n }, () => ({ status: 'ok' })) })),
+  );
+}
+
+describeDb('runRitualTick', () => {
+  it('nothing before the ritual time, both partners at 20:31, never twice', async () => {
+    await pair(rome('10:00'));
+    expect((await runRitualTick({ now: rome('20:29') })).ritual).toBe(0);
+    expect((await runRitualTick({ now: rome('20:31') })).ritual).toBe(2);
+    expect((await runRitualTick({ now: rome('20:36') })).ritual).toBe(0);
+    expect(await testDb.pushJob.count({ where: { kind: 'ritual' } })).toBe(2);
+  });
+
+  it('follows the couple’s own ritual time', async () => {
+    await pair(rome('10:00'), '21:15');
+    expect((await runRitualTick({ now: rome('21:00') })).ritual).toBe(0);
+    expect((await runRitualTick({ now: rome('21:16') })).ritual).toBe(2);
+  });
+
+  it('22:31 reminds only who has not answered, named after the one waiting; nothing after 23:30', async () => {
+    const { g, m } = await pair(rome('10:00'));
+    await buildToday(g, rome('20:40'));
+    await sealAnswer(
+      g,
+      { day: '2026-12-15', text: 'fatto', clientId: crypto.randomUUID() },
+      rome('20:45'),
+    );
+    expect((await runRitualTick({ now: rome('22:31') })).reminder).toBe(1);
+    const r = await testDb.pushJob.findFirstOrThrow({
+      where: { dedupeKey: { startsWith: 'reminder:' } },
+    });
+    expect(r.userId).toBe(m);
+    expect(r.title).toBe('Giulia ti aspetta');
+    expect((await runRitualTick({ now: rome('22:40') })).reminder).toBe(0);
+    await testDb.pushJob.deleteMany({ where: { dedupeKey: { startsWith: 'reminder:' } } });
+    expect((await runRitualTick({ now: rome('23:31') })).reminder).toBe(0);
+  });
+
+  it('when neither answered, one combined flame reminder each', async () => {
+    await pair(rome('10:00'));
+    expect((await runRitualTick({ now: rome('22:35') })).reminder).toBe(2);
+    const titles = (
+      await testDb.pushJob.findMany({ where: { dedupeKey: { startsWith: 'reminder:' } } })
+    ).map((j) => j.title);
+    expect(titles).toEqual(['La fiamma vi aspetta', 'La fiamma vi aspetta']);
+  });
+
+  it('ignores couples still waiting for a partner', async () => {
+    const g = await makeUser('Giulia');
+    await createCouple(g, rome('10:00'));
+    expect(await runRitualTick({ now: rome('20:31') })).toEqual({ ritual: 0, reminder: 0 });
+  });
+});
+
+describeDb('drainPushJobs', () => {
+  it('sends to Expo without any answer text and marks jobs SENT', async () => {
+    const { g } = await pair(rome('10:00'));
+    await buildToday(g, rome('20:40'));
+    await sealAnswer(
+      g,
+      { day: '2026-12-15', text: 'TESTO-SEGRETO', clientId: crypto.randomUUID() },
+      rome('20:45'),
+    );
+    const fetch = expoOk(1);
+    const r = await drainPushJobs({ fetch, now: rome('20:46') });
+    expect(r.sent).toBe(1);
+    const call = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(call[0]).toBe('https://exp.host/--/api/v2/push/send');
+    expect(String(call[1].body)).not.toContain('TESTO-SEGRETO');
+    expect(JSON.parse(String(call[1].body))[0]).toMatchObject({
+      to: TOKEN,
+      title: 'Giulia ha risposto',
+    });
+    expect(await testDb.pushJob.count({ where: { status: 'SENT' } })).toBe(1);
+  });
+
+  it('forgets a token Expo reports as DeviceNotRegistered', async () => {
+    const { g, m } = await pair(rome('10:00'));
+    await testDb.pushJob.create({
+      data: { userId: m, kind: 'ti_penso', title: 't', body: 'b', dedupeKey: 'k1' },
+    });
+    const fetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            data: [{ status: 'error', details: { error: 'DeviceNotRegistered' } }],
+          }),
+        ),
+    );
+    await drainPushJobs({ fetch, now: rome('20:46') });
+    expect((await testDb.user.findUniqueOrThrow({ where: { id: m } })).pushToken).toBeNull();
+    expect((await testDb.pushJob.findUniqueOrThrow({ where: { dedupeKey: 'k1' } })).status).toBe(
+      'SENT',
+    );
+    expect(g).toBeTruthy();
+  });
+
+  it('a user without a token: job closed without calling Expo', async () => {
+    const { m } = await pair(rome('10:00'));
+    await testDb.user.update({ where: { id: m }, data: { pushToken: null } });
+    await testDb.pushJob.create({
+      data: { userId: m, kind: 'ti_penso', title: 't', body: 'b', dedupeKey: 'k2' },
+    });
+    const fetch = expoOk(0);
+    await drainPushJobs({ fetch, now: rome('20:46') });
+    expect(fetch).not.toHaveBeenCalled();
+    expect((await testDb.pushJob.findUniqueOrThrow({ where: { dedupeKey: 'k2' } })).status).toBe(
+      'SENT',
+    );
+  });
+
+  it('retries on network failure, then gives up after 5 attempts', async () => {
+    const { m } = await pair(rome('10:00'));
+    await testDb.pushJob.create({
+      data: { userId: m, kind: 'ti_penso', title: 't', body: 'b', dedupeKey: 'k3' },
+    });
+    const fetch = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    let t = rome('20:46').getTime();
+    for (let i = 0; i < 5; i++) {
+      await drainPushJobs({ fetch, now: new Date(t) });
+      t += 3_600_000;
+    }
+    const job = await testDb.pushJob.findUniqueOrThrow({ where: { dedupeKey: 'k3' } });
+    expect(job.status).toBe('DEAD');
+    expect(job.attempts).toBe(5);
+  });
+});
