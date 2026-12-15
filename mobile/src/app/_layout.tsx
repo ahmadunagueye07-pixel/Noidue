@@ -4,6 +4,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { LockGate } from '../lock/LockGate';
+import { PushHandlers } from '../push/PushHandlers';
 import { SessionProvider, useSession } from '../state/session';
 import { colors } from '../theme/colors';
 import { fontAssets } from '../theme/type';
@@ -21,13 +23,16 @@ function Root() {
 
   if (!go) return null;
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.cream },
-        animation: 'fade',
-      }}
-    />
+    <LockGate>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.cream },
+          animation: 'fade',
+        }}
+      />
+      <PushHandlers />
+    </LockGate>
   );
 }
 
