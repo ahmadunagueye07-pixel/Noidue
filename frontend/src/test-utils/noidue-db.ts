@@ -31,7 +31,7 @@ if (url) {
   }, 120_000);
   beforeEach(async () => {
     await testDb.$executeRawUnsafe(
-      'TRUNCATE "PushJob", "DayRecord", "Mood", "Answer", "DailyQuestion", "LifeProject", "CoupleMember", "Couple", "OAuthAccount", "User" CASCADE',
+      'TRUNCATE "PushJob", "DayRecord", "Mood", "Answer", "DailyQuestion", "ProjectStep", "LifeProject", "CoupleMember", "Couple", "OAuthAccount", "User" CASCADE',
     );
   });
   afterAll(async () => {

@@ -42,8 +42,10 @@ interface ClaimedJob {
  * Android channels created by the app (mobile/src/lib/push.ts). Without a
  * channelId, Expo falls back to a silent default channel (no heads-up).
  */
+const COPPIA_KINDS = new Set(['partner_mood', 'ti_penso', 'project_step']);
+
 export function androidChannelFor(kind: string): 'rituale' | 'coppia' {
-  return kind === 'partner_mood' || kind === 'ti_penso' ? 'coppia' : 'rituale';
+  return COPPIA_KINDS.has(kind) ? 'coppia' : 'rituale';
 }
 
 /**

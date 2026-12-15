@@ -10,7 +10,8 @@ export type PushKind =
   | 'reminder'
   | 'flame_risk'
   | 'partner_mood'
-  | 'ti_penso';
+  | 'ti_penso'
+  | 'project_step';
 
 /** Italian copy, to be proofread by a native speaker. `{nome}` = sender's first name. */
 export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
@@ -32,16 +33,18 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
     body: 'Guarda il vostro cielo di stasera.',
   },
   ti_penso: { title: '{nome} ti pensa', body: '♥' },
+  project_step: { title: '{nome} ha completato una tappa', body: 'Siete più vicini {vicini}.' },
 };
 
 /** Screen the app opens when the notification is tapped. */
-const TARGET: Record<PushKind, 'domanda' | 'oggi'> = {
+const TARGET: Record<PushKind, 'domanda' | 'oggi' | 'noi'> = {
   ritual: 'domanda',
   partner_answered: 'domanda',
   reminder: 'domanda',
   flame_risk: 'domanda',
   partner_mood: 'oggi',
   ti_penso: 'oggi',
+  project_step: 'noi',
 };
 
 export interface EnqueuePushInput {
@@ -50,6 +53,8 @@ export interface EnqueuePushInput {
   dedupeKey: string;
   /** First name of the person the notification is about. */
   nome?: string | null;
+  /** Other `{placeholders}` of the copy (never an answer, a message or a step title). */
+  vars?: Record<string, string>;
 }
 
 type PushTx = Pick<Prisma.TransactionClient, 'pushJob'>;
@@ -61,14 +66,16 @@ type PushTx = Pick<Prisma.TransactionClient, 'pushJob'>;
 export async function enqueuePush(tx: PushTx, input: EnqueuePushInput): Promise<void> {
   const copy = PUSH_COPY[input.kind];
   const nome = input.nome?.trim() || 'Il tuo partner';
+  const fill = (t: string): string =>
+    Object.entries({ nome, ...input.vars }).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, v), t);
   await tx.pushJob.createMany({
     data: [
       {
         userId: input.userId,
         kind: input.kind,
         dedupeKey: input.dedupeKey,
-        title: copy.title.replace('{nome}', nome),
-        body: copy.body.replace('{nome}', nome),
+        title: fill(copy.title),
+        body: fill(copy.body),
         data: { kind: input.kind, screen: TARGET[input.kind] },
       },
     ],

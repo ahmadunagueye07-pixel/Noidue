@@ -33,12 +33,29 @@ export type ProjectType =
   | 'NUOVA_VITA'
   | 'ALTRO';
 
+export interface ProjectStepDTO {
+  id: string;
+  title: string;
+  /** null = insieme. */
+  ownerId: string | null;
+  dueLabel: string | null;
+  done: boolean;
+}
+
 export interface LifeProjectDTO {
   id: string;
   type: ProjectType;
   title: string;
   targetLabel: string | null;
   firstStep: string | null;
+  /** `YYYY-MM-DD` exacte, pour le compte à rebours. */
+  targetDate: string | null;
+  /** null = pas de fonds d'épargne. */
+  goalCents: number | null;
+  savedCents: number;
+  /** « Ne parliamo » : une question du soir sur ce projet arrive. */
+  discuss: boolean;
+  steps: ProjectStepDTO[];
 }
 
 export interface CoupleState {

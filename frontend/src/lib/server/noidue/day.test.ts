@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coupleDay, localTime, previousDay } from './day';
+import { coupleDay, isCalendarDate, localTime, previousDay } from './day';
 
 describe('coupleDay', () => {
   it('23:59 in Rome still belongs to the Rome day, not the UTC one', () => {
@@ -27,5 +27,16 @@ describe('previousDay', () => {
     expect(previousDay('2027-03-01')).toBe('2027-02-28');
     expect(previousDay('2028-03-01')).toBe('2028-02-29');
     expect(previousDay('2027-01-01')).toBe('2026-12-31');
+  });
+});
+
+describe('isCalendarDate', () => {
+  it('accepts real days only', () => {
+    expect(isCalendarDate('2027-06-19')).toBe(true);
+    expect(isCalendarDate('2028-02-29')).toBe(true);
+    expect(isCalendarDate('2027-02-29')).toBe(false);
+    expect(isCalendarDate('2027-13-01')).toBe(false);
+    expect(isCalendarDate('19/06/2027')).toBe(false);
+    expect(isCalendarDate('')).toBe(false);
   });
 });

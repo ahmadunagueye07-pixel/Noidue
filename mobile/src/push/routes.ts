@@ -1,13 +1,16 @@
 // Où mène une notification touchée, selon son type.
+import type { PushRoute } from '../lib/routing';
+
 export type PushKind =
   | 'ritual'
   | 'partner_answered'
   | 'reminder'
   | 'flame_risk'
   | 'partner_mood'
-  | 'ti_penso';
+  | 'ti_penso'
+  | 'project_step';
 
-export function routeForPush(data: unknown): '/(tabs)/domanda' | '/(tabs)/oggi' | null {
+export function routeForPush(data: unknown): PushRoute | null {
   const kind = (data as { kind?: unknown } | null | undefined)?.kind;
   switch (kind) {
     case 'ritual':
@@ -18,6 +21,8 @@ export function routeForPush(data: unknown): '/(tabs)/domanda' | '/(tabs)/oggi' 
     case 'partner_mood':
     case 'ti_penso':
       return '/(tabs)/oggi';
+    case 'project_step':
+      return '/(tabs)/noi';
     default:
       return null;
   }

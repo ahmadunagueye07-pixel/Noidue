@@ -9,16 +9,22 @@ import { MoodDayError, MoodInputError, TiPensoError } from './mood';
 import { RITUAL_ERROR_STATUS, RitualError } from './ritual';
 import { authUserId } from './route-auth';
 
-export function coupleRoute(
-  handler: (req: NextRequest, userId: string) => Promise<NextResponse>,
-): (req: NextRequest) => Promise<NextResponse> {
-  return async (req) => {
+/** Next passes the dynamic segments as `ctx.params` (a Promise). */
+export interface RouteCtx<P> {
+  params: Promise<P>;
+}
+
+export function coupleRoute<P extends object = Record<string, never>>(
+  handler: (req: NextRequest, userId: string, params: P) => Promise<NextResponse>,
+): (req: NextRequest, routeCtx?: RouteCtx<P>) => Promise<NextResponse> {
+  return async (req, routeCtx) => {
     const ctx = makeRequestContext(req.headers);
     return withRequestContext(ctx, async () => {
       const userId = await authUserId(req);
       if (userId instanceof NextResponse) return userId;
       try {
-        return await handler(req, userId);
+        const params = routeCtx ? await routeCtx.params : ({} as P);
+        return await handler(req, userId, params);
       } catch (err) {
         if (err instanceof CoupleError) return apiError(err.code, COUPLE_ERROR_STATUS[err.code]);
         if (err instanceof RitualError) return apiError(err.code, RITUAL_ERROR_STATUS[err.code]);

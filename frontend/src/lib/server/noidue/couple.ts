@@ -5,12 +5,13 @@ import { Prisma, type Couple } from '@prisma/client';
 import { prisma } from '@/lib/server/prisma';
 import { coupleDay, isValidTimeZone } from './day';
 import { displayInviteCode, makeInviteCode, normalizeInviteCode } from './invite-code';
-import type { CoupleState, LifeProjectDTO, ProjectType } from './types';
+import { projectsInclude, toProjectDTO } from './project-dto';
+import type { CoupleState, ProjectType } from './types';
 
 const INVITE_TTL_MS = 7 * 86_400_000;
 /** Must match QUIET_FROM in push-delivery.ts. */
 export const LATEST_RITUAL = '23:30';
-const PROJECT_TYPES: readonly ProjectType[] = [
+export const PROJECT_TYPES: readonly ProjectType[] = [
   'MATRIMONIO',
   'VIAGGIO',
   'CASA',
@@ -29,6 +30,7 @@ export type CoupleErrorCode =
   | 'COUPLE_FULL'
   | 'ALREADY_IN_COUPLE'
   | 'OWN_INVITE'
+  | 'NOT_FOUND'
   | 'INVALID_INPUT';
 
 export const COUPLE_ERROR_STATUS: Record<CoupleErrorCode, number> = {
@@ -40,6 +42,7 @@ export const COUPLE_ERROR_STATUS: Record<CoupleErrorCode, number> = {
   COUPLE_FULL: 409,
   ALREADY_IN_COUPLE: 409,
   OWN_INVITE: 400,
+  NOT_FOUND: 404,
   INVALID_INPUT: 400,
 };
 
@@ -60,7 +63,7 @@ const coupleInclude = {
     include: { user: { select: { id: true, firstName: true } } },
     orderBy: { joinedAt: 'asc' },
   },
-  projects: { orderBy: { createdAt: 'asc' } },
+  projects: projectsInclude,
 } satisfies Prisma.CoupleInclude;
 type CoupleWithMembers = Prisma.CoupleGetPayload<{ include: typeof coupleInclude }>;
 
@@ -83,15 +86,7 @@ function toState(c: CoupleWithMembers, userId: string, now: Date): CoupleState {
     ritualTime: c.ritualTime,
     timezone: c.timezone,
     startedAt: c.startedAt,
-    projects: c.projects.map(
-      (p): LifeProjectDTO => ({
-        id: p.id,
-        type: p.type as ProjectType,
-        title: p.title,
-        targetLabel: p.targetLabel,
-        firstStep: p.firstStep,
-      }),
-    ),
+    projects: c.projects.map(toProjectDTO),
   };
 }
 
@@ -272,43 +267,4 @@ export async function updateSettings(
   if (input.timezone !== undefined) data.timezone = input.timezone;
   const updated = await prisma.couple.update({ where: { id: c.id }, data, include: coupleInclude });
   return toState(updated, userId, now);
-}
-
-export interface ProjectInput {
-  type: string;
-  title: string;
-  targetLabel?: string | undefined;
-  firstStep?: string | undefined;
-}
-
-export async function replaceProjects(
-  userId: string,
-  projects: ProjectInput[],
-  now = new Date(),
-): Promise<CoupleState> {
-  if (projects.length > 7) throw new CoupleError('INVALID_INPUT');
-  for (const p of projects) {
-    if (!(PROJECT_TYPES as readonly string[]).includes(p.type))
-      throw new CoupleError('INVALID_INPUT');
-    if (!p.title.trim() || p.title.length > 60) throw new CoupleError('INVALID_INPUT');
-  }
-  const c = await findCoupleOf(userId);
-  if (!c) throw new CoupleError('NO_COUPLE');
-  await prisma.$transaction([
-    prisma.lifeProject.deleteMany({ where: { coupleId: c.id } }),
-    prisma.lifeProject.createMany({
-      data: projects.map((p) => ({
-        coupleId: c.id,
-        type: p.type,
-        title: p.title.trim(),
-        targetLabel: p.targetLabel?.trim() || null,
-        firstStep: p.firstStep?.trim() || null,
-      })),
-    }),
-  ]);
-  return toState(
-    await prisma.couple.findUniqueOrThrow({ where: { id: c.id }, include: coupleInclude }),
-    userId,
-    now,
-  );
 }

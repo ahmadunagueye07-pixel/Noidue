@@ -38,7 +38,18 @@ describe('progetti', () => {
 
   it('reprend les projets déjà enregistrés', () => {
     const d = fromState([
-      { id: '1', type: 'CASA', title: 'Casa', targetLabel: 'Fine 2027', firstStep: null },
+      {
+        id: '1',
+        type: 'CASA',
+        title: 'Casa',
+        targetLabel: 'Fine 2027',
+        firstStep: null,
+        targetDate: null,
+        goalCents: null,
+        savedCents: 0,
+        discuss: false,
+        steps: [],
+      },
     ]);
     expect(d.CASA).toEqual({ on: true, nome: '', quando: 'Fine 2027', passo: '' });
     expect(d.VIAGGIO.on).toBe(false);

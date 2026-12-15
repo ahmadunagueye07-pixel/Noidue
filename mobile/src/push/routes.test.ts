@@ -10,6 +10,9 @@ describe('routeForPush', () => {
     for (const kind of ['partner_mood', 'ti_penso'])
       expect(routeForPush({ kind })).toBe('/(tabs)/oggi');
   });
+  it('mène à Noi pour une tappa complétée', () => {
+    expect(routeForPush({ kind: 'project_step' })).toBe('/(tabs)/noi');
+  });
   it('ignore les données inconnues', () => {
     expect(routeForPush({ kind: 'x' })).toBeNull();
     expect(routeForPush(null)).toBeNull();

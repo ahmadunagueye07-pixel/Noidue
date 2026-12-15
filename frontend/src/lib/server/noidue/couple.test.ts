@@ -7,9 +7,9 @@ import {
   joinCouple,
   loadCoupleContext,
   regenerateInvite,
-  replaceProjects,
   updateSettings,
 } from './couple';
+import { saveOnboardingProjects } from './projects';
 
 const NOW = new Date('2026-12-12T19:47:00Z');
 
@@ -88,7 +88,9 @@ describeDb('couple', () => {
     const [g, m] = [await makeUser('Giulia'), await makeUser('Marco')];
     const cg = await createCouple(g, NOW);
     await createCouple(m, NOW);
-    await replaceProjects(m, [{ type: 'VIAGGIO', title: 'Viaggio', targetLabel: 'Giappone' }]);
+    await saveOnboardingProjects(m, [
+      { type: 'VIAGGIO', title: 'Viaggio', targetLabel: 'Giappone' },
+    ]);
     const state = await joinCouple(m, cg.inviteCode, NOW);
     expect(state.projects.map((p) => p.title)).toEqual(['Viaggio']);
     expect(await testDb.lifeProject.count({ where: { coupleId: cg.id } })).toBe(1);
@@ -151,10 +153,10 @@ describeDb('couple', () => {
   it('projects are replaced as a whole; Altro needs a title', async () => {
     const g = await makeUser('Giulia');
     await createCouple(g, NOW);
-    await expect(replaceProjects(g, [{ type: 'ALTRO', title: '' }])).rejects.toMatchObject({
+    await expect(saveOnboardingProjects(g, [{ type: 'ALTRO', title: '' }])).rejects.toMatchObject({
       code: 'INVALID_INPUT',
     });
-    await replaceProjects(g, [
+    await saveOnboardingProjects(g, [
       {
         type: 'MATRIMONIO',
         title: 'Matrimonio',
@@ -163,7 +165,7 @@ describeDb('couple', () => {
       },
       { type: 'VIAGGIO', title: 'Viaggio' },
     ]);
-    const s = await replaceProjects(g, [{ type: 'CASA', title: 'Casa' }]);
+    const s = await saveOnboardingProjects(g, [{ type: 'CASA', title: 'Casa' }]);
     expect(s.projects.map((p) => p.type)).toEqual(['CASA']);
   });
 });

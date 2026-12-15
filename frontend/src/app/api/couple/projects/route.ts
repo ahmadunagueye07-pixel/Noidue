@@ -1,28 +1,43 @@
-// PUT /api/couple/projects — projets de vie choisis au passo 3 d'Inizio.
+// PUT  /api/couple/projects — projets choisis au passo 3 d'Inizio (par type).
+// POST /api/couple/projects — « Aggiungi » dans Noi : un projet de plus.
 export const runtime = 'nodejs';
 
 import 'server-only';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { replaceProjects } from '@/lib/server/noidue/couple';
 import { coupleRoute } from '@/lib/server/noidue/couple-route';
 import { apiError, readBody } from '@/lib/server/noidue/http';
+import { addProject, PROJECT_LIMITS, saveOnboardingProjects } from '@/lib/server/noidue/projects';
 
-const Body = z.object({
+const Onboarding = z.object({
   projects: z
     .array(
       z.object({
         type: z.string(),
-        title: z.string().max(60),
-        targetLabel: z.string().max(60).optional(),
-        firstStep: z.string().max(200).optional(),
+        title: z.string().max(PROJECT_LIMITS.title),
+        targetLabel: z.string().max(PROJECT_LIMITS.label).optional(),
+        firstStep: z.string().max(PROJECT_LIMITS.stepTitle).optional(),
       }),
     )
     .max(7),
 });
 
+const NewProject = z.object({
+  type: z.string(),
+  title: z.string().max(PROJECT_LIMITS.title),
+  targetLabel: z.string().max(PROJECT_LIMITS.label).nullish(),
+  targetDate: z.string().max(10).nullish(),
+  firstStep: z.string().max(PROJECT_LIMITS.stepTitle).nullish(),
+});
+
 export const PUT = coupleRoute(async (req, userId) => {
-  const body = await readBody(req, Body);
+  const body = await readBody(req, Onboarding);
   if (!body) return apiError('INVALID_INPUT', 400);
-  return NextResponse.json(await replaceProjects(userId, body.projects));
+  return NextResponse.json(await saveOnboardingProjects(userId, body.projects));
+});
+
+export const POST = coupleRoute(async (req, userId) => {
+  const body = await readBody(req, NewProject);
+  if (!body) return apiError('INVALID_INPUT', 400);
+  return NextResponse.json(await addProject(userId, body), { status: 201 });
 });
