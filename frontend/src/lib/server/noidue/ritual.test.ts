@@ -1,0 +1,156 @@
+import { expect, it } from 'vitest';
+import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
+import { createCouple, joinCouple } from './couple';
+import { RitualError, buildToday, listArchive, sealAnswer } from './ritual';
+import { getQuestions } from './content';
+
+// 12 Dec 2026, Rome is UTC+1.
+const MORNING = new Date('2026-12-12T09:00:00Z'); // 10:00
+const EVENING = new Date('2026-12-12T19:47:00Z'); // 20:47
+const NEXT_EVENING = new Date('2026-12-13T19:47:00Z');
+
+async function couple(): Promise<{ g: string; m: string; id: string }> {
+  const [g, m] = [await makeUser('Giulia'), await makeUser('Marco')];
+  const c = await createCouple(g, MORNING);
+  await joinCouple(m, c.inviteCode, MORNING);
+  return { g, m, id: c.id };
+}
+
+const uuid = () => crypto.randomUUID();
+
+describeDb('ritual', () => {
+  it('in the morning the question is not there yet and answering is refused', async () => {
+    const { g } = await couple();
+    const t = await buildToday(g, MORNING);
+    expect(t.phase).toBe('MORNING');
+    expect(t.question).toBeNull();
+    await expect(
+      sealAnswer(g, { day: '2026-12-12', text: 'presto', clientId: uuid() }, MORNING),
+    ).rejects.toMatchObject({ code: 'NOT_YET' });
+  });
+
+  it('the same question for both partners, numbered from 1', async () => {
+    const { g, m } = await couple();
+    const tg = await buildToday(g, EVENING);
+    const tm = await buildToday(m, EVENING);
+    expect(tg.phase).toBe('EVENING');
+    expect(tg.question).toEqual(tm.question);
+    expect(tg.question?.numero).toBe(1);
+    expect(tg.question?.testo).toBe(getQuestions()[0]!.testo);
+    expect(tg.couple.daysTogether).toBe(1);
+  });
+
+  it('GOLDEN RULE: the partner answer never leaves the server before mine is sealed', async () => {
+    const { g, m } = await couple();
+    await buildToday(g, EVENING);
+    await sealAnswer(
+      m,
+      { day: '2026-12-12', text: 'SEGRETO-MARCO lungo lungo', clientId: uuid() },
+      EVENING,
+    );
+    const before = await buildToday(g, EVENING);
+    const raw = JSON.stringify(before);
+    expect(raw).not.toContain('SEGRETO-MARCO');
+    expect(before.partner).toEqual({ firstName: 'Marco', hasAnswered: true });
+    expect(Object.keys(before.partner)).not.toContain('text');
+
+    const after = await sealAnswer(
+      g,
+      { day: '2026-12-12', text: 'La mia', clientId: uuid() },
+      EVENING,
+    );
+    expect(after.today.partner.text).toBe('SEGRETO-MARCO lungo lungo');
+    const seenByMarco = await buildToday(m, EVENING);
+    expect(seenByMarco.partner.text).toBe('La mia');
+    expect(seenByMarco.mine?.text).toBe('SEGRETO-MARCO lungo lungo');
+  });
+
+  it('a replayed clientId is a no-op; a second answer is refused', async () => {
+    const { g } = await couple();
+    await buildToday(g, EVENING);
+    const clientId = uuid();
+    const a = await sealAnswer(g, { day: '2026-12-12', text: 'una', clientId }, EVENING);
+    const b = await sealAnswer(g, { day: '2026-12-12', text: 'una', clientId }, EVENING);
+    expect(a.created).toBe(true);
+    expect(b.created).toBe(false);
+    expect(await testDb.answer.count()).toBe(1);
+    await expect(
+      sealAnswer(g, { day: '2026-12-12', text: 'due', clientId: uuid() }, EVENING),
+    ).rejects.toMatchObject({ code: 'ALREADY_SEALED' });
+  });
+
+  it('rejects blank text and days other than today or yesterday', async () => {
+    const { g } = await couple();
+    await buildToday(g, EVENING);
+    await expect(
+      sealAnswer(g, { day: '2026-12-12', text: '   ', clientId: uuid() }, EVENING),
+    ).rejects.toBeInstanceOf(RitualError);
+    await expect(
+      sealAnswer(g, { day: '2026-12-01', text: 'vecchia', clientId: uuid() }, EVENING),
+    ).rejects.toMatchObject({ code: 'INVALID_DAY' });
+  });
+
+  it('an offline answer written before midnight seals on its own day', async () => {
+    const { g } = await couple();
+    await buildToday(g, EVENING);
+    const lateSync = new Date('2026-12-13T07:00:00Z'); // 08:00 next morning
+    const r = await sealAnswer(
+      g,
+      { day: '2026-12-12', text: 'dal treno', clientId: uuid() },
+      lateSync,
+    );
+    expect(r.created).toBe(true);
+    const rec = await testDb.dayRecord.findUnique({
+      where: { coupleId_day: { coupleId: r.coupleId, day: '2026-12-12' } },
+    });
+    expect(rec?.answeredUserIds).toEqual([g]);
+  });
+
+  it('notifies the partner without the answer text', async () => {
+    const { g, m } = await couple();
+    await buildToday(g, EVENING);
+    await sealAnswer(g, { day: '2026-12-12', text: 'TESTO-PRIVATO', clientId: uuid() }, EVENING);
+    const jobs = await testDb.pushJob.findMany();
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]!.userId).toBe(m);
+    expect(jobs[0]!.kind).toBe('partner_answered');
+    expect(JSON.stringify(jobs[0])).not.toContain('TESTO-PRIVATO');
+    expect(jobs[0]!.title).toBe('Giulia ha risposto');
+  });
+
+  it('never repeats a question until the catalogue is used up, then starts again', async () => {
+    const { g } = await couple();
+    const seen: string[] = [];
+    const n = getQuestions().length;
+    for (let i = 0; i <= n; i++) {
+      const t = await buildToday(g, new Date(EVENING.getTime() + i * 86_400_000));
+      seen.push(t.question!.testo);
+      expect(t.question!.numero).toBe(i + 1);
+    }
+    expect(new Set(seen.slice(0, n)).size).toBe(n);
+    expect(seen[n]).toBe(seen[0]);
+  });
+
+  it('archive shows both answers only for days both answered, and filters by tema', async () => {
+    const { g, m } = await couple();
+    await buildToday(g, EVENING);
+    await sealAnswer(m, { day: '2026-12-12', text: 'solo-marco', clientId: uuid() }, EVENING);
+    await buildToday(g, NEXT_EVENING);
+    await sealAnswer(g, { day: '2026-12-13', text: 'g2', clientId: uuid() }, NEXT_EVENING);
+    await sealAnswer(m, { day: '2026-12-13', text: 'm2', clientId: uuid() }, NEXT_EVENING);
+    const later = new Date('2026-12-14T19:47:00Z');
+    const all = await listArchive(g, {}, later);
+    expect(all.items.map((i) => i.day)).toEqual(['2026-12-13', '2026-12-12']);
+    expect(all.items[0]).toMatchObject({ mine: 'g2', partner: 'm2' });
+    expect(JSON.stringify(all)).not.toContain('solo-marco');
+    const tema = all.items[0]!.tema;
+    const filtered = await listArchive(g, { tema }, later);
+    expect(filtered.items.every((i) => i.tema === tema)).toBe(true);
+  });
+
+  it('today is not in the archive yet', async () => {
+    const { g } = await couple();
+    await buildToday(g, EVENING);
+    expect((await listArchive(g, {}, EVENING)).items).toEqual([]);
+  });
+});

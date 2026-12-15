@@ -63,7 +63,7 @@ export interface TodayDTO {
   day: string;
   phase: 'MORNING' | 'EVENING';
   ritualTime: string;
-  question: { numero: number; tema: string; testo: string };
+  question: { numero: number; tema: string; testo: string } | null;
   mine: { text: string; sealedAt: string } | null;
   partner: { firstName: string | null; hasAnswered: boolean; text?: string };
   mood: MoodBlock | null;

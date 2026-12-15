@@ -1,0 +1,66 @@
+// Notifications push de Noidue — file d'attente en base (PushJob).
+// Les textes sont fixés ici : jamais le contenu d'une réponse ou d'un
+// message, seulement le prénom de l'expéditeur.
+import 'server-only';
+import type { Prisma } from '@prisma/client';
+
+export type PushKind = 'ritual' | 'partner_answered' | 'reminder' | 'partner_mood' | 'ti_penso';
+
+/** Italian copy, to be proofread by a native speaker. `{nome}` = sender's first name. */
+export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
+  ritual: { title: 'La domanda di stasera è qui', body: 'Rispondete insieme, a occhi chiusi.' },
+  partner_answered: {
+    title: '{nome} ha risposto',
+    body: 'La sua risposta è sigillata. Tocca a te.',
+  },
+  reminder: {
+    title: '{nome} ti aspetta',
+    body: 'La domanda di stasera è ancora aperta. La fiamma vi aspetta.',
+  },
+  partner_mood: {
+    title: '{nome} ha aggiornato il meteo di noi',
+    body: 'Guarda il vostro cielo di stasera.',
+  },
+  ti_penso: { title: '{nome} ti pensa', body: '♥' },
+};
+
+/** Screen the app opens when the notification is tapped. */
+const TARGET: Record<PushKind, 'domanda' | 'oggi'> = {
+  ritual: 'domanda',
+  partner_answered: 'domanda',
+  reminder: 'domanda',
+  partner_mood: 'oggi',
+  ti_penso: 'oggi',
+};
+
+export interface EnqueuePushInput {
+  userId: string;
+  kind: PushKind;
+  dedupeKey: string;
+  /** First name of the person the notification is about. */
+  nome?: string | null;
+}
+
+type PushTx = Pick<Prisma.TransactionClient, 'pushJob'>;
+
+/**
+ * Queue a push. Safe inside an interactive transaction: duplicates are
+ * skipped with ON CONFLICT DO NOTHING (a P2002 would abort the Postgres tx).
+ */
+export async function enqueuePush(tx: PushTx, input: EnqueuePushInput): Promise<void> {
+  const copy = PUSH_COPY[input.kind];
+  const nome = input.nome?.trim() || 'Il tuo partner';
+  await tx.pushJob.createMany({
+    data: [
+      {
+        userId: input.userId,
+        kind: input.kind,
+        dedupeKey: input.dedupeKey,
+        title: copy.title.replace('{nome}', nome),
+        body: copy.body.replace('{nome}', nome),
+        data: { kind: input.kind, screen: TARGET[input.kind] },
+      },
+    ],
+    skipDuplicates: true,
+  });
+}

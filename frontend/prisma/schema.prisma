@@ -397,7 +397,7 @@ model DailyQuestion {
   couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
 
   @@unique([coupleId, day])
-  @@unique([coupleId, questionId])
+  @@index([coupleId, questionId])
 }
 
 model Answer {

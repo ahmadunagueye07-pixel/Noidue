@@ -32,8 +32,7 @@ describe('noidue schema', () => {
     expect(model('Answer')).toContain('@@unique([coupleId, day, userId])');
   });
 
-  it('never the same question twice for a couple', () => {
-    expect(model('DailyQuestion')).toContain('@@unique([coupleId, questionId])');
+  it('one question per couple per day', () => {
     expect(model('DailyQuestion')).toContain('@@unique([coupleId, day])');
   });
 
