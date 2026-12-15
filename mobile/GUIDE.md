@@ -97,6 +97,9 @@ affiche le code et les liens vers les stores.
 
 ## 4. Limites connues de cette tranche
 
+L'état des lieux complet et la suite sont dans
+**[FEUILLE-DE-ROUTE.md](FEUILLE-DE-ROUTE.md)**.
+
 - Chat, Giochi et Noi ne sont pas encore construits.
 - Les textes italiens doivent être relus par une personne de langue maternelle
   italienne.

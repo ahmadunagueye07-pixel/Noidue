@@ -3,6 +3,11 @@
 Ce guide liste les comptes à créer, leur prix, et **où va chaque clé**.
 Le code est déjà prêt à les recevoir : il reste à remplir les cases, dans l'ordre.
 
+> **Quand l'utiliser :** à la fin de la [feuille de route](FEUILLE-DE-ROUTE.md),
+> une fois la V1 terminée et auditée. Une seule exception : les comptes Apple
+> Developer et Google Play peuvent être créés dès maintenant, car leur
+> vérification prend plusieurs jours.
+
 > **Sécurité :** ne collez jamais une clé ou un mot de passe dans la conversation
 > avec Claude. Quand il faut un jeton, Claude ouvre un **formulaire sécurisé** :
 > la valeur va directement au bon endroit, sans passer par la conversation.
@@ -186,22 +191,12 @@ npx eas-cli@latest build --platform android --profile production
 - Pour essayer sur un téléphone Android sans passer par le store, utilisez
   `--profile preview` : vous obtenez un fichier `.apk` à installer directement.
 
-## 9. Ce que les stores exigent encore dans l'app
+## 9. Avant de soumettre quoi que ce soit
 
-Claude peut construire ces éléments, en dehors des textes légaux :
-
-- **Supprimer son compte depuis l'app** : c'est obligatoire chez Apple et chez Google.
-- **Pages légales en ligne** : la politique de confidentialité et les conditions,
-  à `noidue.app/privacy` et `noidue.app/termini`. Les deux stores demandent ces
-  adresses. Le texte doit être validé par vous, idéalement par un juriste.
-- **Un écran Noi minimal** : réglages, se déconnecter, quitter le couple.
-- **Un accès pour les vérificateurs** : Apple et Google testent l'app avant de
-  l'accepter. Il faut leur fournir un compte de démonstration déjà en couple.
-- **Les fiches des stores** : captures d'écran, description en italien,
-  questionnaire sur la confidentialité (« App Privacy » chez Apple, « Sécurité
-  des données » chez Google). Noidue collecte le prénom, l'e-mail, les réponses
-  et les humeurs, et le jeton de notification de l'appareil. Il n'y a ni
-  publicité ni suivi.
+Rien ne part sur les stores tant que la V1 du cahier des charges n'est pas
+terminée, testée et auditée. L'état des lieux, les tranches restantes et ce que
+les stores exigent encore (suppression de compte, pages légales, accès de
+démonstration…) sont dans **[FEUILLE-DE-ROUTE.md](FEUILLE-DE-ROUTE.md)**.
 
 ## 10. Qui fait quoi
 
