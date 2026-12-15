@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { computeFlame } from './flame';
+
+const both = ['g', 'm'];
+const rec = (day: string, present: string[], answered: string[] = []) => ({
+  day,
+  presentUserIds: present,
+  answeredUserIds: answered,
+});
+const members: [string, string] = ['g', 'm'];
+
+describe('computeFlame', () => {
+  const four = [
+    rec('2026-12-12', both),
+    rec('2026-12-13', both),
+    rec('2026-12-14', both),
+    rec('2026-12-15', both),
+  ];
+
+  it('counts consecutive days where both were present, including today', () => {
+    expect(computeFlame(four, '2026-12-15', members)).toEqual({
+      days: 4,
+      streak: 0,
+      todayDone: true,
+      atRisk: false,
+    });
+  });
+
+  it('keeps yesterday’s flame alive (at risk) until today is done', () => {
+    expect(computeFlame(four, '2026-12-16', members)).toMatchObject({
+      days: 4,
+      todayDone: false,
+      atRisk: true,
+    });
+  });
+
+  it('goes out after a full day without the ritual', () => {
+    expect(computeFlame(four, '2026-12-17', members).days).toBe(0);
+  });
+
+  it('a day with only one partner breaks it', () => {
+    const r = [
+      rec('2026-12-12', both),
+      rec('2026-12-13', ['g']),
+      rec('2026-12-14', both),
+      rec('2026-12-15', both),
+    ];
+    expect(computeFlame(r, '2026-12-15', members).days).toBe(2);
+  });
+
+  it('streak counts only days both answered', () => {
+    const r = [
+      rec('2026-12-13', both, both),
+      rec('2026-12-14', both, ['g']),
+      rec('2026-12-15', both, both),
+    ];
+    expect(computeFlame(r, '2026-12-15', members)).toMatchObject({ days: 3, streak: 1 });
+  });
+
+  it('no records: zero, at risk', () => {
+    expect(computeFlame([], '2026-12-15', members)).toEqual({
+      days: 0,
+      streak: 0,
+      todayDone: false,
+      atRisk: true,
+    });
+  });
+});

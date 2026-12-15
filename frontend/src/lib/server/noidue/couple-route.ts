@@ -5,6 +5,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { COUPLE_ERROR_STATUS, CoupleError } from './couple';
 import { apiError } from './http';
+import { MoodInputError, TiPensoError } from './mood';
 import { RITUAL_ERROR_STATUS, RitualError } from './ritual';
 import { authUserId } from './route-auth';
 
@@ -21,6 +22,8 @@ export function coupleRoute(
       } catch (err) {
         if (err instanceof CoupleError) return apiError(err.code, COUPLE_ERROR_STATUS[err.code]);
         if (err instanceof RitualError) return apiError(err.code, RITUAL_ERROR_STATUS[err.code]);
+        if (err instanceof MoodInputError) return apiError(err.code, 400);
+        if (err instanceof TiPensoError) return apiError(err.code, 429);
         throw err;
       }
     });

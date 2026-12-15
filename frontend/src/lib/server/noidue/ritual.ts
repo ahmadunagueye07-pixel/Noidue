@@ -9,8 +9,10 @@ import { prisma } from '@/lib/server/prisma';
 import { loadCoupleContext, type CoupleContext } from './couple';
 import { getQuestion, getQuestions, type Question } from './content';
 import { coupleDay, daysBetween, localTime, previousDay } from './day';
+import { markDay } from './day-record';
+import { flameFor, moodBlock } from './mood';
 import { enqueuePush } from './push';
-import type { ArchiveItem, FlameDTO, MoodBlock, TodayDTO } from './types';
+import type { ArchiveItem, TodayDTO } from './types';
 
 export type RitualErrorCode = 'NOT_YET' | 'ALREADY_SEALED' | 'INVALID_DAY' | 'INVALID_INPUT';
 export const RITUAL_ERROR_STATUS: Record<RitualErrorCode, number> = {
@@ -26,36 +28,8 @@ export class RitualError extends Error {
   }
 }
 
-/** Mood and flame blocks of Oggi, plugged in by mood.ts (Task 7). */
-export interface TodayExtras {
-  mood: (ctx: CoupleContext, day: string) => Promise<MoodBlock | null>;
-  flame: (ctx: CoupleContext, day: string) => Promise<FlameDTO | null>;
-}
-const extras: TodayExtras = { mood: async () => null, flame: async () => null };
-export function registerTodayExtras(e: Partial<TodayExtras>): void {
-  Object.assign(extras, e);
-}
-
-type Tx = Prisma.TransactionClient;
-
 export function isEvening(couple: Pick<Couple, 'timezone' | 'ritualTime'>, now: Date): boolean {
   return localTime(now, couple.timezone) >= couple.ritualTime;
-}
-
-/** Record that `userId` took part in `day` (and answered, if so), atomically. */
-export async function markDay(
-  tx: Tx | typeof prisma,
-  coupleId: string,
-  day: string,
-  userId: string,
-  answered: boolean,
-): Promise<void> {
-  await tx.$executeRaw`
-    INSERT INTO "DayRecord" ("coupleId", "day", "presentUserIds", "answeredUserIds")
-    VALUES (${coupleId}, ${day}, ARRAY[${userId}]::text[], ${answered ? [userId] : []}::text[])
-    ON CONFLICT ("coupleId", "day") DO UPDATE SET
-      "presentUserIds" = ARRAY(SELECT DISTINCT unnest("DayRecord"."presentUserIds" || EXCLUDED."presentUserIds")),
-      "answeredUserIds" = ARRAY(SELECT DISTINCT unnest("DayRecord"."answeredUserIds" || EXCLUDED."answeredUserIds"))`;
 }
 
 /** Least-asked question first, then catalogue order: no repeat before the catalogue is used up. */
@@ -119,8 +93,8 @@ async function todayFor(ctx: CoupleContext, now: Date): Promise<TodayDTO> {
     questionFor(couple.id, day, evening),
     prisma.answer.findMany({ where: { coupleId: couple.id, day } }),
     prisma.user.findUnique({ where: { id: partnerId }, select: { firstName: true } }),
-    extras.mood(ctx, day),
-    extras.flame(ctx, day),
+    moodBlock(ctx, day),
+    flameFor(ctx, day),
   ]);
   const view = answersView(
     answers.find((a) => a.userId === ctx.userId),
