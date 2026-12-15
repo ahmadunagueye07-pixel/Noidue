@@ -68,8 +68,13 @@ export interface CoupleState {
   me: Partner;
   partner: Partner | null;
   ritualTime: string;
+  /** The new time only starts tomorrow (tonight's question was already out). */
+  ritualTimeFromTomorrow: boolean;
   timezone: string;
   startedAt: string | null;
+  /** « Insieme da » (`YYYY-MM-DD`) and city, shown at the top of Noi. */
+  since: string | null;
+  city: string | null;
   projects: LifeProjectDTO[];
 }
 

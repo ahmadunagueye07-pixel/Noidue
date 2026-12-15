@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { prismaMock } from '@/test-utils/prisma-mock';
 import { asUser } from '@/test-utils/noidue-auth';
 import { DELETE as deletePushToken, PUT as putPushToken } from './push-token/route';
-import { PATCH as patchProfile } from './profile/route';
+import { GET as getProfile, PATCH as patchProfile } from './profile/route';
 
 describe('PUT /api/me/push-token', () => {
   it('401 without a session', async () => {
@@ -67,5 +67,55 @@ describe('PATCH /api/me/profile', () => {
         data: { firstName: 'Giulia', lockEnabled: false },
       }),
     );
+  });
+});
+
+describe('GET /api/me/profile', () => {
+  it('returns the preferences of Impostazioni', async () => {
+    const profile = {
+      firstName: 'Giulia',
+      lockEnabled: true,
+      notificationsEnabled: true,
+      morningMoodTime: null,
+    };
+    prismaMock.user.findUnique.mockResolvedValue(profile as never);
+    const res = await getProfile(asUser('u1', 'GET', '/api/me/profile'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(profile);
+  });
+
+  it('401 without a session', async () => {
+    expect((await getProfile(asUser(null, 'GET', '/api/me/profile'))).status).toBe(401);
+  });
+});
+
+describe('PATCH /api/me/profile — avvisi and morning weather', () => {
+  it('turns notifications off and sets the morning time', async () => {
+    prismaMock.user.update.mockResolvedValue({} as never);
+    const res = await patchProfile(
+      asUser('u1', 'PATCH', '/api/me/profile', {
+        notificationsEnabled: false,
+        morningMoodTime: '08:30',
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(prismaMock.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { notificationsEnabled: false, morningMoodTime: '08:30' } }),
+    );
+  });
+
+  it('null turns the morning weather off', async () => {
+    prismaMock.user.update.mockResolvedValue({} as never);
+    await patchProfile(asUser('u1', 'PATCH', '/api/me/profile', { morningMoodTime: null }));
+    expect(prismaMock.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { morningMoodTime: null } }),
+    );
+  });
+
+  it('refuses a morning time outside 05:00–12:00', async () => {
+    for (const morningMoodTime of ['04:59', '12:01', '21:00', '8:30', '25:00']) {
+      const res = await patchProfile(asUser('u1', 'PATCH', '/api/me/profile', { morningMoodTime }));
+      expect(res.status).toBe(400);
+    }
   });
 });

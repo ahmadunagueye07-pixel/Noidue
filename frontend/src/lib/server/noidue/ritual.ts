@@ -12,6 +12,7 @@ import { coupleDay, daysBetween, localTime, previousDay } from './day';
 import { markDay } from './day-record';
 import { flameFor, moodBlock } from './mood';
 import { enqueuePush } from './push';
+import { effectiveRitualTime, type RitualClock } from './ritual-time';
 import type { ArchiveItem, TodayDTO } from './types';
 
 export type RitualErrorCode = 'NOT_YET' | 'ALREADY_SEALED' | 'INVALID_DAY' | 'INVALID_INPUT';
@@ -28,8 +29,9 @@ export class RitualError extends Error {
   }
 }
 
-export function isEvening(couple: Pick<Couple, 'timezone' | 'ritualTime'>, now: Date): boolean {
-  return localTime(now, couple.timezone) >= couple.ritualTime;
+export function isEvening(couple: Pick<Couple, 'timezone'> & RitualClock, now: Date): boolean {
+  const day = coupleDay(now, couple.timezone);
+  return localTime(now, couple.timezone) >= effectiveRitualTime(couple, day);
 }
 
 /** Least-asked question first, then catalogue order: no repeat before the catalogue is used up. */
@@ -113,7 +115,7 @@ async function todayFor(ctx: CoupleContext, now: Date): Promise<TodayDTO> {
   return {
     day,
     phase: evening ? 'EVENING' : 'MORNING',
-    ritualTime: couple.ritualTime,
+    ritualTime: effectiveRitualTime(couple, day),
     question: question
       ? { numero: question.numero, tema: question.q.tema, testo: question.q.testo }
       : null,

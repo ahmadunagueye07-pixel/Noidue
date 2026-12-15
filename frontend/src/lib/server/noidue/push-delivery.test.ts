@@ -1,8 +1,14 @@
 import { expect, it, vi } from 'vitest';
 import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
-import { createCouple, joinCouple } from './couple';
+import { createCouple, joinCouple, updateSettings } from './couple';
 import { sealAnswer, buildToday } from './ritual';
-import { androidChannelFor, drainPushJobs, reminderTimeFor, runRitualTick } from './push-delivery';
+import {
+  androidChannelFor,
+  drainPushJobs,
+  reminderTimeFor,
+  runMorningTick,
+  runRitualTick,
+} from './push-delivery';
 
 const TOKEN = 'ExponentPushToken[aaaaaaaaaaaaaaaaaaaa]';
 
@@ -19,7 +25,7 @@ async function pair(
   return { g, m, id: c.id };
 }
 
-const rome = (hhmm: string) => new Date(`2026-12-15T${hhmm}:00+01:00`);
+const rome = (hhmm: string, day = '2026-12-15') => new Date(`${day}T${hhmm}:00+01:00`);
 
 function expoOk(n: number) {
   return vi.fn(
@@ -123,6 +129,22 @@ describeDb('runRitualTick', () => {
     expect(titles).toEqual(['La fiamma vi aspetta', 'La fiamma vi aspetta']);
   });
 
+  it('a time changed after tonight’s question: tonight at 20:30, tomorrow at 21:30', async () => {
+    const { g } = await pair(rome('10:00'));
+    expect((await runRitualTick({ now: rome('20:31') })).ritual).toBe(2);
+    await updateSettings(g, { ritualTime: '21:30' }, rome('20:45'));
+    expect((await runRitualTick({ now: rome('21:31') })).ritual).toBe(0);
+    expect((await runRitualTick({ now: rome('20:31', '2026-12-16') })).ritual).toBe(0);
+    expect((await runRitualTick({ now: rome('21:31', '2026-12-16') })).ritual).toBe(2);
+  });
+
+  it('a later time chosen before the question: tonight already at the new time', async () => {
+    const { g } = await pair(rome('10:00'));
+    await updateSettings(g, { ritualTime: '21:30' }, rome('19:00'));
+    expect((await runRitualTick({ now: rome('20:31') })).ritual).toBe(0);
+    expect((await runRitualTick({ now: rome('21:31') })).ritual).toBe(2);
+  });
+
   it('ignores couples still waiting for a partner', async () => {
     const g = await makeUser('Giulia');
     await createCouple(g, rome('10:00'));
@@ -131,6 +153,19 @@ describeDb('runRitualTick', () => {
 });
 
 describeDb('drainPushJobs', () => {
+  it('« Avvisi » off: the job is SKIPPED and never reaches Expo', async () => {
+    const { m } = await pair(rome('10:00'));
+    await testDb.user.update({ where: { id: m }, data: { notificationsEnabled: false } });
+    await runRitualTick({ now: rome('20:31') });
+    const fetch = expoEcho();
+    await drainPushJobs({ fetch, now: rome('20:32') });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const msgs = JSON.parse(String(fetch.mock.calls[0]![1]?.body)) as unknown[];
+    expect(msgs).toHaveLength(1);
+    const job = await testDb.pushJob.findFirstOrThrow({ where: { userId: m } });
+    expect(job).toMatchObject({ status: 'SKIPPED', lastError: 'DISABLED' });
+  });
+
   it('two drains at the very same instant never send a notification twice', async () => {
     await pair(rome('10:00'));
     await pair(rome('10:00'), '20:30', ['Sara', 'Luca']);
@@ -232,5 +267,39 @@ describeDb('drainPushJobs', () => {
     const job = await testDb.pushJob.findUniqueOrThrow({ where: { dedupeKey: 'k3' } });
     expect(job.status).toBe('DEAD');
     expect(job.attempts).toBe(5);
+  });
+});
+
+describeDb('runMorningTick', () => {
+  it('once at the chosen time, named after the partner; not after a mood; not past the hour', async () => {
+    const { g, id } = await pair(rome('07:00'));
+    await testDb.user.update({ where: { id: g }, data: { morningMoodTime: '08:00' } });
+    expect(await runMorningTick({ now: rome('07:59') })).toEqual({ morning: 0 });
+    expect(await runMorningTick({ now: rome('08:01') })).toEqual({ morning: 1 });
+    expect(await runMorningTick({ now: rome('08:06') })).toEqual({ morning: 0 });
+    const job = await testDb.pushJob.findFirstOrThrow({ where: { kind: 'morning_mood' } });
+    expect(job).toMatchObject({
+      userId: g,
+      title: 'Che tempo fa, stamattina?',
+      body: 'Scegli il tuo meteo: Marco lo vedrà nel vostro cielo.',
+    });
+    await testDb.mood.create({
+      data: { coupleId: id, userId: g, day: '2026-12-16', value: 'SERENO', clientId: 'c1' },
+    });
+    expect(await runMorningTick({ now: rome('08:01', '2026-12-16') })).toEqual({ morning: 0 });
+    expect(await runMorningTick({ now: rome('09:01', '2026-12-17') })).toEqual({ morning: 0 });
+  });
+
+  it('nothing with « Avvisi » off, nor without a partner', async () => {
+    const { g } = await pair(rome('07:00'));
+    await testDb.user.update({
+      where: { id: g },
+      data: { morningMoodTime: '08:00', notificationsEnabled: false },
+    });
+    expect(await runMorningTick({ now: rome('08:01') })).toEqual({ morning: 0 });
+    const sara = await makeUser('Sara');
+    await createCouple(sara, rome('07:00'));
+    await testDb.user.update({ where: { id: sara }, data: { morningMoodTime: '08:00' } });
+    expect(await runMorningTick({ now: rome('08:01') })).toEqual({ morning: 0 });
   });
 });

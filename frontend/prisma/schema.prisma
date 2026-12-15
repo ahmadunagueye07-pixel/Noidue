@@ -488,7 +488,7 @@ model PushJob {
   body        String
   data        Json      @default("{}")
   dedupeKey   String    @unique
-  status      String    @default("PENDING") // PENDING | SENT | DEAD
+  status      String    @default("PENDING") // PENDING | SENDING | SENT | SKIPPED | DEAD
   attempts    Int       @default(0)
   lastError   String?
   scheduledAt DateTime  @default(now())

@@ -10,8 +10,17 @@ import {
   updateSettings,
 } from './couple';
 import { saveOnboardingProjects } from './projects';
+import { buildToday } from './ritual';
 
 const NOW = new Date('2026-12-12T19:47:00Z');
+const rome = (hhmm: string, day = '2026-12-15') => new Date(`${day}T${hhmm}:00+01:00`);
+
+async function paired(): Promise<{ g: string; m: string }> {
+  const [g, m] = [await makeUser('Giulia'), await makeUser('Marco')];
+  const c = await createCouple(g, rome('10:00'));
+  await joinCouple(m, c.inviteCode, rome('10:00'));
+  return { g, m };
+}
 
 describeDb('couple', () => {
   it('creating twice returns the same waiting couple', async () => {
@@ -148,6 +157,57 @@ describeDb('couple', () => {
     const s = await updateSettings(g, { ritualTime: '21:15', timezone: 'Europe/Paris' }, NOW);
     expect(s.ritualTime).toBe('21:15');
     expect(s.timezone).toBe('Europe/Paris');
+  });
+
+  it('a new ritual time after tonight’s question starts tomorrow; Marco hears the last change once', async () => {
+    const { g, m } = await paired();
+    const late = await updateSettings(g, { ritualTime: '21:00' }, rome('20:45'));
+    expect(late).toMatchObject({ ritualTime: '21:00', ritualTimeFromTomorrow: true });
+    await updateSettings(g, { ritualTime: '21:30' }, rome('20:46'));
+    const tonight = await buildToday(m, rome('20:50'));
+    expect(tonight).toMatchObject({ phase: 'EVENING', ritualTime: '20:30' });
+
+    const tomorrow = rome('21:00', '2026-12-16');
+    expect(await buildToday(m, tomorrow)).toMatchObject({ phase: 'MORNING', ritualTime: '21:30' });
+    expect((await getCoupleState(g, tomorrow))?.ritualTimeFromTomorrow).toBe(false);
+
+    const jobs = await testDb.pushJob.findMany({ where: { kind: 'ritual_time' } });
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({
+      userId: m,
+      title: 'Giulia ha spostato la domanda della sera',
+      body: 'Da domani alle 21:30.',
+    });
+    expect(jobs[0]!.scheduledAt.getTime()).toBeGreaterThan(rome('20:46').getTime());
+  });
+
+  it('a new ritual time before the question counts from tonight; the same time tells no one', async () => {
+    const { g, m } = await paired();
+    const s = await updateSettings(g, { ritualTime: '21:30' }, rome('19:00'));
+    expect(s.ritualTimeFromTomorrow).toBe(false);
+    expect((await buildToday(m, rome('21:00'))).phase).toBe('MORNING');
+    expect((await buildToday(m, rome('21:31'))).phase).toBe('EVENING');
+    await updateSettings(m, { ritualTime: '21:30' }, rome('19:05'));
+    const jobs = await testDb.pushJob.findMany({ where: { kind: 'ritual_time' } });
+    expect(jobs.map((j) => [j.userId, j.body])).toEqual([[m, 'Da stasera alle 21:30.']]);
+  });
+
+  it('« Insieme da » and city: a real past day, a short city', async () => {
+    const { g } = await paired();
+    const s = await updateSettings(g, { since: '2025-08-07', city: '  Firenze ' }, rome('12:00'));
+    expect(s).toMatchObject({ since: '2025-08-07', city: 'Firenze' });
+    for (const bad of [
+      { since: '2026-02-30' },
+      { since: '2026-12-16' },
+      { since: '07/08/2025' },
+      { city: 'x'.repeat(41) },
+    ]) {
+      await expect(updateSettings(g, bad, rome('12:00'))).rejects.toMatchObject({
+        code: 'INVALID_INPUT',
+      });
+    }
+    const cleared = await updateSettings(g, { since: null, city: '' }, rome('12:00'));
+    expect(cleared).toMatchObject({ since: null, city: null });
   });
 
   it('projects are replaced as a whole; Altro needs a title', async () => {

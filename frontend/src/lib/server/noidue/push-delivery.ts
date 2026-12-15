@@ -7,6 +7,7 @@ import { LATEST_RITUAL } from './couple';
 import { coupleDay, localTime } from './day';
 import { enqueuePush } from './push';
 import { ensureQuestion } from './ritual';
+import { effectiveRitualTime } from './ritual-time';
 
 const log = createLogger();
 const EXPO_URL = 'https://exp.host/--/api/v2/push/send';
@@ -16,6 +17,8 @@ const STUCK_MS = 2 * 60_000;
 const REMINDER_AT = '22:30';
 const REMINDER_GAP_MIN = 60;
 const QUIET_FROM = LATEST_RITUAL;
+/** The morning weather push may leave within an hour of the chosen time. */
+const MORNING_WINDOW_MIN = 60;
 
 export interface DrainDeps {
   fetch?: typeof fetch;
@@ -42,7 +45,7 @@ interface ClaimedJob {
  * Android channels created by the app (mobile/src/lib/push.ts). Without a
  * channelId, Expo falls back to a silent default channel (no heads-up).
  */
-const COPPIA_KINDS = new Set(['partner_mood', 'ti_penso', 'project_step']);
+const COPPIA_KINDS = new Set(['partner_mood', 'ti_penso', 'project_step', 'ritual_time']);
 
 export function androidChannelFor(kind: string): 'rituale' | 'coppia' {
   return COPPIA_KINDS.has(kind) ? 'coppia' : 'rituale';
@@ -54,10 +57,15 @@ export function androidChannelFor(kind: string): 'rituale' | 'coppia' {
  * quiet hours (23:30) stop anything later anyway.
  */
 export function reminderTimeFor(ritualTime: string): string {
-  const [h = 0, m = 0] = ritualTime.split(':').map(Number);
-  const total = h * 60 + m + REMINDER_GAP_MIN;
-  const at = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  const at = addMinutes(ritualTime, REMINDER_GAP_MIN);
   return at > REMINDER_AT ? at : REMINDER_AT;
+}
+
+/** `HH:MM` plus minutes; past midnight it reads "24:15", a time that never comes. */
+function addMinutes(hhmm: string, minutes: number): string {
+  const [h = 0, m = 0] = hhmm.split(':').map(Number);
+  const total = h * 60 + m + minutes;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
 export async function drainPushJobs(
@@ -89,12 +97,23 @@ export async function drainPushJobs(
   if (jobs.length === 0) return { sent: 0, failed: 0, dead: 0 };
   const users = await prisma.user.findMany({
     where: { id: { in: [...new Set(jobs.map((j) => j.userId))] } },
-    select: { id: true, pushToken: true },
+    select: { id: true, pushToken: true, notificationsEnabled: true },
   });
   const tokenOf = new Map(users.map((u) => [u.id, u.pushToken]));
+  // « Avvisi » off in Impostazioni: nothing leaves, and nothing waits to
+  // leave later either.
+  const muted = new Set(users.filter((u) => !u.notificationsEnabled).map((u) => u.id));
+  const skipped = jobs.filter((j) => muted.has(j.userId));
+  if (skipped.length) {
+    await prisma.pushJob.updateMany({
+      where: { id: { in: skipped.map((j) => j.id) } },
+      data: { status: 'SKIPPED', lastError: 'DISABLED' },
+    });
+  }
 
-  const withToken = jobs.filter((j) => tokenOf.get(j.userId));
-  const withoutToken = jobs.filter((j) => !tokenOf.get(j.userId));
+  const live = jobs.filter((j) => !muted.has(j.userId));
+  const withToken = live.filter((j) => tokenOf.get(j.userId));
+  const withoutToken = live.filter((j) => !tokenOf.get(j.userId));
   if (withoutToken.length) {
     await prisma.pushJob.updateMany({
       where: { id: { in: withoutToken.map((j) => j.id) } },
@@ -195,10 +214,17 @@ export async function runRitualTick(
     if (t >= QUIET_FROM) continue;
     const day = coupleDay(now, timezone);
     const couples = await prisma.couple.findMany({
-      where: { timezone, ritualTime: { lte: t }, members: { some: {} } },
+      where: {
+        timezone,
+        closedAt: null,
+        members: { some: {} },
+        // The time of the day: the setting, or the previous time on the day
+        // of a change that starts tomorrow (ritual-time.ts).
+        OR: [{ ritualTime: { lte: t } }, { ritualTimeChangedDay: day, ritualTimePrev: { lte: t } }],
+      },
       include: { members: { include: { user: { select: { id: true, firstName: true } } } } },
     });
-    const pairs = couples.filter((c) => c.members.length === 2);
+    const pairs = couples.filter((c) => c.members.length === 2 && effectiveRitualTime(c, day) <= t);
     if (pairs.length === 0) continue;
 
     const ritualKey = (coupleId: string, userId: string) => `ritual:${coupleId}:${day}:${userId}`;
@@ -233,7 +259,7 @@ export async function runRitualTick(
     if (t < REMINDER_AT) continue;
     const pending = pairs.filter(
       (c) =>
-        t >= reminderTimeFor(c.ritualTime) &&
+        t >= reminderTimeFor(effectiveRitualTime(c, day)) &&
         c.members.some((m) => !sent.has(reminderKey(c.id, m.userId))),
     );
     if (pending.length === 0) continue;
@@ -272,4 +298,65 @@ export async function sendPendingSoon(): Promise<void> {
       error: err instanceof Error ? err.message : String(err),
     });
   }
+}
+
+/**
+ * Optional morning weather (cahier §15): at the time each partner chose, if
+ * they have not picked today's weather yet. Once per day, never after the
+ * window, never with « Avvisi » off.
+ */
+export async function runMorningTick(deps: { now?: Date } = {}): Promise<{ morning: number }> {
+  const now = deps.now ?? new Date();
+  const zones = await prisma.couple.findMany({
+    distinct: ['timezone'],
+    where: { closedAt: null },
+    select: { timezone: true },
+  });
+  let morning = 0;
+  for (const { timezone } of zones) {
+    const t = localTime(now, timezone);
+    const day = coupleDay(now, timezone);
+    const members = await prisma.coupleMember.findMany({
+      where: {
+        couple: { timezone, closedAt: null },
+        user: { notificationsEnabled: true, morningMoodTime: { not: null, lte: t } },
+      },
+      select: {
+        userId: true,
+        user: { select: { morningMoodTime: true } },
+        couple: {
+          select: { members: { select: { userId: true, user: { select: { firstName: true } } } } },
+        },
+      },
+    });
+    const key = (userId: string) => `morning:${userId}:${day}`;
+    const due = members.filter(
+      (m) =>
+        m.couple.members.length === 2 &&
+        t < addMinutes(m.user.morningMoodTime ?? '99:99', MORNING_WINDOW_MIN),
+    );
+    if (due.length === 0) continue;
+    const [moods, sent] = await Promise.all([
+      prisma.mood.findMany({
+        where: { day, userId: { in: due.map((m) => m.userId) } },
+        select: { userId: true },
+      }),
+      prisma.pushJob.findMany({
+        where: { dedupeKey: { in: due.map((m) => key(m.userId)) } },
+        select: { dedupeKey: true },
+      }),
+    ]);
+    const skip = new Set([...moods.map((m) => key(m.userId)), ...sent.map((j) => j.dedupeKey)]);
+    for (const m of due) {
+      if (skip.has(key(m.userId))) continue;
+      const partner = m.couple.members.find((x) => x.userId !== m.userId);
+      morning += await enqueuePush(prisma, {
+        userId: m.userId,
+        kind: 'morning_mood',
+        dedupeKey: key(m.userId),
+        nome: partner?.user.firstName ?? null,
+      });
+    }
+  }
+  return { morning };
 }

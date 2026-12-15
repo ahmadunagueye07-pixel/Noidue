@@ -7,7 +7,7 @@ describe('routeForPush', () => {
       expect(routeForPush({ kind })).toBe('/(tabs)/domanda');
   });
   it('mène à Oggi pour humeur, Ti penso et flamme', () => {
-    for (const kind of ['partner_mood', 'ti_penso'])
+    for (const kind of ['partner_mood', 'ti_penso', 'ritual_time', 'morning_mood'])
       expect(routeForPush({ kind })).toBe('/(tabs)/oggi');
   });
   it('mène à Noi pour une tappa complétée', () => {

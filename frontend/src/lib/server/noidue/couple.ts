@@ -3,12 +3,17 @@
 import 'server-only';
 import { Prisma, type Couple } from '@prisma/client';
 import { prisma } from '@/lib/server/prisma';
-import { coupleDay, isValidTimeZone } from './day';
+import { coupleDay, isCalendarDate, isValidTimeZone } from './day';
 import { displayInviteCode, makeInviteCode, normalizeInviteCode } from './invite-code';
 import { projectsInclude, toProjectDTO } from './project-dto';
+import { enqueuePush } from './push';
+import { planRitualTimeChange, ritualTimeFromTomorrow } from './ritual-time';
 import type { CoupleState, ProjectType } from './types';
 
 const INVITE_TTL_MS = 7 * 86_400_000;
+const CITY_MAX = 40;
+/** The partner hears about a new ritual time once the changes settle. */
+const RITUAL_TIME_PUSH_DELAY_MS = 60_000;
 /** Must match QUIET_FROM in push-delivery.ts. */
 export const LATEST_RITUAL = '23:30';
 export const PROJECT_TYPES: readonly ProjectType[] = [
@@ -84,8 +89,11 @@ function toState(c: CoupleWithMembers, userId: string, now: Date): CoupleState {
     me: { id: userId, firstName: me?.user.firstName ?? null },
     partner: other ? { id: other.userId, firstName: other.user.firstName } : null,
     ritualTime: c.ritualTime,
+    ritualTimeFromTomorrow: ritualTimeFromTomorrow(c, coupleDay(now, c.timezone)),
     timezone: c.timezone,
     startedAt: c.startedAt,
+    since: c.since,
+    city: c.city,
     projects: c.projects.map(toProjectDTO),
   };
 }
@@ -246,9 +254,17 @@ export async function loadCoupleContext(userId: string): Promise<CoupleContext> 
   return { userId, partnerId: partner.userId, couple };
 }
 
+export interface SettingsInput {
+  ritualTime?: string | undefined;
+  timezone?: string | undefined;
+  /** « Insieme da » : `YYYY-MM-DD`, not in the future; null clears it. */
+  since?: string | null | undefined;
+  city?: string | null | undefined;
+}
+
 export async function updateSettings(
   userId: string,
-  input: { ritualTime?: string; timezone?: string },
+  input: SettingsInput,
   now = new Date(),
 ): Promise<CoupleState> {
   // After 23:30 the evening clock is quiet: no ritual push would ever leave.
@@ -262,9 +278,53 @@ export async function updateSettings(
     throw new CoupleError('INVALID_INPUT');
   const c = await findCoupleOf(userId);
   if (!c) throw new CoupleError('NO_COUPLE');
-  const data: { ritualTime?: string; timezone?: string } = {};
-  if (input.ritualTime !== undefined) data.ritualTime = input.ritualTime;
+
+  const data: Prisma.CoupleUpdateInput = {};
   if (input.timezone !== undefined) data.timezone = input.timezone;
-  const updated = await prisma.couple.update({ where: { id: c.id }, data, include: coupleInclude });
+  if (input.since !== undefined) {
+    const today = coupleDay(now, input.timezone ?? c.timezone);
+    if (input.since !== null && (!isCalendarDate(input.since) || input.since > today))
+      throw new CoupleError('INVALID_INPUT');
+    data.since = input.since;
+  }
+  if (input.city !== undefined) {
+    const city = input.city?.trim() ?? '';
+    if (city.length > CITY_MAX) throw new CoupleError('INVALID_INPUT');
+    data.city = city || null;
+  }
+  const partner = c.members.find((m) => m.userId !== userId);
+  const me = c.members.find((m) => m.userId === userId);
+  const change =
+    input.ritualTime !== undefined && input.ritualTime !== c.ritualTime
+      ? planRitualTimeChange(
+          { ...c, timezone: input.timezone ?? c.timezone },
+          input.ritualTime,
+          now,
+        )
+      : null;
+  if (change) {
+    data.ritualTime = change.ritualTime;
+    data.ritualTimePrev = change.ritualTimePrev;
+    data.ritualTimeChangedDay = change.ritualTimeChangedDay;
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const u = await tx.couple.update({ where: { id: c.id }, data, include: coupleInclude });
+    if (change && partner) {
+      // Several changes in a row: only the last one is announced.
+      await tx.pushJob.deleteMany({
+        where: { userId: partner.userId, kind: 'ritual_time', status: 'PENDING' },
+      });
+      await enqueuePush(tx, {
+        userId: partner.userId,
+        kind: 'ritual_time',
+        dedupeKey: `ritual_time:${c.id}:${now.getTime()}`,
+        nome: me?.user.firstName ?? null,
+        vars: { quando: change.fromTomorrow ? 'Da domani' : 'Da stasera', ora: change.ritualTime },
+        scheduledAt: new Date(now.getTime() + RITUAL_TIME_PUSH_DELAY_MS),
+      });
+    }
+    return u;
+  });
   return toState(updated, userId, now);
 }

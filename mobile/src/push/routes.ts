@@ -8,7 +8,9 @@ export type PushKind =
   | 'flame_risk'
   | 'partner_mood'
   | 'ti_penso'
-  | 'project_step';
+  | 'project_step'
+  | 'ritual_time'
+  | 'morning_mood';
 
 export function routeForPush(data: unknown): PushRoute | null {
   const kind = (data as { kind?: unknown } | null | undefined)?.kind;
@@ -20,6 +22,8 @@ export function routeForPush(data: unknown): PushRoute | null {
       return '/(tabs)/domanda';
     case 'partner_mood':
     case 'ti_penso':
+    case 'ritual_time':
+    case 'morning_mood':
       return '/(tabs)/oggi';
     case 'project_step':
       return '/(tabs)/noi';

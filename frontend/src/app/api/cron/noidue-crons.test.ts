@@ -7,8 +7,13 @@ vi.mock('@/lib/server/leader-lease', () => ({
 vi.mock('@/lib/server/redis', () => ({ redis: null }));
 vi.mock('@/lib/server/prisma', () => ({ prisma: {} }));
 const runRitualTick = vi.fn(async () => ({ ritual: 2, reminder: 0 }));
+const runMorningTick = vi.fn(async () => ({ morning: 1 }));
 const drainPushJobs = vi.fn(async () => ({ sent: 3, failed: 0, dead: 0 }));
-vi.mock('@/lib/server/noidue/push-delivery', () => ({ runRitualTick, drainPushJobs }));
+vi.mock('@/lib/server/noidue/push-delivery', () => ({
+  runRitualTick,
+  runMorningTick,
+  drainPushJobs,
+}));
 
 beforeEach(() => vi.stubEnv('CRON_SECRET', 'test-secret'));
 afterEach(() => {
@@ -29,11 +34,12 @@ describe('Noidue crons', () => {
     expect(runRitualTick).not.toHaveBeenCalled();
   });
 
-  it('couple-ritual runs the tick then drains (Vercel Cron calls GET)', async () => {
+  it('couple-ritual runs the evening and morning ticks then drains (Vercel Cron calls GET)', async () => {
     const { GET } = await import('./couple-ritual/route');
     const res = await GET(req('couple-ritual', 'Bearer test-secret'));
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ritual: 2, reminder: 0, sent: 3 });
+    expect(await res.json()).toMatchObject({ ritual: 2, reminder: 0, morning: 1, sent: 3 });
+    expect(runMorningTick).toHaveBeenCalled();
     expect(drainPushJobs).toHaveBeenCalled();
   });
 

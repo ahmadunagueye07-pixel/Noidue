@@ -11,7 +11,9 @@ export type PushKind =
   | 'flame_risk'
   | 'partner_mood'
   | 'ti_penso'
-  | 'project_step';
+  | 'project_step'
+  | 'ritual_time'
+  | 'morning_mood';
 
 /** Italian copy, to be proofread by a native speaker. `{nome}` = sender's first name. */
 export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
@@ -34,6 +36,11 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
   },
   ti_penso: { title: '{nome} ti pensa', body: '♥' },
   project_step: { title: '{nome} ha completato una tappa', body: 'Siete più vicini {vicini}.' },
+  ritual_time: { title: '{nome} ha spostato la domanda della sera', body: '{quando} alle {ora}.' },
+  morning_mood: {
+    title: 'Che tempo fa, stamattina?',
+    body: 'Scegli il tuo meteo: {nome} lo vedrà nel vostro cielo.',
+  },
 };
 
 /** Screen the app opens when the notification is tapped. */
@@ -45,6 +52,8 @@ const TARGET: Record<PushKind, 'domanda' | 'oggi' | 'noi'> = {
   partner_mood: 'oggi',
   ti_penso: 'oggi',
   project_step: 'noi',
+  ritual_time: 'oggi',
+  morning_mood: 'oggi',
 };
 
 export interface EnqueuePushInput {
@@ -55,6 +64,8 @@ export interface EnqueuePushInput {
   nome?: string | null;
   /** Other `{placeholders}` of the copy (never an answer, a message or a step title). */
   vars?: Record<string, string>;
+  /** Not before this instant (default: now). */
+  scheduledAt?: Date;
 }
 
 type PushTx = Pick<Prisma.TransactionClient, 'pushJob'>;
@@ -62,13 +73,14 @@ type PushTx = Pick<Prisma.TransactionClient, 'pushJob'>;
 /**
  * Queue a push. Safe inside an interactive transaction: duplicates are
  * skipped with ON CONFLICT DO NOTHING (a P2002 would abort the Postgres tx).
+ * Returns 1 when queued, 0 when the dedupe key was already used.
  */
-export async function enqueuePush(tx: PushTx, input: EnqueuePushInput): Promise<void> {
+export async function enqueuePush(tx: PushTx, input: EnqueuePushInput): Promise<number> {
   const copy = PUSH_COPY[input.kind];
   const nome = input.nome?.trim() || 'Il tuo partner';
   const fill = (t: string): string =>
     Object.entries({ nome, ...input.vars }).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, v), t);
-  await tx.pushJob.createMany({
+  const r = await tx.pushJob.createMany({
     data: [
       {
         userId: input.userId,
@@ -77,8 +89,10 @@ export async function enqueuePush(tx: PushTx, input: EnqueuePushInput): Promise<
         title: fill(copy.title),
         body: fill(copy.body),
         data: { kind: input.kind, screen: TARGET[input.kind] },
+        ...(input.scheduledAt ? { scheduledAt: input.scheduledAt } : {}),
       },
     ],
     skipDuplicates: true,
   });
+  return r.count;
 }
