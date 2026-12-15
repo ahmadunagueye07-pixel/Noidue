@@ -25,7 +25,8 @@
     "seed:dev": "pnpm --filter frontend run seed:dev",
     "smoke:auth": "pnpm --filter frontend run smoke:auth",
     "prepare": "husky",
-    "smoke:noidue": "pnpm --filter frontend run smoke:noidue"
+    "smoke:noidue": "pnpm --filter frontend run smoke:noidue",
+    "noidue:local": "node scripts/noidue-local.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [
