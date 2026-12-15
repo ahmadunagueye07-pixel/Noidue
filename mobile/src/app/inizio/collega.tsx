@@ -21,6 +21,7 @@ import {
   TextButton,
 } from '../../components/ui';
 import { messageFor } from '../../lib/errors.it';
+import { aPartner, diPartner } from '../../lib/italian';
 import { prefs } from '../../lib/storage';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
@@ -63,7 +64,6 @@ export default function Collega() {
   }, [couple.isSuccess, c, create]);
 
   const myName = c?.me.firstName ?? me?.firstName ?? '';
-  const partner = c?.partner?.firstName || partnerName.trim() || 'il tuo partner';
   const partnerShort = c?.partner?.firstName || partnerName.trim();
 
   const savePartner = (v: string) => {
@@ -112,7 +112,7 @@ export default function Collega() {
           <IconBubble icon={HourglassMedium} size={56} bg="rgba(233,195,192,.4)" />
           <H1 style={{ marginTop: 20 }}>L'invito è scaduto</H1>
           <Lead>
-            {`Succede: gli inviti non restano aperti per sempre. Mandane uno nuovo a ${partner}, basta un tocco.`}
+            {`Succede: gli inviti non restano aperti per sempre. Mandane uno nuovo ${aPartner(partnerShort)}, basta un tocco.`}
           </Lead>
         </View>
         <View style={{ gap: 4 }}>
@@ -226,7 +226,7 @@ function Waiting(props: {
             <Initial letter={props.partner.charAt(0) || '?'} variant="waiting" />
           </View>
         </View>
-        <H1 center style={{ marginTop: 30 }}>{`In attesa di ${name}…`}</H1>
+        <H1 center style={{ marginTop: 30 }}>{`In attesa ${diPartner(props.partner)}…`}</H1>
         <Lead center style={{ maxWidth: 300 }}>
           {`L'invito è partito su WhatsApp. Appena ${name} entra, il vostro spazio si apre per tutti e due.`}
         </Lead>

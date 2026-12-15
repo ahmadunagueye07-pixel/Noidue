@@ -1,6 +1,7 @@
 // Session Noidue : client API unique, file hors ligne, état connecté.
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { ApiError, createApi, type Api } from '../api/client';
 import type { CoupleState, MobileSession } from '../api/types';
 import { API_URL } from '../lib/config';
@@ -75,6 +76,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setReady(true);
     })();
   }, []);
+
+  // File hors ligne : renvoi au démarrage, au retour au premier plan, et
+  // toutes les 30 s tant qu'il reste quelque chose à envoyer.
+  useEffect(() => {
+    if (!signedIn) return;
+    const flush = async () => {
+      const before = (await value.queue.pending()).length;
+      if (!before) return;
+      const { sent } = await value.queue.flush();
+      if (sent) void value.queryClient.invalidateQueries({ queryKey: ['today'] });
+    };
+    void flush();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && void flush());
+    const timer = setInterval(() => void flush(), 30_000);
+    return () => {
+      sub.remove();
+      clearInterval(timer);
+    };
+  }, [signedIn, value]);
 
   const ctx: SessionValue = {
     ready,
