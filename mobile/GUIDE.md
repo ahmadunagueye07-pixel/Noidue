@@ -1,7 +1,7 @@
 # Noidue — guide du porteur de projet
 
-Ce guide explique, sans jargon, comment essayer Noidue sur deux téléphones,
-comment le mettre en ligne, et ce qu'il reste à faire avant les stores.
+Ce guide explique, sans jargon, comment essayer Noidue sur votre ordinateur et
+sur deux téléphones. Pour la mise en ligne et les stores, voir [STORES.md](STORES.md).
 
 ## 1. Ce qui est construit (la « boucle du soir »)
 
@@ -78,68 +78,24 @@ déjà passée. Pour tout arrêter : **Ctrl + C** dans le terminal.
 > L'accès de test n'existe **que** sur votre ordinateur : il est coupé
 > automatiquement sur le serveur en ligne, par sécurité.
 
-Limites d'Expo Go : la connexion Apple, Face ID et les notifications push ne
-marchent pleinement que dans un **build de développement** (étape 4).
+Limites d'Expo Go : la connexion Apple ou Google, Face ID et les notifications
+push ne marchent que dans une vraie build de l'app (voir [STORES.md](STORES.md)).
+Dans Expo Go, le bouton Google n'apparaît pas.
 
-## 3. Mettre le serveur en ligne (Neon + Vercel)
+## 3. Mettre Noidue en ligne et sur les stores
 
-1. **Neon** (base de données) : votre projet existe déjà. Copiez la chaîne de
-   connexion dans `DATABASE_URL`.
-2. **Vercel** : importez le dépôt GitHub `Noidue`, dossier racine `frontend`.
-3. Variables à remplir dans Vercel (Settings → Environment Variables) :
+Tout est expliqué pas à pas dans **[STORES.md](STORES.md)** : les comptes à créer
+(Apple, Google Play, Expo, Google Cloud, Firebase, Vercel, Upstash, domaine),
+leur prix, l'ordre conseillé, et **où va chaque clé**.
 
-| Variable | À quoi ça sert |
-|---|---|
-| `DATABASE_URL` | Base Neon |
-| `JWT_SECRET` | Signature des sessions (valeur longue et aléatoire) |
-| `CRON_SECRET` | Protège les tâches planifiées (valeur aléatoire) |
-| `APP_URL` | Adresse publique, ex. `https://noidue.app` (sert aux liens d'invitation) |
-| `APPLE_BUNDLE_ID` | `app.noidue` |
-| `GOOGLE_MOBILE_CLIENT_IDS` | Les identifiants Google iOS / Android / Web, séparés par des virgules |
-| `NOIDUE_IOS_URL`, `NOIDUE_ANDROID_URL` | Liens vers l'app dans les stores (page d'invitation) |
+### Liens d'invitation qui ouvrent directement l'app
 
-4. Tâches planifiées : `couple-ritual` (toutes les 5 min) et `push-drain`
-   (chaque minute) sont déclarées dans `frontend/vercel.json`.
-   **Attention :** le plan gratuit de Vercel n'autorise qu'une exécution par jour.
-   Il faut le plan Pro, ou un service externe gratuit (ex. cron-job.org) qui
-   appelle ces deux adresses avec l'en-tête `Authorization: Bearer <CRON_SECRET>`.
+Le lien `noidue://invito/CODE` marche déjà. Pour que `https://noidue.app/invito/CODE`
+ouvre l'app au lieu du site, il faudra ajouter `associatedDomains` (iOS) et
+`intentFilters` (Android) une fois le domaine en ligne. En attendant, la page web
+affiche le code et les liens vers les stores.
 
-## 4. Construire l'app (build de développement puis stores)
-
-1. Créez un compte **Expo** et installez EAS :
-   ```bash
-   npm install -g eas-cli
-   ```
-2. Dans `mobile/` :
-   ```bash
-   eas init
-   ```
-   Cette commande ajoute le `projectId` nécessaire aux notifications.
-3. Mettez l'adresse du serveur en ligne dans le build :
-   `EXPO_PUBLIC_API_URL=https://votre-domaine` (dans `eas.json` ou les variables EAS).
-4. Build de développement (Apple, Face ID et notifications fonctionnent) :
-   ```bash
-   eas build --profile development --platform ios
-   ```
-   (même chose avec `--platform android`)
-
-## 5. Ce qu'il manque pour Apple et Google
-
-- **Apple Developer Program** (99 $/an) : obligatoire pour la connexion Apple,
-  les notifications iOS et l'App Store. Activez « Sign in with Apple » pour
-  l'identifiant `app.noidue`.
-- **Google Cloud Console** : créez 3 identifiants OAuth (iOS, Android, Web) et
-  mettez-les dans `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`,
-  `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
-  (app) et dans `GOOGLE_MOBILE_CLIENT_IDS` (serveur).
-- **Google Play Console** (25 $ une fois) pour publier sur Android.
-- **Liens d'invitation qui ouvrent directement l'app** : le lien `noidue://invito/CODE`
-  marche déjà. Pour que `https://votre-domaine/invito/CODE` ouvre l'app
-  au lieu du site, il faut un domaine à vous, puis ajouter `associatedDomains` (iOS)
-  et `intentFilters` (Android) dans `app.json`. En attendant, la page web
-  affiche le code et les liens vers les stores.
-
-## 6. Limites connues de cette tranche
+## 4. Limites connues de cette tranche
 
 - Chat, Giochi et Noi ne sont pas encore construits.
 - Les textes italiens doivent être relus par une personne de langue maternelle
@@ -150,7 +106,7 @@ marchent pleinement que dans un **build de développement** (étape 4).
 - Le verrou Face ID protège l'ouverture de l'app, pas les notifications
   (leur texte ne contient jamais de réponse).
 
-## 7. Commandes utiles
+## 5. Commandes utiles
 
 | Quoi | Commande |
 |---|---|
