@@ -17,6 +17,28 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   est faite, et il ne reste aucune faille grave.
 - **Préparation des stores :** la connexion Google native et les réglages de
   construction (EAS) sont prêts. Le guide des comptes est dans [STORES.md](STORES.md).
+- **Écrans des maquettes :** 36 états sur 100 sont faits, 6 sont commencés et
+  58 restent à faire. Le détail est juste en dessous.
+
+### Les écrans, maquette par maquette
+
+L'artefact de design contient 9 maquettes et 100 états : 85 pour l'app et 15
+pour l'administration.
+
+✅ fait · 🟡 commencé · ⬜ à faire
+
+| Maquette | États | ✅ | 🟡 | ⬜ | Ce qui manque | Tranche |
+|---|---|---|---|---|---|---|
+| 01 Inizio | 16 | 16 | 0 | 0 | — | 1 |
+| 02 Marco | 11 | 7 | 3 | 1 | l'écran « Giulia ti aspetta », le cas « déjà dans un autre espace », la confirmation des projets de Giulia et « Ne parliamo » | 2 |
+| 03 Oggi | 8 | 6 | 0 | 2 | le parcours de 7 soirs (ouvert, terminé) et les comptes à rebours | 2 et 3 |
+| 04 Domanda | 7 | 7 | 0 | 0 | les réactions et la série affichée | 3 |
+| 05 Chat | 7 | 0 | 0 | 7 | tout | 4 |
+| 06 Giochi | 16 | 0 | 0 | 16 | tout (les pages Premium à la tranche 7) | 6 et 7 |
+| 07 Noi | 9 | 0 | 0 | 9 | tout (photo du jour et jardin secret à la tranche 5) | 2 et 5 |
+| 08 Impostazioni | 11 | 0 | 3 | 8 | les réglages, le compte et le code à 4 chiffres (le Face ID marche déjà, avec l'écran du téléphone) | 2 |
+| 09 Admin | 15 | 0 | 0 | 15 | tout | 8 |
+| **Total** | **100** | **36** | **6** | **58** | | |
 
 ## 2. Les 27 fonctions du cahier (§11)
 
@@ -50,12 +72,12 @@ Les critères de recette du §18 servent de liste de contrôle finale.
 | 24 | Coach discret (contenus relus) | ⬜ | 4 |
 | 25 | Invitation par WhatsApp | ✅ | 1 |
 | 26 | Connexion Google / Apple | ✅ | 1 |
-| 27 | Verrouillage Face ID / code | ✅ | 1 |
-| +1 | Stabilité : zéro erreur 503 | 🟡 tests OK, test de charge à faire | 8 |
+| 27 | Verrouillage Face ID / code | 🟡 Face ID fait, code à 4 chiffres à faire | 2 |
+| +1 | Stabilité : zéro erreur 503 | 🟡 tests OK, test de charge à faire | 9 |
 | +2 | 360 questions en italien natif | 🟡 30 questions de démonstration | 3 |
 | +3 | Prix en euros, sous celui de Paired | ⬜ | 7 |
 
-**Bilan :** 8 fonctions faites, 5 commencées, 16 à faire, et 1 reportée en V2
+**Bilan :** 7 fonctions faites, 6 commencées, 16 à faire, et 1 reportée en V2
 comme le cahier le permet.
 
 ## 3. Ce que les stores exigent en plus
@@ -77,12 +99,17 @@ comme le cahier le permet.
 
 ## 4. Les tranches restantes, dans l'ordre
 
-Chaque tranche suit les maquettes de l'artefact : Noi, Impostazioni, Chat,
-Giochi.
+Chaque tranche suit les maquettes de l'artefact : Marco, Noi, Impostazioni,
+Chat, Giochi et Admin.
 
 **Tranche 2 — Noi et confiance** (obligatoire pour les stores)
 - L'écran Noi et les réglages : heure du rituel, notifications (dont la météo
   du matin, en option), Face ID, réglage du partage du cycle.
+- L'écran verrouillé des maquettes, avec le code à 4 chiffres en secours du
+  Face ID.
+- Les états de Marco qui manquent : l'écran « Giulia ti aspetta », le cas
+  « déjà dans un autre espace », la confirmation des projets de Giulia et
+  « Ne parliamo ».
 - Le compte : se déconnecter, quitter le couple, exporter ses données,
   supprimer son compte (avec confirmation).
 - Les pages légales en italien, servies par le serveur Noidue.
@@ -118,7 +145,18 @@ Giochi.
   archive et projets restent consultables.
 - Les achats se testent en mode « bac à sable » des stores : rien n'est public.
 
-**Tranche 8 — Recette finale**
+**Tranche 8 — Administration** (maquette 09)
+- Un espace web réservé au porteur de projet, sur ordinateur et sur téléphone,
+  en français et en italien : tableau de bord, abonnements, coupons de réduction
+  et supervision (alertes, erreurs, santé du service).
+- Une connexion protégée par une vérification en deux étapes.
+- **Des compteurs anonymes uniquement :** l'administration ne voit jamais les
+  réponses, les messages ni les photos des couples.
+- Les coupons passent par les offres des stores (Apple et Google Play).
+- *Critère de sortie :* les 15 états de la maquette sont conformes, et aucun
+  écran ne permet de lire le contenu d'un couple.
+
+**Tranche 9 — Recette finale**
 - Test de charge (zéro erreur 503), ouverture d'Oggi en moins de 2 secondes,
   suivi des plantages (objectif : plus de 99,5 % de sessions sans plantage).
 - Audit complet final : code, sécurité, confidentialité, textes 100 % italiens.
@@ -165,5 +203,7 @@ Giochi.
   - les comptes Apple Developer et Google Play (voir [STORES.md](STORES.md)).
     Leur vérification prend plusieurs jours, vous pouvez donc les lancer dès
     maintenant ;
-  - votre choix pour les abonnements.
+  - votre choix pour les abonnements ;
+  - votre statut d'entreprise, qui fixe la commission des stores (15 % pour
+    une petite entreprise, à confirmer).
 - **Avant la bêta :** tout le reste de [STORES.md](STORES.md).
