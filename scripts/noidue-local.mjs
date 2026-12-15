@@ -45,6 +45,15 @@ if (!/^postgres(ql)?:\/\//.test(db)) {
   process.exit(1);
 }
 
+// Prisma veut aussi l'adresse directe (sans « -pooler ») pour créer les tables.
+if (!readEnv().DIRECT_URL) {
+  const direct = db.replace('-pooler.', '.');
+  writeFileSync(
+    envPath,
+    readFileSync(envPath, 'utf8').replace(/\s*$/, '\n') + `DIRECT_URL="${direct}"\n`,
+  );
+}
+
 say('Préparation des tables dans votre base Neon…');
 const migrate = spawnSync('pnpm', ['--filter', 'frontend', 'exec', 'prisma', 'migrate', 'deploy'], {
   cwd: root,
