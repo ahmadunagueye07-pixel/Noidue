@@ -40,7 +40,6 @@
           "backgroundColor": "#FDF7EE"
         }
       ],
-      "expo-web-browser",
       "expo-apple-authentication",
       [
         "expo-local-authentication",

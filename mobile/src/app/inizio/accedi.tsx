@@ -1,31 +1,21 @@
 // Passo 1 · Accedi — Apple ou Google, sans mot de passe.
 import * as AppleAuthentication from 'expo-apple-authentication';
-import * as Google from 'expo-auth-session/providers/google';
 import { router } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
+import { googleAvailable, googleIdToken } from '../../auth/google';
 import { AppleLogo, GoogleLogo, WifiSlash } from '../../components/icons';
 import { StepHeader } from '../../components/inizio';
 import { Arch, Field, Notice, PrimaryButton, SocialButton, TextButton } from '../../components/ui';
-import { DEV_LOGIN, GOOGLE_CLIENT_IDS } from '../../lib/config';
+import { DEV_LOGIN } from '../../lib/config';
 import { messageFor } from '../../lib/errors.it';
 import { prefs } from '../../lib/storage';
 import { useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
-WebBrowser.maybeCompleteAuthSession();
-
 type Busy = 'google' | 'apple' | 'dev' | null;
-
-const googleConfigured =
-  Platform.OS === 'ios'
-    ? !!GOOGLE_CLIENT_IDS.ios
-    : Platform.OS === 'android'
-      ? !!GOOGLE_CLIENT_IDS.android
-      : !!GOOGLE_CLIENT_IDS.web;
 
 export default function Accedi() {
   const insets = useSafeAreaInsets();
@@ -52,6 +42,18 @@ export default function Accedi() {
       setError({ code, retry: () => void finish(path, body, which) });
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function google() {
+    setBusy('google');
+    setError(null);
+    const res = await googleIdToken();
+    setBusy(null);
+    if (res.kind === 'token') {
+      await finish('/api/mobile/auth/google', { idToken: res.idToken }, 'google');
+    } else if (res.kind === 'error') {
+      setError({ code: res.code, retry: () => void google() });
     }
   }
 
@@ -98,11 +100,13 @@ export default function Accedi() {
               onAction={error.retry}
             />
           ) : null}
-          {googleConfigured ? (
-            <GoogleButton
+          {googleAvailable ? (
+            <SocialButton
+              label="Continua con Google"
+              icon={GoogleLogo}
               busy={busy === 'google'}
               disabled={!!busy}
-              onToken={(t) => finish('/api/mobile/auth/google', { idToken: t }, 'google')}
+              onPress={google}
             />
           ) : null}
           {appleAvailable ? (
@@ -171,37 +175,6 @@ export default function Accedi() {
         </View>
       </ScrollView>
     </View>
-  );
-}
-
-function GoogleButton({
-  busy,
-  disabled,
-  onToken,
-}: {
-  busy: boolean;
-  disabled: boolean;
-  onToken: (idToken: string) => void;
-}) {
-  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
-    ...(GOOGLE_CLIENT_IDS.ios ? { iosClientId: GOOGLE_CLIENT_IDS.ios } : {}),
-    ...(GOOGLE_CLIENT_IDS.android ? { androidClientId: GOOGLE_CLIENT_IDS.android } : {}),
-    ...(GOOGLE_CLIENT_IDS.web ? { webClientId: GOOGLE_CLIENT_IDS.web } : {}),
-  });
-  useEffect(() => {
-    if (response?.type === 'success') {
-      const t = response.params.id_token;
-      if (t) onToken(t);
-    }
-  }, [response, onToken]);
-  return (
-    <SocialButton
-      label="Continua con Google"
-      icon={GoogleLogo}
-      busy={busy}
-      disabled={disabled || !request}
-      onPress={() => void promptAsync()}
-    />
   );
 }
 

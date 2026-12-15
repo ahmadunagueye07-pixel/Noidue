@@ -9,8 +9,8 @@ export const API_URL = process.env.EXPO_PUBLIC_API_URL || fallback;
 /** Bouton « Accesso di prova » : uniquement en développement. */
 export const DEV_LOGIN = __DEV__ || process.env.EXPO_PUBLIC_DEV_LOGIN === '1';
 
+/** Identifiants OAuth Google (publics). Android utilise l'identifiant « Web ». */
 export const GOOGLE_CLIENT_IDS = {
   ios: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-  android: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
   web: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
 };

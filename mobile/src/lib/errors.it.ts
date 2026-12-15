@@ -26,6 +26,8 @@ export const MESSAGES: Record<string, string> = {
   INVALID_REFRESH: 'Per sicurezza, accedi di nuovo.',
   INVALID_TOKEN: 'Accesso non riuscito. Riprova tra un attimo.',
   PROVIDER_NOT_CONFIGURED: 'Questo modo di accesso non è ancora disponibile.',
+  GOOGLE_FAILED: 'Accesso con Google non riuscito. Riprova tra un attimo.',
+  PLAY_SERVICES: 'Per accedere con Google servono i Google Play Services aggiornati.',
 };
 
 export function messageFor(code: string): string {
