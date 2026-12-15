@@ -117,6 +117,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await value.api.signOut();
       await prefs.remove('me');
       await prefs.remove('onboardingDone');
+      await prefs.remove('lockEnabled');
       value.queryClient.clear();
       setOnboarding(false);
       setMe(null);
