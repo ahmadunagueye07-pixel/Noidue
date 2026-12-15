@@ -7,13 +7,13 @@ import 'server-only';
 import { Prisma, type Answer, type Couple } from '@prisma/client';
 import { prisma } from '@/lib/server/prisma';
 import { loadCoupleContext, type CoupleContext } from './couple';
-import { getQuestion, getQuestions, type Question } from './content';
+import { getProjectQuestion, getQuestion, getQuestions, type Question } from './content';
 import { coupleDay, daysBetween, localTime, previousDay } from './day';
 import { markDay } from './day-record';
 import { flameFor, moodBlock } from './mood';
 import { enqueuePush } from './push';
 import { effectiveRitualTime, type RitualClock } from './ritual-time';
-import type { ArchiveItem, TodayDTO } from './types';
+import type { ArchiveItem, ProjectType, TodayDTO } from './types';
 
 export type RitualErrorCode = 'NOT_YET' | 'ALREADY_SEALED' | 'INVALID_DAY' | 'INVALID_INPUT';
 export const RITUAL_ERROR_STATUS: Record<RitualErrorCode, number> = {
@@ -56,15 +56,33 @@ async function questionFor(
 ): Promise<{ q: Question; numero: number } | null> {
   let row = await prisma.dailyQuestion.findUnique({ where: { coupleId_day: { coupleId, day } } });
   if (!row && assign) {
-    const asked = await prisma.dailyQuestion.findMany({
-      where: { coupleId },
-      select: { questionId: true },
+    const talk = await prisma.lifeProject.findFirst({
+      where: { coupleId, discuss: true },
+      orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
+      select: { id: true, type: true },
     });
-    const q = pickQuestion(asked.map((a) => a.questionId));
-    await prisma.dailyQuestion.createMany({
-      data: [{ coupleId, day, questionId: q.id }],
-      skipDuplicates: true,
-    });
+    if (talk) {
+      // « Ne parliamo »: tonight's question is about that project, once.
+      await prisma.$transaction(async (tx) => {
+        const q = getProjectQuestion(talk.type as ProjectType);
+        const created = await tx.dailyQuestion.createMany({
+          data: [{ coupleId, day, questionId: q.id }],
+          skipDuplicates: true,
+        });
+        if (created.count === 1)
+          await tx.lifeProject.update({ where: { id: talk.id }, data: { discuss: false } });
+      });
+    } else {
+      const asked = await prisma.dailyQuestion.findMany({
+        where: { coupleId },
+        select: { questionId: true },
+      });
+      const q = pickQuestion(asked.map((a) => a.questionId));
+      await prisma.dailyQuestion.createMany({
+        data: [{ coupleId, day, questionId: q.id }],
+        skipDuplicates: true,
+      });
+    }
     row = await prisma.dailyQuestion.findUnique({ where: { coupleId_day: { coupleId, day } } });
   }
   if (!row) return null;

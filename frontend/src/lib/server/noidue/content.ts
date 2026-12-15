@@ -1,7 +1,9 @@
 // Contenu versionné de Noidue (questions, ciels). Vit dans `frontend/content/`
 // pour que l'ajout de contenu ne demande aucune mise à jour de l'app mobile.
 import questionsJson from '../../../../content/questions.it.json';
+import progettiJson from '../../../../content/progetti.it.json';
 import cieliJson from '../../../../content/cieli.it.json';
+import type { ProjectType } from './types';
 
 export const MOODS = ['SERENO', 'FELICE', 'STANCO', 'PIOVOSO', 'TEMPESTOSO'] as const;
 export type Mood = (typeof MOODS)[number];
@@ -30,11 +32,22 @@ export interface Sky {
 const QUESTIONS: Question[] = [...(questionsJson as Question[])].sort(
   (a, b) => a.ordine - b.ordine,
 );
-const BY_ID = new Map(QUESTIONS.map((q) => [q.id, q]));
+/**
+ * « Ne parliamo » (cahier §10): one question per kind of project, asked the
+ * evening after a partner flags it. Never part of the daily rotation.
+ */
+const PROJECT_QUESTIONS = new Map(
+  (progettiJson as (Question & { tipo: ProjectType })[]).map(({ tipo, ...q }) => [tipo, q]),
+);
+const BY_ID = new Map([...QUESTIONS, ...PROJECT_QUESTIONS.values()].map((q) => [q.id, q]));
 const SKIES = (cieliJson as { cieli: Record<string, Sky> }).cieli;
 
 export function getQuestions(): Question[] {
   return QUESTIONS;
+}
+
+export function getProjectQuestion(type: ProjectType): Question {
+  return PROJECT_QUESTIONS.get(type) ?? PROJECT_QUESTIONS.get('ALTRO')!;
 }
 
 export function getQuestion(id: string): Question | undefined {

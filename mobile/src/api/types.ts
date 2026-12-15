@@ -65,8 +65,15 @@ export interface CoupleState {
   inviteDisplay: string;
   inviteUrl: string;
   inviteExpired: boolean;
-  me: Partner;
+  me: Partner & {
+    /** CREATOR opened the space; JOINER came with the invite. */
+    role: 'CREATOR' | 'JOINER';
+    /** My cycle dates are shared with my partner (cycle.ts). */
+    cycleShared: boolean;
+  };
   partner: Partner | null;
+  /** Only while the partner shares it: their next cycle start. */
+  partnerCycle: { nextStart: string } | null;
   ritualTime: string;
   /** The new time only starts tomorrow (tonight's question was already out). */
   ritualTimeFromTomorrow: boolean;

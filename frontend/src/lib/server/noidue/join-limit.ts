@@ -1,5 +1,6 @@
 // Anti-devinette des codes d'invitation : au plus 10 essais par compte et
 // 30 par adresse IP toutes les 15 minutes. Un essai réussi est remboursé.
+// L'aperçu public d'une invitation a son propre compteur : 30 par IP.
 import 'server-only';
 import type { NextRequest } from 'next/server';
 import { log } from '@/lib/server/observability/log';
@@ -14,13 +15,14 @@ export const JOIN_WINDOW_MS = 15 * 60_000;
 export const JOIN_MAX_PER_USER = 10;
 export const JOIN_MAX_PER_IP = 30;
 
-let fallback: MemoryRateLimitStore | null = null;
-function store(): RateLimitStore {
-  if (redis)
-    return new RedisRateLimitStore({ redis, prefix: 'rl:noidue:join:', windowMs: JOIN_WINDOW_MS });
+const fallbacks = new Map<string, MemoryRateLimitStore>();
+function store(prefix = 'rl:noidue:join:'): RateLimitStore {
+  if (redis) return new RedisRateLimitStore({ redis, prefix, windowMs: JOIN_WINDOW_MS });
+  let fallback = fallbacks.get(prefix);
   if (!fallback) {
-    log.warn('noidue join limiter using in-memory fallback (Redis absent)');
+    log.warn('noidue limiter using in-memory fallback (Redis absent)', { prefix });
     fallback = new MemoryRateLimitStore({ windowMs: JOIN_WINDOW_MS });
+    fallbacks.set(prefix, fallback);
   }
   return fallback;
 }
@@ -50,4 +52,13 @@ export async function takeJoinAttempt(
       await Promise.all(keys.map((k) => s.decrement(k)));
     },
   };
+}
+
+/** Public invite preview: 30 looks per IP per 15 minutes. */
+export async function takeInvitePreview(
+  req: NextRequest,
+  s: RateLimitStore = store('rl:noidue:preview:'),
+): Promise<{ limited: boolean }> {
+  const hit = await s.increment(`ip:${clientIp(req)}`);
+  return { limited: hit.totalHits > JOIN_MAX_PER_IP };
 }

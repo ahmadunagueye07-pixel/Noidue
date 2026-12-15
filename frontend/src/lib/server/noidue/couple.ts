@@ -5,6 +5,7 @@ import { Prisma, type Couple } from '@prisma/client';
 import { prisma } from '@/lib/server/prisma';
 import { coupleDay, isCalendarDate, isValidTimeZone } from './day';
 import { displayInviteCode, makeInviteCode, normalizeInviteCode } from './invite-code';
+import { nextCycleStart } from './cycle-math';
 import { projectsInclude, toProjectDTO } from './project-dto';
 import { enqueuePush } from './push';
 import { planRitualTimeChange, ritualTimeFromTomorrow } from './ritual-time';
@@ -69,7 +70,9 @@ export interface CoupleContext {
 
 const coupleInclude = {
   members: {
-    include: { user: { select: { id: true, firstName: true } } },
+    include: {
+      user: { select: { id: true, firstName: true, cycleLastStart: true, cycleLength: true } },
+    },
     orderBy: { joinedAt: 'asc' },
   },
   projects: projectsInclude,
@@ -88,6 +91,8 @@ function toState(
 ): CoupleState {
   const me = c.members.find((m) => m.userId === userId);
   const other = c.members.find((m) => m.userId !== userId);
+  const today = coupleDay(now, c.timezone);
+  const theirs = other?.user;
   return {
     id: c.id,
     status: c.members.length === 2 ? 'COMPLETE' : 'WAITING',
@@ -95,10 +100,21 @@ function toState(
     inviteDisplay: displayInviteCode(c.inviteCode),
     inviteUrl: `${appUrl()}/invito/${c.inviteCode}`,
     inviteExpired: c.inviteExpiresAt.getTime() <= now.getTime(),
-    me: { id: userId, firstName: me?.user.firstName ?? null },
+    me: {
+      id: userId,
+      firstName: me?.user.firstName ?? null,
+      // Members come in joinedAt order: the first one opened the space.
+      role: c.members[0]?.userId === userId ? 'CREATOR' : 'JOINER',
+      cycleShared: !!me?.user.cycleLastStart,
+    },
     partner: other ? { id: other.userId, firstName: other.user.firstName } : null,
+    // Only while they share it, and only the next start.
+    partnerCycle:
+      theirs?.cycleLastStart && theirs.cycleLength
+        ? { nextStart: nextCycleStart(theirs.cycleLastStart, theirs.cycleLength, today) }
+        : null,
     ritualTime: c.ritualTime,
-    ritualTimeFromTomorrow: ritualTimeFromTomorrow(c, coupleDay(now, c.timezone)),
+    ritualTimeFromTomorrow: ritualTimeFromTomorrow(c, today),
     timezone: c.timezone,
     startedAt: c.startedAt,
     since: c.since,
@@ -259,6 +275,39 @@ function joinTx(userId: string, code: string, now: Date): Promise<string> {
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );
+}
+
+export interface InvitePreview {
+  /** First name of whoever invites; null once the space is full. */
+  inviter: string | null;
+  status: 'OPEN' | 'EXPIRED' | 'FULL';
+}
+
+/**
+ * What the invitation screen may show before signing in (public route):
+ * the inviter's first name and whether the door is open. A full or closed
+ * space says « full » and nothing else.
+ */
+export async function invitePreview(
+  rawCode: string,
+  now = new Date(),
+): Promise<InvitePreview | null> {
+  const code = normalizeInviteCode(rawCode);
+  if (!/^[A-Z0-9]{6}$/.test(code)) return null;
+  const c = await prisma.couple.findUnique({
+    where: { inviteCode: code },
+    select: {
+      closedAt: true,
+      inviteExpiresAt: true,
+      members: { orderBy: { joinedAt: 'asc' }, select: { user: { select: { firstName: true } } } },
+    },
+  });
+  if (!c) return null;
+  if (c.members.length >= 2 || c.closedAt) return { inviter: null, status: 'FULL' };
+  return {
+    inviter: c.members[0]?.user.firstName ?? null,
+    status: c.inviteExpiresAt.getTime() <= now.getTime() ? 'EXPIRED' : 'OPEN',
+  };
 }
 
 /** Couple + partner of a user, for routes of the evening ritual. */

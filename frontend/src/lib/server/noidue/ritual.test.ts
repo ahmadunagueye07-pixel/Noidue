@@ -2,7 +2,8 @@ import { expect, it } from 'vitest';
 import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
 import { createCouple, joinCouple } from './couple';
 import { RitualError, buildToday, listArchive, sealAnswer } from './ritual';
-import { getQuestions } from './content';
+import { getProjectQuestion, getQuestions } from './content';
+import { addProject, updateProject } from './projects';
 
 // 12 Dec 2026, Rome is UTC+1.
 const MORNING = new Date('2026-12-12T09:00:00Z'); // 10:00
@@ -167,5 +168,24 @@ describeDb('ritual', () => {
     const { g } = await couple();
     await buildToday(g, EVENING);
     expect((await listArchive(g, {}, EVENING)).items).toEqual([]);
+  });
+
+  it('« Ne parliamo »: tonight’s question is about the project, once; then the usual rotation', async () => {
+    const { g, m } = await couple();
+    const p = await addProject(g, { type: 'BEBE', title: 'Bebè' });
+    await updateProject(m, p.id, { discuss: true });
+    const tonight = await buildToday(g, EVENING);
+    expect(tonight.question?.testo).toBe(getProjectQuestion('BEBE').testo);
+    expect(tonight.question?.tema).toBe('Progetti');
+    expect((await testDb.lifeProject.findUniqueOrThrow({ where: { id: p.id } })).discuss).toBe(
+      false,
+    );
+    const next = await buildToday(g, NEXT_EVENING);
+    expect(next.question?.testo).toBe(getQuestions()[0]!.testo);
+  });
+
+  it('the daily rotation never picks a project question', () => {
+    expect(getQuestions().some((q) => q.id.startsWith('progetto-'))).toBe(false);
+    expect(getProjectQuestion('NUOVA_VITA').id).toBe('progetto-nuova-vita');
   });
 });
