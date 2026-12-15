@@ -147,13 +147,15 @@ export async function sealAnswer(
   const ctx = await loadCoupleContext(userId);
   const { couple, partnerId } = ctx;
   const today = coupleDay(now, couple.timezone);
-  if (input.day !== today && input.day !== previousDay(today)) throw new RitualError('INVALID_DAY');
 
+  // A resend of an answer already saved (the reply was lost on the way) is
+  // recognised first, even days later: it must never come back as « lost ».
   const replay = await prisma.answer.findUnique({ where: { clientId: input.clientId } });
   if (replay) {
     if (replay.userId !== userId) throw new RitualError('INVALID_INPUT');
     return { created: false, coupleId: couple.id, today: await todayFor(ctx, now) };
   }
+  if (input.day !== today && input.day !== previousDay(today)) throw new RitualError('INVALID_DAY');
 
   const question = await prisma.dailyQuestion.findUnique({
     where: { coupleId_day: { coupleId: couple.id, day: input.day } },

@@ -29,7 +29,9 @@ export function useSetMood() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (value: Mood): Promise<MoodBlock | null> => {
-      const body = { value, clientId: Crypto.randomUUID() };
+      // `at` : le moment du choix, pour qu'un envoi retardé après minuit
+      // reste sur le bon jour.
+      const body = { value, clientId: Crypto.randomUUID(), at: new Date().toISOString() };
       try {
         return await api.post<MoodBlock>('/api/couple/mood', body);
       } catch (err) {

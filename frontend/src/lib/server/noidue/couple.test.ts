@@ -84,6 +84,16 @@ describeDb('couple', () => {
     expect(await testDb.couple.findUnique({ where: { id: cm.id } })).toBeNull();
   });
 
+  it('joining keeps the life projects typed while waiting: they move to the shared space', async () => {
+    const [g, m] = [await makeUser('Giulia'), await makeUser('Marco')];
+    const cg = await createCouple(g, NOW);
+    await createCouple(m, NOW);
+    await replaceProjects(m, [{ type: 'VIAGGIO', title: 'Viaggio', targetLabel: 'Giappone' }]);
+    const state = await joinCouple(m, cg.inviteCode, NOW);
+    expect(state.projects.map((p) => p.title)).toEqual(['Viaggio']);
+    expect(await testDb.lifeProject.count({ where: { coupleId: cg.id } })).toBe(1);
+  });
+
   it('regenerating an invite gives a new code valid 7 more days', async () => {
     const g = await makeUser('Giulia');
     const c = await createCouple(g, NOW);

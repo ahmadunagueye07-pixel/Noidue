@@ -23,6 +23,8 @@ describe('computeFlame', () => {
       streak: 0,
       todayDone: true,
       atRisk: false,
+      mePresent: true,
+      partnerPresent: true,
     });
   });
 
@@ -63,6 +65,22 @@ describe('computeFlame', () => {
       streak: 0,
       todayDone: false,
       atRisk: true,
+      mePresent: false,
+      partnerPresent: false,
+    });
+  });
+
+  it('tells who is already here today (a mood counts, not only an answer)', () => {
+    const onlyPartner = [rec('2026-12-15', ['m'])];
+    expect(computeFlame(onlyPartner, '2026-12-15', members)).toMatchObject({
+      mePresent: false,
+      partnerPresent: true,
+      todayDone: false,
+    });
+    const onlyMe = [rec('2026-12-15', ['g'])];
+    expect(computeFlame(onlyMe, '2026-12-15', members)).toMatchObject({
+      mePresent: true,
+      partnerPresent: false,
     });
   });
 });

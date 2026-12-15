@@ -8,8 +8,16 @@ export interface InviteLinks {
   android: string | null;
 }
 
+function safeDecode(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw; // « % » isolé : le code sera simplement invalide
+  }
+}
+
 export function inviteLinks(raw: string): InviteLinks {
-  const code = normalizeInviteCode(decodeURIComponent(raw));
+  const code = normalizeInviteCode(safeDecode(raw));
   const valid = /^[A-Z]{2}[0-9]{3}[0-9A-Z]$/.test(code);
   return {
     code: valid ? code : null,

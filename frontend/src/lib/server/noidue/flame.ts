@@ -39,5 +39,7 @@ export function computeFlame(
     streak: run(byDay, todayAnswered ? today : previousDay(today), answered),
     todayDone,
     atRisk: !todayDone,
+    mePresent: !!todayRec?.presentUserIds.includes(members[0]),
+    partnerPresent: !!todayRec?.presentUserIds.includes(members[1]),
   };
 }

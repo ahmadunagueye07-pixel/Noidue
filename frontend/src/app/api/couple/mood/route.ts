@@ -9,7 +9,12 @@ import { sendPendingSoon } from '@/lib/server/noidue/push-delivery';
 import { apiError, readBody } from '@/lib/server/noidue/http';
 import { setMood } from '@/lib/server/noidue/mood';
 
-const Body = z.object({ value: z.string(), clientId: z.string().uuid() });
+const Body = z.object({
+  value: z.string(),
+  clientId: z.string().uuid(),
+  // Moment du choix sur le téléphone (envoi retardé hors ligne).
+  at: z.iso.datetime().optional(),
+});
 
 export const POST = coupleRoute(async (req, userId) => {
   const body = await readBody(req, Body);

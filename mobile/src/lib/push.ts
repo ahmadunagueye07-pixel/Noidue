@@ -10,10 +10,16 @@ export async function registerPush(api: Api): Promise<'granted' | 'denied' | 'un
   try {
     if (Platform.OS === 'web' || !Device.isDevice) return 'unavailable';
     if (Platform.OS === 'android') {
+      // Les noms des canaux doivent rester ceux du serveur (androidChannelFor).
       await Notifications.setNotificationChannelAsync('rituale', {
         name: 'Domanda della sera',
         importance: Notifications.AndroidImportance.HIGH,
         lightColor: '#C4663B',
+      });
+      await Notifications.setNotificationChannelAsync('coppia', {
+        name: 'Tra voi due',
+        importance: Notifications.AndroidImportance.HIGH,
+        lightColor: '#6E2434',
       });
     }
     let { status } = await Notifications.getPermissionsAsync();

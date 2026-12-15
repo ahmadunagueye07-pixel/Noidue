@@ -3,7 +3,7 @@ import 'server-only';
 import { prisma } from '@/lib/server/prisma';
 import { loadCoupleContext, type CoupleContext } from './couple';
 import { LOW_MOODS, combineSky, isMood, type Mood } from './content';
-import { addDays, coupleDay, localTime } from './day';
+import { addDays, coupleDay, localTime, previousDay } from './day';
 import { markDay } from './day-record';
 import { computeFlame } from './flame';
 import { enqueuePush } from './push';
@@ -17,6 +17,24 @@ export class TiPensoError extends Error {
 
 export class MoodInputError extends Error {
   readonly code = 'INVALID_INPUT';
+}
+
+export class MoodDayError extends Error {
+  readonly code = 'INVALID_DAY';
+}
+
+/** Tolérance d'horloge du téléphone pour l'heure du choix (`at`). */
+const CLOCK_SKEW_MS = 5 * 60_000;
+
+/**
+ * Le moment où l'humeur a été choisie : celui du téléphone quand l'envoi a été
+ * retardé (hors ligne), sinon maintenant. Jamais dans le futur.
+ */
+export function moodMoment(at: string | undefined, now: Date): Date {
+  if (!at) return now;
+  const t = Date.parse(at);
+  if (Number.isNaN(t) || t > now.getTime() + CLOCK_SKEW_MS) return now;
+  return new Date(Math.min(t, now.getTime()));
 }
 
 function mondayOf(day: string): string {
@@ -65,13 +83,17 @@ export async function flameFor(ctx: CoupleContext, day: string): Promise<FlameDT
 
 export async function setMood(
   userId: string,
-  input: { value: string; clientId: string },
+  input: { value: string; clientId: string; at?: string | undefined },
   now = new Date(),
 ): Promise<MoodBlock> {
   if (!isMood(input.value)) throw new MoodInputError();
   const ctx = await loadCoupleContext(userId);
   const { couple, partnerId } = ctx;
-  const day = coupleDay(now, couple.timezone);
+  const today = coupleDay(now, couple.timezone);
+  // Une humeur choisie hors ligne à 23:50 et partie à 00:10 reste sur la veille.
+  const when = moodMoment(input.at, now);
+  const day = coupleDay(when, couple.timezone);
+  if (day !== today && day !== previousDay(today)) throw new MoodDayError();
   const current = await prisma.mood.findUnique({
     where: { coupleId_userId_day: { coupleId: couple.id, userId, day } },
   });
@@ -84,13 +106,16 @@ export async function setMood(
       update: { value: input.value, clientId: input.clientId },
     });
     await markDay(tx, couple.id, day, userId, false);
-    // Grouped: at most one notification per partner per clock hour.
-    await enqueuePush(tx, {
-      userId: partnerId,
-      kind: 'partner_mood',
-      dedupeKey: `mood:${couple.id}:${userId}:${day}:${localTime(now, couple.timezone).slice(0, 2)}`,
-      nome: me?.firstName ?? null,
-    });
+    // Grouped: at most one notification per partner per clock hour; nothing
+    // for yesterday's mood arriving late.
+    if (day === today) {
+      await enqueuePush(tx, {
+        userId: partnerId,
+        kind: 'partner_mood',
+        dedupeKey: `mood:${couple.id}:${userId}:${day}:${localTime(now, couple.timezone).slice(0, 2)}`,
+        nome: me?.firstName ?? null,
+      });
+    }
   });
   return moodBlock(ctx, day);
 }
@@ -100,17 +125,22 @@ export async function sendTiPenso(userId: string, now = new Date()): Promise<voi
   const { couple, partnerId } = await loadCoupleContext(userId);
   const me = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true } });
   const prefix = `tipenso:${couple.id}:${userId}:`;
-  const last = await prisma.pushJob.findFirst({
-    where: { kind: 'ti_penso', dedupeKey: { startsWith: prefix } },
-    orderBy: { createdAt: 'desc' },
-    select: { dedupeKey: true },
-  });
-  const lastAt = last ? Number(last.dedupeKey.slice(prefix.length)) : 0;
-  if (now.getTime() - lastAt < 60_000) throw new TiPensoError();
-  await enqueuePush(prisma, {
-    userId: partnerId,
-    kind: 'ti_penso',
-    dedupeKey: `${prefix}${now.getTime()}`,
-    nome: me?.firstName ?? null,
+  // Two quick taps arrive together: the lock makes the second one wait and
+  // see the first, so the partner gets one heart, not two.
+  await prisma.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe('SELECT pg_advisory_xact_lock(hashtext($1))', prefix);
+    const last = await tx.pushJob.findFirst({
+      where: { kind: 'ti_penso', dedupeKey: { startsWith: prefix } },
+      orderBy: { createdAt: 'desc' },
+      select: { dedupeKey: true },
+    });
+    const lastAt = last ? Number(last.dedupeKey.slice(prefix.length)) : 0;
+    if (now.getTime() - lastAt < 60_000) throw new TiPensoError();
+    await enqueuePush(tx, {
+      userId: partnerId,
+      kind: 'ti_penso',
+      dedupeKey: `${prefix}${now.getTime()}`,
+      nome: me?.firstName ?? null,
+    });
   });
 }

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
 import { createCouple, joinCouple, loadCoupleContext } from './couple';
 import { RitualError, buildToday, sealAnswer } from './ritual';
-import { TiPensoError, moodBlock, sendTiPenso, setMood } from './mood';
+import { MoodDayError, TiPensoError, moodBlock, moodMoment, sendTiPenso, setMood } from './mood';
 
 const T = new Date('2026-12-15T17:00:00Z'); // martedì 15 dicembre, 18:00 Rome
 
@@ -89,5 +89,36 @@ describeDb('mood', () => {
     const jobs = await testDb.pushJob.findMany({ where: { kind: 'ti_penso' } });
     expect(jobs.map((j) => j.userId)).toEqual([m, m]);
     expect(jobs[0]!.title).toBe('Giulia ti pensa');
+  });
+
+  it('two taps on « Ti penso » at once: one heart, not two', async () => {
+    const [g] = await pair();
+    const results = await Promise.allSettled([sendTiPenso(g, T), sendTiPenso(g, T)]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const rejected = results.find((r) => r.status === 'rejected');
+    expect((rejected as PromiseRejectedResult).reason).toBeInstanceOf(TiPensoError);
+    expect(await testDb.pushJob.count({ where: { kind: 'ti_penso' } })).toBe(1);
+  });
+
+  it('a mood chosen offline at 23:50 and sent at 00:10 stays on the evening it was chosen', async () => {
+    const [g] = await pair();
+    const chosen = new Date('2026-12-15T22:50:00Z'); // 23:50 Rome
+    const sent = new Date('2026-12-15T23:10:00Z'); // 00:10 Rome, the next day
+    await setMood(g, { value: 'FELICE', clientId: uuid(), at: chosen.toISOString() }, sent);
+    const moods = await testDb.mood.findMany({ where: { userId: g } });
+    expect(moods.map((x) => x.day)).toEqual(['2026-12-15']);
+    // No « Giulia si sente… » notification for yesterday's mood arriving late.
+    expect(await testDb.pushJob.count({ where: { kind: 'partner_mood' } })).toBe(0);
+  });
+
+  it('a mood older than yesterday is refused; a phone clock in the future is ignored', async () => {
+    const [g] = await pair();
+    const old = new Date('2026-12-13T20:00:00Z').toISOString();
+    await expect(
+      setMood(g, { value: 'FELICE', clientId: uuid(), at: old }, T),
+    ).rejects.toBeInstanceOf(MoodDayError);
+    const future = new Date(T.getTime() + 86_400_000).toISOString();
+    expect(moodMoment(future, T)).toEqual(T);
+    expect(moodMoment('pas une date', T)).toEqual(T);
   });
 });

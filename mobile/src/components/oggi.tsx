@@ -135,7 +135,17 @@ export function FlameCard({
   partner: string;
 }) {
   const days = today.flame?.days ?? 0;
-  const partnerHere = today.partner.hasAnswered;
+  // Présence d'aujourd'hui telle que la compte la flamme : une humeur suffit.
+  const meHere = today.flame?.mePresent ?? false;
+  const partnerHere = today.flame?.partnerPresent ?? today.partner.hasAnswered;
+  const presence =
+    meHere && partnerHere
+      ? 'Ci siete tutti e due'
+      : meHere
+        ? `Manca solo ${partner}`
+        : partnerHere
+          ? 'Tocca a te'
+          : 'La fiamma vi aspetta';
   return (
     <View style={styles.flame}>
       <View style={styles.flameBubble}>
@@ -151,7 +161,11 @@ export function FlameCard({
       </View>
       <View style={{ alignItems: 'flex-end', gap: 5 }}>
         <View style={{ flexDirection: 'row' }}>
-          <Avatar letter={me} bg={colors.terracottaText} />
+          {meHere ? (
+            <Avatar letter={me} bg={colors.terracottaText} />
+          ) : (
+            <Avatar letter={me} bg={colors.creamWarm} dashed />
+          )}
           <View style={{ marginLeft: -6 }}>
             {partnerHere ? (
               <Avatar letter={partner} bg={colors.bordeaux} ring />
@@ -160,9 +174,7 @@ export function FlameCard({
             )}
           </View>
         </View>
-        <Text style={styles.presence}>
-          {partnerHere ? 'Ci siete tutti e due' : `Manca solo ${partner}`}
-        </Text>
+        <Text style={styles.presence}>{presence}</Text>
       </View>
     </View>
   );

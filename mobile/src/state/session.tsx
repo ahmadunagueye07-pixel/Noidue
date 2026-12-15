@@ -7,6 +7,7 @@ import type { CoupleState, MobileSession } from '../api/types';
 import { API_URL } from '../lib/config';
 import { kv, prefs, tokenStorage } from '../lib/storage';
 import { createOfflineQueue, type OfflineQueue } from '../offline/queue';
+import { accountChanged, wipeAccountData } from './account-data';
 
 export interface Me {
   id: string;
@@ -119,7 +120,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await prefs.set('onboardingDone', v);
     },
     async signIn(path, body) {
+      const previous = await prefs.get<Me | null>('me', null);
       const session = await value.api.signIn(path, body);
+      // Session expirée puis autre compte sur ce téléphone : les réponses en
+      // attente et les brouillons de l'ancien compte ne partent jamais avec lui.
+      if (accountChanged(previous?.id, session.user.id)) {
+        await wipeAccountData(prefs, value.queue);
+        value.queryClient.clear();
+        setOnboarding(false);
+      }
       setMe(session.user);
       await prefs.set('me', session.user);
       setSignedIn(true);
@@ -128,14 +137,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     async signOut() {
       // Le téléphone ne doit plus rien recevoir ni envoyer pour ce compte.
       await value.api.del('/api/me/push-token').catch(() => undefined);
-      await value.queue.clear();
-      await prefs.removePrefix('draft:');
-      await prefs.removePrefix('queued:');
-      await prefs.remove('lostAnswer');
+      await wipeAccountData(prefs, value.queue);
       await value.api.signOut();
-      await prefs.remove('me');
-      await prefs.remove('onboardingDone');
-      await prefs.remove('lockEnabled');
       value.queryClient.clear();
       setOnboarding(false);
       setMe(null);

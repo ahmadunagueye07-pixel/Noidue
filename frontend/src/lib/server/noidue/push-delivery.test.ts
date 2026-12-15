@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
 import { createCouple, joinCouple } from './couple';
 import { sealAnswer, buildToday } from './ritual';
-import { drainPushJobs, runRitualTick } from './push-delivery';
+import { androidChannelFor, drainPushJobs, reminderTimeFor, runRitualTick } from './push-delivery';
 
 const TOKEN = 'ExponentPushToken[aaaaaaaaaaaaaaaaaaaa]';
 
@@ -28,7 +28,47 @@ function expoOk(n: number) {
   );
 }
 
+/** Expo answers « ok » for every message it receives. */
+function expoEcho() {
+  return vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+    const msgs = JSON.parse(String(init?.body)) as unknown[];
+    return new Response(JSON.stringify({ data: msgs.map(() => ({ status: 'ok' })) }));
+  });
+}
+
+it('reminder: 22:30, but never sooner than an hour after the ritual', () => {
+  expect(reminderTimeFor('20:30')).toBe('22:30');
+  expect(reminderTimeFor('21:30')).toBe('22:30');
+  expect(reminderTimeFor('22:00')).toBe('23:00');
+  expect(reminderTimeFor('22:45')).toBe('23:45');
+  expect(reminderTimeFor('23:15')).toBe('24:15');
+});
+
+it('Android channel: the evening on « rituale », the gestures between you on « coppia »', () => {
+  expect(androidChannelFor('ritual')).toBe('rituale');
+  expect(androidChannelFor('partner_answered')).toBe('rituale');
+  expect(androidChannelFor('flame_risk')).toBe('rituale');
+  expect(androidChannelFor('ti_penso')).toBe('coppia');
+  expect(androidChannelFor('partner_mood')).toBe('coppia');
+});
+
 describeDb('runRitualTick', () => {
+  it('a late ritual (22:45) gets its question alone: no reminder in the same evening', async () => {
+    await pair(rome('10:00'), '22:45');
+    expect(await runRitualTick({ now: rome('22:46') })).toEqual({ ritual: 2, reminder: 0 });
+    expect((await runRitualTick({ now: rome('23:21') })).reminder).toBe(0);
+    expect(
+      await testDb.pushJob.count({ where: { kind: { in: ['reminder', 'flame_risk'] } } }),
+    ).toBe(0);
+  });
+
+  it('ritual at 22:00: the reminder waits an hour (23:00), not 22:30', async () => {
+    await pair(rome('10:00'), '22:00');
+    expect((await runRitualTick({ now: rome('22:01') })).ritual).toBe(2);
+    expect((await runRitualTick({ now: rome('22:31') })).reminder).toBe(0);
+    expect((await runRitualTick({ now: rome('23:01') })).reminder).toBe(2);
+  });
+
   it('nothing before the ritual time, both partners at 20:31, never twice', async () => {
     await pair(rome('10:00'));
     expect((await runRitualTick({ now: rome('20:29') })).ritual).toBe(0);
@@ -91,6 +131,35 @@ describeDb('runRitualTick', () => {
 });
 
 describeDb('drainPushJobs', () => {
+  it('two drains at the very same instant never send a notification twice', async () => {
+    await pair(rome('10:00'));
+    await pair(rome('10:00'), '20:30', ['Sara', 'Luca']);
+    await runRitualTick({ now: rome('20:31') }); // 4 ritual pushes
+    const [a, b] = [expoEcho(), expoEcho()];
+    const now = rome('20:32');
+    const [ra, rb] = await Promise.all([
+      drainPushJobs({ fetch: a, now }),
+      drainPushJobs({ fetch: b, now }),
+    ]);
+    expect(ra.sent + rb.sent).toBe(4);
+    const sentTo = [...a.mock.calls, ...b.mock.calls].flatMap(
+      (c) => JSON.parse(String((c[1] as RequestInit).body)) as { title: string }[],
+    );
+    expect(sentTo).toHaveLength(4);
+    expect(await testDb.pushJob.count({ where: { status: 'SENT' } })).toBe(4);
+  });
+
+  it('Android: each message names the channel the app created', async () => {
+    await pair(rome('10:00'));
+    await runRitualTick({ now: rome('20:31') });
+    const fetch = expoEcho();
+    await drainPushJobs({ fetch, now: rome('20:32') });
+    const msgs = JSON.parse(String((fetch.mock.calls[0]![1] as RequestInit).body)) as {
+      channelId: string;
+    }[];
+    expect(msgs.map((m) => m.channelId)).toEqual(['rituale', 'rituale']);
+  });
+
   it('sends to Expo without any answer text and marks jobs SENT', async () => {
     const { g } = await pair(rome('10:00'));
     await buildToday(g, rome('20:40'));

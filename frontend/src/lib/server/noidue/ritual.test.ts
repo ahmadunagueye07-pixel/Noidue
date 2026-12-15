@@ -79,6 +79,21 @@ describeDb('ritual', () => {
     ).rejects.toMatchObject({ code: 'ALREADY_SEALED' });
   });
 
+  it('an answer already saved and resent days later is recognised, never « lost »', async () => {
+    const { g } = await couple();
+    await buildToday(g, EVENING);
+    const clientId = uuid();
+    await sealAnswer(g, { day: '2026-12-12', text: 'salvata', clientId }, EVENING);
+    const threeDaysLater = new Date('2026-12-15T19:00:00Z');
+    const again = await sealAnswer(
+      g,
+      { day: '2026-12-12', text: 'salvata', clientId },
+      threeDaysLater,
+    );
+    expect(again.created).toBe(false);
+    expect(await testDb.answer.count()).toBe(1);
+  });
+
   it('rejects blank text and days other than today or yesterday', async () => {
     const { g } = await couple();
     await buildToday(g, EVENING);

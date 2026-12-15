@@ -57,6 +57,9 @@ export interface FlameDTO {
   streak: number;
   todayDone: boolean;
   atRisk: boolean;
+  /** Présence d'aujourd'hui (humeur ou réponse) : la mienne, celle de l'autre. */
+  mePresent: boolean;
+  partnerPresent: boolean;
 }
 
 export interface TodayDTO {

@@ -1,5 +1,6 @@
 // Envoi des notifications Noidue (service push d'Expo) et horloge du rituel.
 import 'server-only';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/server/prisma';
 import { createLogger } from '@/lib/server/logger';
 import { LATEST_RITUAL } from './couple';
@@ -13,6 +14,7 @@ const MAX_ATTEMPTS = 5;
 const BACKOFF_MS = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000];
 const STUCK_MS = 2 * 60_000;
 const REMINDER_AT = '22:30';
+const REMINDER_GAP_MIN = 60;
 const QUIET_FROM = LATEST_RITUAL;
 
 export interface DrainDeps {
@@ -24,6 +26,36 @@ export interface DrainDeps {
 interface ExpoTicket {
   status: 'ok' | 'error';
   details?: { error?: string };
+}
+
+interface ClaimedJob {
+  id: string;
+  userId: string;
+  kind: string;
+  title: string;
+  body: string;
+  data: Prisma.JsonValue;
+  attempts: number;
+}
+
+/**
+ * Android channels created by the app (mobile/src/lib/push.ts). Without a
+ * channelId, Expo falls back to a silent default channel (no heads-up).
+ */
+export function androidChannelFor(kind: string): 'rituale' | 'coppia' {
+  return kind === 'partner_mood' || kind === 'ti_penso' ? 'coppia' : 'rituale';
+}
+
+/**
+ * The evening reminder: 22:30, but never sooner than an hour after the
+ * couple's own ritual. A time past midnight ("24:15") never comes, and the
+ * quiet hours (23:30) stop anything later anyway.
+ */
+export function reminderTimeFor(ritualTime: string): string {
+  const [h = 0, m = 0] = ritualTime.split(':').map(Number);
+  const total = h * 60 + m + REMINDER_GAP_MIN;
+  const at = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  return at > REMINDER_AT ? at : REMINDER_AT;
 }
 
 export async function drainPushJobs(
@@ -39,23 +71,20 @@ export async function drainPushJobs(
     data: { status: 'PENDING' },
   });
 
-  const candidates = await prisma.pushJob.findMany({
-    where: { status: 'PENDING', scheduledAt: { lte: now } },
-    orderBy: { scheduledAt: 'asc' },
-    take: limit,
-    select: { id: true },
-  });
-  if (candidates.length === 0) return { sent: 0, failed: 0, dead: 0 };
-  const ids = candidates.map((c) => c.id);
-  // Claim: concurrent drains (cron + inline) never send the same row twice.
-  const claimToken = new Date(now.getTime());
-  await prisma.pushJob.updateMany({
-    where: { id: { in: ids }, status: 'PENDING' },
-    data: { status: 'SENDING', scheduledAt: claimToken, attempts: { increment: 1 } },
-  });
-  const jobs = await prisma.pushJob.findMany({
-    where: { id: { in: ids }, status: 'SENDING', scheduledAt: claimToken },
-  });
+  // Claim atomically: each row goes to exactly one drain, even when two drains
+  // (crons + inline sends) start in the same millisecond.
+  const jobs = await prisma.$queryRaw<ClaimedJob[]>`
+    UPDATE "PushJob"
+    SET "status" = 'SENDING', "scheduledAt" = ${now}, "attempts" = "attempts" + 1
+    WHERE "id" IN (
+      SELECT "id" FROM "PushJob"
+      WHERE "status" = 'PENDING' AND "scheduledAt" <= ${now}
+      ORDER BY "scheduledAt" ASC
+      LIMIT ${limit}::int
+      FOR UPDATE SKIP LOCKED
+    )
+    RETURNING "id", "userId", "kind", "title", "body", "data", "attempts"`;
+  if (jobs.length === 0) return { sent: 0, failed: 0, dead: 0 };
   const users = await prisma.user.findMany({
     where: { id: { in: [...new Set(jobs.map((j) => j.userId))] } },
     select: { id: true, pushToken: true },
@@ -107,6 +136,7 @@ export async function drainPushJobs(
           data: j.data,
           sound: 'default',
           priority: 'high',
+          channelId: androidChannelFor(j.kind),
         })),
       ),
     });
@@ -199,8 +229,10 @@ export async function runRitualTick(
     }
 
     if (t < REMINDER_AT) continue;
-    const pending = pairs.filter((c) =>
-      c.members.some((m) => !sent.has(reminderKey(c.id, m.userId))),
+    const pending = pairs.filter(
+      (c) =>
+        t >= reminderTimeFor(c.ritualTime) &&
+        c.members.some((m) => !sent.has(reminderKey(c.id, m.userId))),
     );
     if (pending.length === 0) continue;
     const answers = await prisma.answer.findMany({

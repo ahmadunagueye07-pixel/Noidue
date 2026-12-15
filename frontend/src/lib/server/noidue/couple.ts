@@ -206,7 +206,13 @@ function joinTx(userId: string, code: string, now: Date): Promise<string> {
       });
       if (mine) {
         if (mine.couple.members.length >= 2) throw new CoupleError('ALREADY_IN_COUPLE');
-        await tx.couple.delete({ where: { id: mine.coupleId } }); // empty waiting space
+        // Waiting space of the joiner: its life projects (typed during the
+        // onboarding) move into the shared space before the shell is removed.
+        await tx.lifeProject.updateMany({
+          where: { coupleId: mine.coupleId },
+          data: { coupleId: target.id },
+        });
+        await tx.couple.delete({ where: { id: mine.coupleId } });
       }
       await tx.coupleMember.create({ data: { coupleId: target.id, userId } });
       await tx.couple.update({
