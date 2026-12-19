@@ -42,11 +42,11 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | 03 Oggi | 8 | 8 | 0 | 0 | — | 3 |
 | 04 Domanda | 7 | 7 | 0 | 0 | — (réactions et série ajoutées en tranche 3) | 3 |
 | 05 Chat | 7 | — | — | — | gardé pour la V2 (votre décision du 19 décembre) | V2 |
-| 06 Giochi | 16 | 0 | 0 | 16 | tout (les pages Premium à la tranche 7) | 6 et 7 |
+| 06 Giochi | 16 | 12 | 1 | 3 | l'achat sur la page Premium et les 3 états des codes sconto | 7 |
 | 07 Noi | 9 | 5 | 1 | 3 | la photo du jour, le jardin secret (fermé, ouvert) et la rangée de souvenirs de l'exemple | 5 |
 | 08 Impostazioni | 11 | 10 | 1 | 0 | la carte « 1 abbonamento per due » de l'écran principal | 7 |
 | 09 Admin | 15 | 0 | 0 | 15 | tout | 8 |
-| **Total V1** | **93** | **57** | **2** | **34** | sans les 7 états du Chat (V2) | |
+| **Total V1** | **93** | **69** | **3** | **21** | sans les 7 états du Chat (V2) | |
 
 ## 2. Les 27 fonctions du cahier (§11)
 
@@ -58,10 +58,10 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | 2 | Question du jour et réponses verrouillées | ✅ | 1 |
 | 3 | Série (streak) des réponses | ✅ dans l'archive (« N domande, scritte a quattro mani ») | 3 |
 | 4 | Parcours thématiques de 7 jours | ✅ 8 thèmes, choisis d'après les projets | 3 |
-| 5 | Quiz « devinez sa réponse » | ⬜ | 6 |
-| 6 | Dessins à deux | ⬜ | 6 |
+| 5 | Quiz « devinez sa réponse » | ✅ « Quanto mi conosci », jeu guidé | 6 |
+| 6 | Dessins à deux | ✅ « Disegna il tuo partner », jeu guidé | 6 |
 | 7 | Photo partagée du jour | ⬜ | 5 |
-| 8 | Défi de la semaine | ⬜ | 6 |
+| 8 | Défi de la semaine | ✅ trois soirs à cocher ensemble | 6 |
 | 9 | Rappel du soir et archive des réponses | ✅ | 1 |
 | 10 | 1 abonnement pour deux, essai de 7 jours | ⬜ | 7 |
 | 11 | Météo du couple (5 humeurs, action douce, semaine) | ✅ | 1 |
@@ -71,7 +71,7 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | 15 | Appels audio et vidéo | ⬜ **V2** (voir § 6) | — |
 | 16 | « Ti penso » | ✅ dans Oggi et Domanda (dans le Chat en V2) | 1 |
 | 17 | Souvenirs en photos et vidéos | ⬜ | 5 |
-| 18 | 10 jeux rangés par envie | ⬜ | 6 |
+| 18 | 10 jeux rangés par envie | ✅ (Torridi ouverts avec l'abonnement, tranche 7) | 6 |
 | 19 | Projets de vie détaillés | ✅ (les photos des projets arrivent avec les souvenirs) | 2 et 5 |
 | 20 | Comptes à rebours | ✅ dans Oggi et dans Noi | 2 |
 | 21 | Cycle et grossesse : le réglage de partage | ✅ | 2 |
@@ -85,7 +85,7 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | +2 | 360 questions en italien natif | 🟡 30 questions de démonstration | 3 |
 | +3 | Prix en euros, sous celui de Paired | ⬜ | 7 |
 
-**Bilan :** 15 fonctions faites, 2 commencées, 9 à faire pour la V1, et 4
+**Bilan :** 19 fonctions faites, 2 commencées, 5 à faire pour la V1, et 4
 gardées pour la V2 : le chat, les vocaux et le coach par votre décision, les
 appels comme le cahier le permet.
 
@@ -145,10 +145,16 @@ Giochi et Admin. Le Chat est gardé pour la V2.
   projets, et les jardins secrets verrouillés. Les fichiers ne sont lisibles que
   par les deux partenaires.
 
-**Tranche 6 — Giochi**
+**Tranche 6 — Giochi** — ✅ terminée (sauf l'achat, tranche 7)
 - Les 10 jeux rangés par envie (Dolce, Piccante, Torride), le quiz « devinez
   sa réponse », les dessins à deux et le défi de la semaine. Les textes des jeux
   sont écrits en italien et relus par un natif.
+- Fait : l'écran (filtres, suggestion du soir liée aux projets, sfida della
+  settimana, « Giocato oggi », Premium voilé), la fiche d'un jeu, « Ricordi a
+  sorpresa » tiré de l'archive, et la partie à deux « Casa dei sogni » avec
+  des choix scellés jusqu'au choix de l'autre. Textes à faire relire par un natif.
+- Écart assumé avec la maquette : « Parlatene in Chat » est retiré (Chat en V2),
+  et les choix de Casa dei sogni ne sont pas encore recopiés dans le projet Casa.
 
 **Tranche 7 — Abonnement**
 - L'essai de 7 jours, la règle « 1 abonnement = 2 », le prix en euros et le

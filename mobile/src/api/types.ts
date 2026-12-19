@@ -182,3 +182,43 @@ export interface ArchivePage {
   nextCursor: string | null;
   stats: { together: number; streak: number };
 }
+
+// ── Giochi ─────────────────────────────────────────────────────────────────
+
+export interface GameDTO {
+  id: string;
+  name: string;
+  icon: string;
+  tint: 'rose' | 'sage';
+  min: number;
+  tags: string[];
+  premium: boolean;
+  /** `null` for a Premium game the couple has not unlocked. */
+  rule: string | null;
+}
+
+export interface GiochiDTO {
+  day: string;
+  premium: boolean;
+  firstTime: boolean;
+  playedToday: string[];
+  hasCasaProject: boolean;
+  games: GameDTO[];
+  sfida: { title: string; text: string; week: string; days: string[]; target: number };
+  ricordo: {
+    day: string;
+    numero: number;
+    tema: string;
+    testo: string;
+    mine: string;
+    partner: string;
+  } | null;
+}
+
+export interface CasaDTO {
+  id: string;
+  rounds: { title: string; short: string; q: string; opts: string[] }[];
+  /** `partner` only once I have chosen for that round (golden rule). */
+  picks: { mine: number | null; partnerPicked: boolean; partner?: number }[];
+  finished: boolean;
+}

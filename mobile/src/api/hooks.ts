@@ -5,6 +5,8 @@ import { useSession } from '../state/session';
 import { ApiError } from './client';
 import type {
   ArchivePage,
+  CasaDTO,
+  GiochiDTO,
   JourneyDTO,
   Mood,
   MoodBlock,
@@ -151,6 +153,73 @@ export function useReact() {
       if (prev?.day === day) qc.setQueryData<TodayDTO>(todayKey, { ...prev, reactions });
       void qc.invalidateQueries({ queryKey: ['archive'] });
     },
+  });
+}
+
+// ── Giochi ─────────────────────────────────────────────────────────────────
+
+export const giochiKey = ['giochi'] as const;
+export const casaKey = ['casa'] as const;
+
+export function useGiochi() {
+  const { api, signedIn } = useSession();
+  return useQuery({
+    queryKey: giochiKey,
+    enabled: signedIn,
+    queryFn: () => api.get<GiochiDTO>('/api/couple/games'),
+  });
+}
+
+/** « Iniziamo » for a game played away from the phone. */
+export function usePlayed() {
+  const { api } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (gameId: string) => api.post<GiochiDTO>('/api/couple/games/played', { gameId }),
+    onSuccess: (g) => qc.setQueryData(giochiKey, g),
+  });
+}
+
+/** « Fatto stasera, insieme » for the weekly challenge. */
+export function useSfida() {
+  const { api } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<GiochiDTO>('/api/couple/games/sfida'),
+    onSuccess: (g) => qc.setQueryData(giochiKey, g),
+  });
+}
+
+/** The couple's last Casa dei sogni; refreshed while waiting for the partner. */
+export function useCasa(waiting: boolean) {
+  const { api, signedIn } = useSession();
+  return useQuery({
+    queryKey: casaKey,
+    enabled: signedIn,
+    queryFn: () => api.get<CasaDTO | null>('/api/couple/games/casa'),
+    refetchInterval: waiting ? 2500 : false,
+  });
+}
+
+export function useStartCasa() {
+  const { api } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<CasaDTO>('/api/couple/games/casa'),
+    onSuccess: (c) => {
+      qc.setQueryData(casaKey, c);
+      void qc.invalidateQueries({ queryKey: giochiKey });
+    },
+  });
+}
+
+export function usePickCasa() {
+  const { api } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { sessionId: string; round: number; choice: number }) =>
+      api.post<CasaDTO>('/api/couple/games/casa/pick', input),
+    onSuccess: (c) => qc.setQueryData(casaKey, c),
   });
 }
 
