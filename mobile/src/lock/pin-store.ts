@@ -5,7 +5,7 @@
 // le trousseau, avec la limite d'essais (lib/pin.ts), elle aussi au trousseau
 // pour qu'un redémarrage de l'app ne la remette pas à zéro.
 import * as Crypto from 'expo-crypto';
-import { isValidPin, pinDigestInput } from '../lib/pin';
+import { isValidPin, PAUSE_MS, pinDigestInput, pinPolicy } from '../lib/pin';
 import { secure } from '../lib/storage';
 
 const PIN = 'noidue.pin.v1';
@@ -19,9 +19,13 @@ interface StoredPin {
 export interface Failures {
   /** Wrong codes in a row. */
   count: number;
-  /** When the last one was typed (ms). */
+  /** When the last one was typed (ms, for the record only). */
   at: number;
+  /** Pause still to wait (ms), spent only on the lock screen (lib/pin.ts spendPause). */
+  pauseMs: number;
 }
+
+const NONE: Failures = { count: 0, at: 0, pauseMs: 0 };
 
 const digest = (pin: string, salt: string) =>
   Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, pinDigestInput(pin, salt));
@@ -63,18 +67,34 @@ export async function checkPin(pin: string): Promise<boolean> {
 
 export async function readFailures(): Promise<Failures> {
   const raw = await secure.get(FAILURES);
-  if (!raw) return { count: 0, at: 0 };
+  if (!raw) return { ...NONE };
   try {
     const f = JSON.parse(raw) as Partial<Failures>;
     const count = typeof f.count === 'number' && f.count > 0 ? Math.floor(f.count) : 0;
-    return { count, at: typeof f.at === 'number' ? f.at : 0 };
+    const full = pinPolicy(count).waitMs;
+    // Missing or odd: the whole pause, never less.
+    const pauseMs =
+      typeof f.pauseMs === 'number' && Number.isFinite(f.pauseMs) && f.pauseMs >= 0
+        ? Math.min(f.pauseMs, full, PAUSE_MS)
+        : full;
+    return { count, at: typeof f.at === 'number' ? f.at : 0, pauseMs };
   } catch {
-    return { count: 0, at: 0 };
+    return { ...NONE };
   }
 }
 
+/** One more wrong code: from the fifth, a full pause starts again. */
 export async function recordFailure(now = Date.now()): Promise<Failures> {
-  const next = { count: (await readFailures()).count + 1, at: now };
+  const count = (await readFailures()).count + 1;
+  const next = { count, at: now, pauseMs: pinPolicy(count).waitMs };
+  await secure.set(FAILURES, JSON.stringify(next));
+  return next;
+}
+
+/** What is left of the pause, kept so a restart resumes it where it was. */
+export async function savePause(pauseMs: number): Promise<Failures> {
+  const f = await readFailures();
+  const next = { ...f, pauseMs: Math.max(0, Math.min(pauseMs, f.pauseMs)) };
   await secure.set(FAILURES, JSON.stringify(next));
   return next;
 }

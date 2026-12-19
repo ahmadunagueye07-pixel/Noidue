@@ -34,12 +34,20 @@ export function pinDigestInput(pin: string, salt: string): string {
 
 /**
  * Seconds left of the pause, for « Riprova tra 42 secondi ». Never more than
- * the pause itself, even when the phone's clock was set back.
+ * the pause itself, whatever was stored.
  */
-export function pauseLeft(lastFailureAt: number, failures: number, now: number): number {
-  const { waitMs } = pinPolicy(failures);
-  const left = Math.ceil((lastFailureAt + waitMs - now) / 1000);
-  return Math.min(waitMs / 1000, Math.max(0, left));
+export function pauseSeconds(pauseMs: number): number {
+  return Math.ceil(Math.min(PAUSE_MS, Math.max(0, pauseMs)) / 1000);
+}
+
+/**
+ * The pause is used up only by time measured while the lock is on screen,
+ * with a monotonic clock: setting the phone's date forward (or closing the
+ * app meanwhile) never shortens it.
+ */
+export function spendPause(pauseMs: number, elapsedMs: number): number {
+  const spent = Number.isFinite(elapsedMs) && elapsedMs > 0 ? elapsedMs : 0;
+  return Math.max(0, pauseMs - spent);
 }
 
 /** The line under the dots: calm, and honest about what comes next. */

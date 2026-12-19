@@ -20,10 +20,17 @@ import { ConfirmSheet } from '../components/sheet';
 import { Arch, H1, PrimaryButton, TextButton } from '../components/ui';
 import { afterBiometricError, type BiometricCopy, type BiometricKind } from '../lib/biometrics';
 import { DEFAULT_MESSAGE } from '../lib/errors.it';
-import { PIN_LENGTH, pauseLeft, pinNotice, pinPolicy } from '../lib/pin';
+import { PIN_LENGTH, pauseSeconds, pinNotice, pinPolicy, spendPause } from '../lib/pin';
 import { colors } from '../theme/colors';
 import { PadLink, PinScreen, useCompact } from './PinPad';
-import { checkPin, readFailures, recordFailure, resetFailures, type Failures } from './pin-store';
+import {
+  checkPin,
+  readFailures,
+  recordFailure,
+  resetFailures,
+  savePause,
+  type Failures,
+} from './pin-store';
 
 export type SignOutReason = 'LOCK_SIGNED_OUT' | 'PIN_RESET';
 
@@ -71,8 +78,7 @@ export function LockScreen({
   const [error, setError] = useState(false);
   const [trouble, setTrouble] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failures, setFailures] = useState<Failures>({ count: 0, at: 0 });
-  const [now, setNow] = useState(() => Date.now());
+  const [failures, setFailures] = useState<Failures>({ count: 0, at: 0, pauseMs: 0 });
   const [forgot, setForgot] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const typedRef = useRef('');
@@ -94,13 +100,25 @@ export function LockScreen({
     };
   }, []);
 
-  const secondsLeft = pauseLeft(failures.at, failures.count, now);
+  const secondsLeft = pauseSeconds(failures.pauseMs);
   const paused = secondsLeft > 0;
+  // The pause runs on a monotonic clock, only while this screen is open: the
+  // phone's date can be moved, this cannot. What is left is kept, so closing
+  // the app resumes the pause where it stopped.
   useEffect(() => {
     if (!paused) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    let last = performance.now();
+    const t = setInterval(() => {
+      const at = performance.now();
+      const elapsed = at - last;
+      last = at;
+      setFailures((f) => ({ ...f, pauseMs: spendPause(f.pauseMs, elapsed) }));
+    }, 1000);
     return () => clearInterval(t);
   }, [paused]);
+  useEffect(() => {
+    if (failures.count) void savePause(failures.pauseMs).catch(() => undefined);
+  }, [failures.count, failures.pauseMs]);
 
   async function scan() {
     if (!bio) return;
@@ -157,7 +175,6 @@ export function LockScreen({
         return;
       }
       setFailures(f);
-      setNow(Date.now());
       show('');
       setError(true);
     } catch {

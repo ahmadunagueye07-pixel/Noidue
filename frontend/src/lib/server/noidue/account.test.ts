@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
 import { createCouple, getCoupleState, joinCouple } from './couple';
 import { deleteAccount, exportData, leaveCouple, purgeClosedCouples } from './account';
+import { shareCycle } from './cycle';
 import { addProject, addStep } from './projects';
 import { buildToday, sealAnswer } from './ritual';
 
@@ -134,6 +135,56 @@ describeDb('leaving the couple space', () => {
     const other = await createCouple(sara, rome('21:00'));
     await expect(joinCouple(g, other.inviteCode, rome('21:05'))).rejects.toMatchObject({
       code: 'ALREADY_IN_COUPLE',
+    });
+  });
+
+  it('both leaving at the same moment erase the space, nothing stays half closed', async () => {
+    const { g, m } = await paired();
+    await answer(g, 'Insieme fino a qui');
+    await Promise.all([leaveCouple(g, rome('21:00')), leaveCouple(m, rome('21:00'))]);
+    expect(await testDb.couple.count()).toBe(0);
+    expect(await testDb.answer.count()).toBe(0);
+    expect(await testDb.coupleMember.count()).toBe(0);
+    // Nobody is told « X left » after leaving themselves.
+    expect(await testDb.pushJob.count({ where: { kind: 'partner_left' } })).toBe(0);
+  });
+
+  it('a shared cycle is never carried to the next partner', async () => {
+    const { g, m } = await paired();
+    await shareCycle(m, { lastStart: '2026-12-01', length: 28 }, rome('11:00'));
+    await leaveCouple(m, rome('21:00'));
+    expect(
+      await testDb.user.findUniqueOrThrow({
+        where: { id: m },
+        select: { cycleLastStart: true, cycleLength: true },
+      }),
+    ).toEqual({ cycleLastStart: null, cycleLength: null });
+
+    // Even a share left over from an erased space does not follow into a new one.
+    await shareCycle(g, { lastStart: '2026-12-01', length: 28 }, rome('21:05'));
+    await deleteAccount(m, rome('21:06'));
+    const sara = await makeUser('Sara');
+    const fresh = await createCouple(sara, rome('21:10'));
+    await joinCouple(g, fresh.inviteCode, rome('21:11'));
+    expect((await getCoupleState(sara, rome('21:12')))?.partnerCycle).toBeNull();
+    expect((await getCoupleState(g, rome('21:12')))?.me.cycleShared).toBe(false);
+
+    const luca = await makeUser('Luca');
+    await shareCycle(sara, { lastStart: '2026-12-01', length: 28 }, rome('21:13'));
+    await leaveCouple(g, rome('21:14'));
+    await leaveCouple(sara, rome('21:15'));
+    const again = await createCouple(sara, rome('21:16'));
+    await joinCouple(luca, again.inviteCode, rome('21:17'));
+    expect((await getCoupleState(luca, rome('21:18')))?.partnerCycle).toBeNull();
+  });
+
+  it('coming back keeps what the one who stayed still shares', async () => {
+    const { g, m, code } = await paired();
+    await shareCycle(g, { lastStart: '2026-12-01', length: 28 }, rome('11:00'));
+    await leaveCouple(m, rome('21:00'));
+    await joinCouple(m, code, rome('10:00', '2026-12-20'));
+    expect((await getCoupleState(m, rome('10:01', '2026-12-20')))?.partnerCycle).toEqual({
+      nextStart: '2026-12-29',
     });
   });
 

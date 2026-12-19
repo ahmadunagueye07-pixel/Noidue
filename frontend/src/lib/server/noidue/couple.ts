@@ -165,6 +165,8 @@ export async function createCouple(userId: string, now = new Date()): Promise<Co
   const existing = await findCoupleOf(userId);
   if (existing) return stateOf(existing, userId, now);
   const inviteCode = await uniqueInviteCode(userId);
+  // A new space, a new partner: a cycle shared with someone before stays off.
+  await clearCycleShare(prisma, userId);
   try {
     const c = await prisma.couple.create({
       data: {
@@ -217,8 +219,19 @@ export async function joinCouple(
   return stateOf(c, userId, now);
 }
 
+/** The cycle is shared with one partner only: leaving or starting anew stops it. */
+export async function clearCycleShare(
+  db: Pick<Prisma.TransactionClient, 'user'>,
+  userId: string,
+): Promise<void> {
+  await db.user.updateMany({
+    where: { id: userId, cycleLastStart: { not: null } },
+    data: { cycleLastStart: null, cycleLength: null },
+  });
+}
+
 /** Two partners typing the same code at once: Postgres aborts one tx (P2034); retry it. */
-async function withSerializableRetry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
+export async function withSerializableRetry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
   for (let i = 1; ; i++) {
     try {
       return await run();
@@ -264,6 +277,10 @@ function joinTx(userId: string, code: string, now: Date): Promise<string> {
         await tx.couple.delete({ where: { id: mine.coupleId } });
       }
       await tx.coupleMember.create({ data: { coupleId: target.id, userId } });
+      // A shared cycle was agreed with one partner: it never follows into a
+      // new space (coming back to the same one keeps nothing either: leaving
+      // already cleared it).
+      if (!reopening) await clearCycleShare(tx, userId);
       await tx.couple.update({
         where: { id: target.id },
         // Coming back: « ripartite da dove eravate », the first day stays.

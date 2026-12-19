@@ -41,3 +41,12 @@ export function latestStart(c: CycleData, today: string): string {
   const next = nextStart(c.lastStart, c.length, today);
   return next > today ? addDays(next, -c.length) : next;
 }
+
+/**
+ * What « Condividi » sends. `today` is the couple's day (the server checks the
+ * start against it), not the phone's: a phone a time zone ahead would send a
+ * start the server still sees as tomorrow.
+ */
+export function shareBody(c: CycleData, today: string) {
+  return { lastStart: latestStart(c, today), length: c.length, consent: true as const };
+}

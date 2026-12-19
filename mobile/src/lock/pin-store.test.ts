@@ -27,6 +27,7 @@ import {
   readFailures,
   recordFailure,
   resetFailures,
+  savePause,
   savePin,
 } from './pin-store';
 
@@ -68,15 +69,32 @@ describe('pin-store', () => {
   });
 
   it('counts wrong codes with their time, and starts again on a new code', async () => {
-    expect(await readFailures()).toEqual({ count: 0, at: 0 });
-    expect(await recordFailure(1_000)).toEqual({ count: 1, at: 1_000 });
-    expect(await recordFailure(2_000)).toEqual({ count: 2, at: 2_000 });
-    expect(await readFailures()).toEqual({ count: 2, at: 2_000 });
+    expect(await readFailures()).toEqual({ count: 0, at: 0, pauseMs: 0 });
+    expect(await recordFailure(1_000)).toEqual({ count: 1, at: 1_000, pauseMs: 0 });
+    expect(await recordFailure(2_000)).toEqual({ count: 2, at: 2_000, pauseMs: 0 });
+    expect(await readFailures()).toEqual({ count: 2, at: 2_000, pauseMs: 0 });
     await savePin('8264');
-    expect(await readFailures()).toEqual({ count: 0, at: 0 });
+    expect(await readFailures()).toEqual({ count: 0, at: 0, pauseMs: 0 });
     await recordFailure(3_000);
     await resetFailures();
-    expect(await readFailures()).toEqual({ count: 0, at: 0 });
+    expect(await readFailures()).toEqual({ count: 0, at: 0, pauseMs: 0 });
+  });
+
+  it('the fifth wrong code starts a full minute; only time spent on the lock uses it up', async () => {
+    for (let i = 1; i <= 4; i++) await recordFailure(i * 1_000);
+    expect((await recordFailure(5_000)).pauseMs).toBe(60_000);
+    expect(await savePause(42_000)).toEqual({ count: 5, at: 5_000, pauseMs: 42_000 });
+    // Closing the app and moving the clock forward changes nothing stored.
+    expect((await readFailures()).pauseMs).toBe(42_000);
+    // Each further wrong code starts a full minute again.
+    expect((await recordFailure(6_000)).pauseMs).toBe(60_000);
+  });
+
+  it('an entry written before the pause was stored waits the full minute', async () => {
+    keychain.set(FAILURES, JSON.stringify({ count: 6, at: 1_000 }));
+    expect(await readFailures()).toEqual({ count: 6, at: 1_000, pauseMs: 60_000 });
+    keychain.set(FAILURES, JSON.stringify({ count: 6, at: 1_000, pauseMs: 999_999_999 }));
+    expect((await readFailures()).pauseMs).toBe(60_000);
   });
 
   it('clearPin leaves nothing of the code behind', async () => {
@@ -93,6 +111,6 @@ describe('pin-store', () => {
     keychain.set(FAILURES, '{"count":"many"}');
     expect(await hasPin()).toBe(false);
     expect(await checkPin('0427')).toBe(false);
-    expect(await readFailures()).toEqual({ count: 0, at: 0 });
+    expect(await readFailures()).toEqual({ count: 0, at: 0, pauseMs: 0 });
   });
 });

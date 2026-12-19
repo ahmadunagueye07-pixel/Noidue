@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inDays, isValidCycle, latestStart, nextStart } from './cycle';
+import { inDays, isValidCycle, latestStart, nextStart, shareBody } from './cycle';
 import { daysBetween } from './dates';
 
 describe('cycle', () => {
@@ -35,5 +35,25 @@ describe('latestStart', () => {
   it('a start today or recent stays as it is', () => {
     expect(latestStart({ lastStart: '2026-12-12', length: 28 }, '2026-12-12')).toBe('2026-12-12');
     expect(latestStart({ lastStart: '2026-11-21', length: 28 }, '2026-12-12')).toBe('2026-11-21');
+  });
+});
+
+describe('shareBody', () => {
+  it("rolls forward with the couple's day, never the phone's (a phone a day ahead)", () => {
+    const c = { lastStart: '2026-11-21', length: 28 };
+    // Rome is still on the 18th while Tokyo already lives the 19th, a new start.
+    expect(shareBody(c, '2026-12-18')).toEqual({
+      lastStart: '2026-11-21',
+      length: 28,
+      consent: true,
+    });
+    expect(shareBody(c, '2026-12-19').lastStart).toBe('2026-12-19');
+  });
+
+  it('never sends a start after the day it is given', () => {
+    for (const today of ['2026-12-01', '2026-12-18', '2027-03-04'])
+      expect(shareBody({ lastStart: '2026-11-21', length: 30 }, today).lastStart <= today).toBe(
+        true,
+      );
   });
 });

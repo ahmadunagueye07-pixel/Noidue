@@ -4,15 +4,22 @@
 charges (§16) n'est pas complète, testée et auditée, sans aucun problème restant.
 Les critères de recette du §18 servent de liste de contrôle finale.
 
-## 1. Où on en est (15 décembre 2026)
+## 1. Où on en est (19 décembre 2026)
 
 - **Tranche 1, « la boucle du soir » :** terminée. Elle couvre Inizio, Oggi,
   Domanda, les notifications, le mode hors ligne et le verrou Face ID.
-- **Deux audits complets du code :** 20 problèmes trouvés, 20 corrigés, chacun
-  avec un test automatique.
-- **Tests :** 725 tests côté serveur et 63 côté application, tous verts. Le test à
-  deux partenaires passe : la règle d'or est respectée et les réponses s'ouvrent
-  en moins d'une seconde (le cahier exige moins de 5 s).
+- **Tranche 2, « Noi et confiance » :** terminée. Elle couvre l'écran Noi,
+  Impostazioni, le compte (se déconnecter, quitter l'espace, exporter,
+  supprimer), les pages légales, les projets détaillés, les comptes à rebours,
+  le partage du cycle, l'écran verrouillé avec le code à 4 chiffres et les
+  états de Marco.
+- **Trois audits complets du code et une revue de sécurité :** 28 problèmes
+  trouvés, 28 corrigés, chacun avec un test automatique. La revue de sécurité
+  n'a trouvé aucune faille.
+- **Tests :** 827 tests côté serveur et 200 côté application, tous verts, plus
+  les parcours rejoués dans un navigateur (Marco, verrou, Noi, Impostazioni).
+  Le test à deux partenaires passe : la règle d'or est respectée et les
+  réponses s'ouvrent en moins d'une seconde (le cahier exige moins de 5 s).
 - **Vérifications automatiques de GitHub :** au vert. La mise à jour de sécurité
   est faite, et il ne reste aucune faille grave.
 - **Préparation des stores :** la connexion Google native et les réglages de
@@ -102,7 +109,7 @@ comme le cahier le permet.
 Chaque tranche suit les maquettes de l'artefact : Marco, Noi, Impostazioni,
 Chat, Giochi et Admin.
 
-**Tranche 2 — Noi et confiance** (obligatoire pour les stores)
+**Tranche 2 — Noi et confiance** (obligatoire pour les stores) — ✅ terminée
 - L'écran Noi et les réglages : heure du rituel, notifications (dont la météo
   du matin, en option), Face ID, réglage du partage du cycle.
 - L'écran verrouillé des maquettes, avec le code à 4 chiffres en secours du

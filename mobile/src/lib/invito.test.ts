@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { inviteText, viewForJoinError, writeLabel, writeText } from './invito';
+import {
+  acceptLabel,
+  asksFirst,
+  inviteText,
+  joinsWithoutAsking,
+  viewForJoinError,
+  writeLabel,
+  writeText,
+} from './invito';
 
 describe('invitation (maquette Marco)', () => {
   it('uses the mockup copy when the first name is known', () => {
@@ -51,5 +59,30 @@ describe('invitation (maquette Marco)', () => {
     expect(viewForJoinError('OWN_INVITE')).toBe('own');
     expect(viewForJoinError('OFFLINE')).toBeNull();
     expect(viewForJoinError('TOO_MANY_ATTEMPTS')).toBeNull();
+  });
+});
+
+describe('joining needs a yes', () => {
+  it('signing in from the invitation, or having seen it before, is that yes', () => {
+    expect(joinsWithoutAsking(false, null, 'ABC123')).toBe(true);
+    expect(joinsWithoutAsking(true, 'ABC123', 'ABC123')).toBe(true);
+  });
+
+  it('a link tapped while already signed in asks first', () => {
+    expect(joinsWithoutAsking(true, null, 'ABC123')).toBe(false);
+    expect(joinsWithoutAsking(true, 'ZZZ999', 'ABC123')).toBe(false);
+  });
+
+  it('asks before an open or full space, never before a dead link', () => {
+    expect(asksFirst('ask', 'OPEN')).toBe(true);
+    // A full space may be the one you left: coming back is a choice too.
+    expect(asksFirst('ask', 'FULL')).toBe(true);
+    expect(asksFirst('ask', 'EXPIRED')).toBe(false);
+    expect(asksFirst('auto', 'OPEN')).toBe(false);
+  });
+
+  it('names who invites when known', () => {
+    expect(acceptLabel('Giulia')).toBe('Entra nello spazio con Giulia');
+    expect(acceptLabel(' ')).toBe('Entra nello spazio');
   });
 });

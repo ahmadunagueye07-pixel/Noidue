@@ -108,6 +108,21 @@ describeDb('life projects', () => {
     expect(await testDb.lifeProject.findUnique({ where: { id: theirs.id } })).not.toBeNull();
   });
 
+  it('tells the form which projects it created: never one it only updated', async () => {
+    const { g, m } = await pair();
+    const giulia = await saveOnboardingProjects(g, [{ type: 'VIAGGIO', title: 'Viaggio' }]);
+    const viaggio = giulia.projects[0]!;
+    expect(giulia.created).toEqual([viaggio.id]);
+    // Marco picks the same type a moment later: Giulia's project is updated, not his.
+    const marco = await saveOnboardingProjects(m, [
+      { type: 'VIAGGIO', title: 'Viaggio' },
+      { type: 'CASA', title: 'Casa' },
+    ]);
+    const casa = marco.projects.find((p) => p.type === 'CASA')!;
+    expect(marco.created).toEqual([casa.id]);
+    expect(marco.projects.find((p) => p.type === 'VIAGGIO')!.id).toBe(viaggio.id);
+  });
+
   it('the onboarding save respects the 12-project limit, all or nothing', async () => {
     const { g } = await pair();
     for (let i = 0; i < 10; i++) await addProject(g, { type: 'VIAGGIO', title: `Viaggio ${i}` });

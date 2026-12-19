@@ -70,7 +70,7 @@ describe('progetti', () => {
       // Saved by the partner at the same moment: never this form's to delete.
       project({ id: 'bebe-partner', type: 'BEBE' }),
     ];
-    const mine = formIds(saved, ['CASA', 'VIAGGIO']);
+    const mine = formIds({}, saved, ['CASA', 'VIAGGIO'], ['casa-1', 'viaggio-1']);
     expect(mine).toEqual({ CASA: 'casa-1', VIAGGIO: 'viaggio-1' });
     const d = emptyDrafts();
     d.CASA = { on: true, nome: '', quando: 'Fine 2027', passo: 'Budget' };
@@ -78,6 +78,23 @@ describe('progetti', () => {
     d.CASA.on = false;
     expect(removedIds(d, mine).sort()).toEqual(['casa-1', 'viaggio-1']);
     expect(removedIds(emptyDrafts(), {})).toEqual([]);
+  });
+
+  it('never claims a project the partner created first, even of the same type', () => {
+    // Giulia saved Viaggio a moment before: the server only updated it for Marco.
+    const saved = [
+      project({ id: 'viaggio-giulia', type: 'VIAGGIO' }),
+      project({ id: 'casa-marco', type: 'CASA' }),
+    ];
+    const mine = formIds({}, saved, ['VIAGGIO', 'CASA'], ['casa-marco']);
+    expect(mine).toEqual({ CASA: 'casa-marco' });
+    const d = emptyDrafts();
+    expect(removedIds(d, mine)).toEqual(['casa-marco']);
+
+    // A later save keeps what this form created before (now only updated).
+    expect(formIds(mine, saved, ['CASA'], [])).toEqual({ CASA: 'casa-marco' });
+    // A type switched off and sent no more is forgotten.
+    expect(formIds(mine, saved, ['VIAGGIO'], [])).toEqual({});
   });
 });
 

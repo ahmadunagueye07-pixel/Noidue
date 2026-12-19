@@ -3,6 +3,7 @@ import { prismaMock } from '@/test-utils/prisma-mock';
 import { asUser } from '@/test-utils/noidue-auth';
 import { DELETE as deletePushToken, PUT as putPushToken } from './push-token/route';
 import { GET as getProfile, PATCH as patchProfile } from './profile/route';
+import { POST as signOut } from './sign-out/route';
 
 describe('PUT /api/me/push-token', () => {
   it('401 without a session', async () => {
@@ -43,6 +44,23 @@ describe('DELETE /api/me/push-token', () => {
     expect(prismaMock.user.update).toHaveBeenCalledWith({
       where: { id: 'u1' },
       data: { pushToken: null },
+    });
+  });
+});
+
+describe('POST /api/me/sign-out', () => {
+  it('401 without a session', async () => {
+    const res = await signOut(asUser(null, 'POST', '/api/me/sign-out'));
+    expect(res.status).toBe(401);
+    expect(prismaMock.user.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('ends every token already issued and stops the notifications', async () => {
+    const res = await signOut(asUser('u1', 'POST', '/api/me/sign-out'));
+    expect(res.status).toBe(204);
+    expect(prismaMock.user.updateMany).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { pushToken: null, tokenVersion: { increment: 1 } },
     });
   });
 });

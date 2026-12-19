@@ -433,7 +433,7 @@ export default function Noi() {
         busy={saveCycle.isPending || clearCycle.isPending}
         onSave={(data) =>
           saveCycle.mutate(
-            { data, shared },
+            { data, shared, today: day },
             {
               onSuccess: () => {
                 close();
@@ -465,13 +465,16 @@ export default function Noi() {
         busy={shareCycle.isPending}
         onConfirm={() => {
           if (!mine) return close();
-          shareCycle.mutate(mine, {
-            onSuccess: () => {
-              close();
-              toast.show(`${partnerName} ora vede il prossimo inizio del tuo ciclo.`);
+          shareCycle.mutate(
+            { data: mine, today: day },
+            {
+              onSuccess: () => {
+                close();
+                toast.show(`${partnerName} ora vede il prossimo inizio del tuo ciclo.`);
+              },
+              onError: fail,
             },
-            onError: fail,
-          });
+          );
         }}
       />
 

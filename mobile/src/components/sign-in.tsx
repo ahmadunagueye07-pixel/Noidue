@@ -7,6 +7,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import type { Icon } from 'phosphor-react-native';
 import { ApiError } from '../api/client';
 import { googleAvailable, googleIdToken } from '../auth/google';
+import { appleSignInBody } from '../lib/apple';
 import { DEV_LOGIN } from '../lib/config';
 import { messageFor } from '../lib/errors.it';
 import { openLegal } from '../lib/legal';
@@ -83,13 +84,9 @@ export function SignInButtons({
       // Annulé par la personne : rien à dire.
       return;
     }
-    if (!cred.identityToken) return;
-    const firstName = cred.fullName?.givenName?.trim();
-    await finish(
-      '/api/mobile/auth/apple',
-      { idToken: cred.identityToken, ...(firstName ? { firstName } : {}) },
-      'apple',
-    );
+    const body = appleSignInBody(cred);
+    if (!body) return;
+    await finish('/api/mobile/auth/apple', body, 'apple');
   }
 
   const dev = () =>

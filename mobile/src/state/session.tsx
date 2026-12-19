@@ -34,7 +34,7 @@ interface SessionValue {
   setOnboardingDone(v: boolean): Promise<void>;
   /** Après Apple / Google / accès de test. */
   signIn(path: string, body: unknown): Promise<MobileSession>;
-  /** « Esci dall'account » : le serveur oublie ce téléphone, puis le téléphone oublie tout. */
+  /** « Esci dall'account » : le serveur invalide les jetons du compte et oublie ce téléphone, puis le téléphone oublie tout. */
   signOut(): Promise<void>;
   /** Après « Elimina il mio account » : le serveur a déjà tout effacé. */
   forget(): Promise<void>;
@@ -196,8 +196,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return session;
     },
     async signOut() {
-      // Le téléphone ne doit plus rien recevoir ni envoyer pour ce compte.
-      await value.api.del('/api/me/push-token').catch(() => undefined);
+      // Le serveur d'abord : plus de notifications, et les jetons de ce compte
+      // cessent de valoir partout (un refresh token copié ne sert plus à rien).
+      // Hors ligne, le téléphone oublie quand même tout.
+      await value.api.post('/api/me/sign-out').catch(() => undefined);
       await ctx.forget();
     },
     async forget() {

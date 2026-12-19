@@ -16,8 +16,11 @@ import { Arch, Eyebrow, H1, Lead, Notice, PrimaryButton, TextButton } from '../.
 import { messageFor } from '../../lib/errors.it';
 import { normalizeCodeInput } from '../../lib/invite';
 import {
+  acceptLabel,
+  asksFirst,
   INVITE_OFFLINE,
   inviteText,
+  joinsWithoutAsking,
   viewForJoinError,
   writeLabel,
   writeText,
@@ -80,11 +83,30 @@ export default function Invito() {
   const { mutate: joinNow } = join;
 
   // Another link opened while this screen is up: start again for that code.
+  // Joining needs a yes: signing in here gives it; a link tapped while already
+  // signed in shows the invitation first (see joinsWithoutAsking).
   const tried = useRef(false);
+  const [consent, setConsent] = useState<'auto' | 'ask' | null>(null);
+  const [accepted, setAccepted] = useState(false);
+  const signedInNow = useRef(signedIn);
+  signedInNow.current = signedIn;
   useEffect(() => {
     tried.current = false;
     setRefused(null);
     setJoinError(null);
+    setAccepted(false);
+    if (!signedInNow.current) return setConsent('auto');
+    setConsent(null);
+    let current = true;
+    void prefs
+      .get<string | null>('pendingInvite', null)
+      .catch(() => null)
+      .then((pending) => {
+        if (current) setConsent(joinsWithoutAsking(true, pending, code) ? 'auto' : 'ask');
+      });
+    return () => {
+      current = false;
+    };
   }, [code]);
 
   // Signed out: keep the invitation, a later sign-in comes back here.
@@ -96,24 +118,28 @@ export default function Invito() {
   // Signed in (now, or just after « Continua con… »): the server answers in the
   // same gesture: joined, already yours (home), or a calm refusal. A link that
   // looks full is tried too: it may be your own space, or the one you left.
-  const live = !!preview.data;
+  const status = preview.data?.status ?? null;
+  const ask = !!consent && !!status && asksFirst(consent, status) && !accepted;
   useEffect(() => {
-    if (!signedIn || !live || tried.current) return;
+    if (!signedIn || !status || !consent || ask || tried.current) return;
     tried.current = true;
     joinNow();
-  }, [signedIn, live, joinNow]);
+  }, [signedIn, status, consent, ask, joinNow]);
 
+  const accept = () => setAccepted(true);
   const retryJoin = () => {
     setJoinError(null);
     joinNow();
   };
 
-  let view: InviteView | 'loading' | 'joining' | 'error';
+  let view: InviteView | 'loading' | 'joining' | 'confirm' | 'error';
   if (!valid) view = 'missing';
   else if (refused) view = refused;
   else if (preview.isPending) view = 'loading';
   else if (preview.isError) view = 'error';
   else if (!preview.data) view = 'missing';
+  else if (signedIn && !consent) view = 'loading';
+  else if (signedIn && ask) view = 'confirm';
   else if (signedIn) view = 'joining';
   else if (preview.data.status === 'EXPIRED') view = 'expired';
   else if (preview.data.status === 'FULL') view = 'full';
@@ -173,6 +199,8 @@ export default function Invito() {
           view={view}
           error={view === 'error' ? codeOf(preview.error) : joinError}
           onRetry={view === 'error' ? () => void preview.refetch() : retryJoin}
+          onAccept={accept}
+          onLater={home}
         />
       );
   }
@@ -195,11 +223,15 @@ function Invitation({
   view,
   error,
   onRetry,
+  onAccept,
+  onLater,
 }: {
   inviter: string | null;
-  view: 'invite' | 'joining' | 'loading' | 'error';
+  view: 'invite' | 'joining' | 'confirm' | 'loading' | 'error';
   error: string | null;
   onRetry: () => void;
+  onAccept: () => void;
+  onLater: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const t = inviteText('invite', inviter);
@@ -240,6 +272,11 @@ function Invitation({
             offlineText={INVITE_OFFLINE}
           />
           <LegalLine lead="Nessuna password: entri e siete già collegati." />
+        </View>
+      ) : view === 'confirm' ? (
+        <View style={{ gap: 4 }}>
+          <PrimaryButton label={acceptLabel(inviter)} onPress={onAccept} />
+          <TextButton label="Non ora" onPress={onLater} />
         </View>
       ) : view === 'joining' ? (
         <View style={styles.joining}>

@@ -1,8 +1,7 @@
 // Noi : projets, tappe, fondo, histoire du couple et cycle. Le cache
 // ['couple'] reste la seule source : chaque réponse du serveur le remplace.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { latestStart, type CycleData } from '../lib/cycle';
-import { localDay } from '../lib/dates';
+import { shareBody, type CycleData } from '../lib/cycle';
 import { prefs } from '../lib/storage';
 import { useSession } from '../state/session';
 import type { CoupleState, LifeProjectDTO, ProjectType } from './types';
@@ -157,17 +156,22 @@ export function useMyCycle() {
   });
 }
 
-function shareBody(c: CycleData) {
-  return { lastStart: latestStart(c, localDay()), length: c.length, consent: true as const };
-}
-
 /** Saves my dates; while shared, the server copy changes first (both or nothing). */
 export function useSaveMyCycle() {
   const { api } = useSession();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ data, shared }: { data: CycleData; shared: boolean }) => {
-      if (shared) await api.put<null>('/api/me/cycle', shareBody(data));
+    mutationFn: async ({
+      data,
+      shared,
+      today,
+    }: {
+      data: CycleData;
+      shared: boolean;
+      /** The couple's day (TodayDTO.day). */
+      today: string;
+    }) => {
+      if (shared) await api.put<null>('/api/me/cycle', shareBody(data, today));
       await prefs.set('cycle', data);
       return data;
     },
@@ -185,7 +189,8 @@ export function useShareCycle() {
   const { api } = useSession();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (c: CycleData) => api.put<null>('/api/me/cycle', shareBody(c)),
+    mutationFn: ({ data, today }: { data: CycleData; today: string }) =>
+      api.put<null>('/api/me/cycle', shareBody(data, today)),
     onSuccess: () => setShared(qc, true),
   });
 }

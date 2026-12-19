@@ -89,11 +89,22 @@ export function toPayload(d: Drafts) {
 /** The project each type of this form landed on: the only ones it may delete. */
 export type FormIds = Partial<Record<ProjectType, string>>;
 
-/** After a save: per type sent, the project the server kept (the oldest of that type). */
-export function formIds(projects: Pick<LifeProjectDTO, 'id' | 'type'>[], sent: ProjectType[]) {
+/**
+ * After a save: per type sent, the project this form owns — one the server
+ * says it just created, or one this form created on an earlier save. A
+ * project of the same type the partner created first is never claimed.
+ */
+export function formIds(
+  before: FormIds,
+  projects: Pick<LifeProjectDTO, 'id' | 'type'>[],
+  sent: ProjectType[],
+  created: readonly string[],
+): FormIds {
   const ids: FormIds = {};
   for (const type of sent) {
-    const p = projects.find((x) => x.type === type);
+    const p = projects.find(
+      (x) => x.type === type && (created.includes(x.id) || before[type] === x.id),
+    );
     if (p) ids[type] = p.id;
   }
   return ids;

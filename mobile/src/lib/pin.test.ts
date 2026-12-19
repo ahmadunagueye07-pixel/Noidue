@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { isValidPin, isWeakPin, pauseLeft, pinDigestInput, pinNotice, pinPolicy } from './pin';
+import {
+  isValidPin,
+  isWeakPin,
+  pauseSeconds,
+  pinDigestInput,
+  pinNotice,
+  pinPolicy,
+  spendPause,
+} from './pin';
 
 describe('backup code', () => {
   it('four digits, nothing else', () => {
@@ -20,13 +28,20 @@ describe('backup code', () => {
     expect(pinPolicy(10)).toEqual({ waitMs: 0, signOut: true });
   });
   it('counts the pause down in seconds', () => {
-    expect(pauseLeft(1_000_000, 5, 1_000_000)).toBe(60);
-    expect(pauseLeft(1_000_000, 5, 1_018_500)).toBe(42);
-    expect(pauseLeft(1_000_000, 5, 1_060_000)).toBe(0);
-    expect(pauseLeft(1_000_000, 3, 1_000_000)).toBe(0);
+    expect(pauseSeconds(60_000)).toBe(60);
+    expect(pauseSeconds(41_500)).toBe(42);
+    expect(pauseSeconds(0)).toBe(0);
+    // Never more than the pause itself, whatever was stored.
+    expect(pauseSeconds(10 * 60_000)).toBe(60);
   });
-  it('a clock set back never stretches the pause beyond one minute', () => {
-    expect(pauseLeft(1_000_000, 5, 400_000)).toBe(60);
+  it('the pause is spent only by time measured on the lock screen, never by the clock', () => {
+    // Elapsed time comes from a monotonic clock: moving the phone's date does nothing.
+    expect(spendPause(60_000, 1_000)).toBe(59_000);
+    expect(spendPause(60_000, 18_500)).toBe(41_500);
+    expect(spendPause(2_000, 5_000)).toBe(0);
+    // A monotonic reading that went backwards (another process) spends nothing.
+    expect(spendPause(60_000, -30_000)).toBe(60_000);
+    expect(spendPause(60_000, Number.NaN)).toBe(60_000);
   });
   it('the salt changes what is stored', () => {
     expect(pinDigestInput('1234', 'a')).not.toBe(pinDigestInput('1234', 'b'));

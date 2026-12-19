@@ -154,7 +154,7 @@ export async function saveOnboardingProjects(
   projects: ProjectInput[],
   remove: readonly string[] = [],
   now = new Date(),
-): Promise<CoupleState> {
+): Promise<CoupleState & { created: string[] }> {
   if (projects.length > PROJECT_TYPES.length || remove.length > PROJECT_LIMITS.projects) invalid();
   const seen = new Set<string>();
   const clean = projects.map((p) => {
@@ -168,6 +168,9 @@ export async function saveOnboardingProjects(
     };
   });
   const { coupleId } = await membership(userId);
+  // Only these may ever be named in a later `remove` by this form: a project
+  // of the same type the partner created first is updated, never claimed.
+  const createdIds: string[] = [];
   await prisma.$transaction(async (tx) => {
     if (remove.length)
       await tx.lifeProject.deleteMany({
@@ -186,13 +189,16 @@ export async function saveOnboardingProjects(
       if (match) {
         await tx.lifeProject.update({ where: { id: match.id }, data });
         await syncFirstStep(tx, match.id, match.firstStep, p.firstStep);
-      } else
-        await tx.lifeProject.create({
+      } else {
+        const made = await tx.lifeProject.create({
           data: { coupleId, type: p.type, ...data, steps: stepsCreate(p.type, p.firstStep) },
+          select: { id: true },
         });
+        createdIds.push(made.id);
+      }
     }
   });
-  return (await getCoupleState(userId, now))!;
+  return { ...(await getCoupleState(userId, now))!, created: createdIds };
 }
 
 /**

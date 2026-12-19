@@ -121,14 +121,14 @@ function ProjectsForm({ header }: { header: ReactNode }) {
   const save = useMutation({
     mutationFn: async () => {
       const projects = toPayload(drafts);
-      const state = await api.put<CoupleState>('/api/couple/projects', {
-        projects,
-        remove: removedIds(drafts, mine.current),
-      });
-      return { state, sent: projects.map((p) => p.type) };
+      const { created = [], ...state } = await api.put<CoupleState & { created?: string[] }>(
+        '/api/couple/projects',
+        { projects, remove: removedIds(drafts, mine.current) },
+      );
+      return { state, created, sent: projects.map((p) => p.type) };
     },
-    onSuccess: ({ state, sent }) => {
-      mine.current = formIds(state.projects, sent);
+    onSuccess: ({ state, created, sent }) => {
+      mine.current = formIds(mine.current, state.projects, sent, created);
       qc.setQueryData(['couple'], state);
       router.push('/inizio/privacy');
     },

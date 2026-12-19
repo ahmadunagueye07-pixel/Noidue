@@ -10,7 +10,7 @@ import { createLogger } from '@/lib/server/logger';
 import { prisma } from '@/lib/server/prisma';
 import { revokeAppleToken } from './apple-revoke';
 import { getQuestion } from './content';
-import { CLOSED_KEEP_MS, CoupleError } from './couple';
+import { CLOSED_KEEP_MS, clearCycleShare, CoupleError, withSerializableRetry } from './couple';
 import { projectsInclude, toProjectDTO } from './project-dto';
 import { enqueuePush } from './push';
 import type { NoidueExport } from './types';
@@ -23,38 +23,53 @@ const log = createLogger();
  * that is « start over ». With a partner: the space closes and waits 30 days.
  */
 export async function leaveCouple(userId: string, now = new Date()): Promise<void> {
-  await prisma.$transaction(async (tx) => {
-    const mine = await tx.coupleMember.findUnique({
-      where: { userId },
-      select: {
-        coupleId: true,
-        user: { select: { firstName: true } },
-        couple: { select: { members: { select: { userId: true } } } },
-      },
-    });
-    if (!mine) throw new CoupleError('NO_COUPLE');
-    const partner = mine.couple.members.find((m) => m.userId !== userId);
-    if (!partner) {
-      await tx.couple.delete({ where: { id: mine.coupleId } });
-      return;
-    }
-    await tx.coupleMember.delete({ where: { userId } });
-    await tx.couple.update({
-      where: { id: mine.coupleId },
-      data: {
-        closedAt: now,
-        formerMemberId: userId,
-        inviteExpiresAt: new Date(now.getTime() + CLOSED_KEEP_MS),
-      },
-    });
-    await enqueuePush(tx, {
-      userId: partner.userId,
-      kind: 'partner_left',
-      dedupeKey: `left:${mine.coupleId}:${now.getTime()}`,
-      nome: mine.user.firstName,
-      scheduledAt: now,
-    });
-  });
+  // Serializable, as joining: both partners leaving at once must end with the
+  // space erased (the second one finds themselves alone), never half closed.
+  await withSerializableRetry(() => leaveTx(userId, now));
+}
+
+function leaveTx(userId: string, now: Date): Promise<void> {
+  return prisma.$transaction(
+    async (tx) => {
+      const mine = await tx.coupleMember.findUnique({
+        where: { userId },
+        select: {
+          coupleId: true,
+          user: { select: { firstName: true } },
+          couple: { select: { members: { select: { userId: true } } } },
+        },
+      });
+      if (!mine) throw new CoupleError('NO_COUPLE');
+      // What was shared with this partner stops with the space.
+      await clearCycleShare(tx, userId);
+      const partner = mine.couple.members.find((m) => m.userId !== userId);
+      if (!partner) {
+        await tx.couple.delete({ where: { id: mine.coupleId } });
+        // The partner left a moment ago: that news is moot now.
+        await tx.pushJob.deleteMany({
+          where: { userId, kind: 'partner_left', status: 'PENDING' },
+        });
+        return;
+      }
+      await tx.coupleMember.delete({ where: { userId } });
+      await tx.couple.update({
+        where: { id: mine.coupleId },
+        data: {
+          closedAt: now,
+          formerMemberId: userId,
+          inviteExpiresAt: new Date(now.getTime() + CLOSED_KEEP_MS),
+        },
+      });
+      await enqueuePush(tx, {
+        userId: partner.userId,
+        kind: 'partner_left',
+        dedupeKey: `left:${mine.coupleId}:${now.getTime()}`,
+        nome: mine.user.firstName,
+        scheduledAt: now,
+      });
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+  );
 }
 
 /** Spaces closed more than 30 days ago, with everything in them. */

@@ -88,3 +88,31 @@ export function viewForJoinError(code: string): InviteView | 'own' | null {
       return null;
   }
 }
+
+/**
+ * Joining shares one's moods, answers and projects: it needs a yes. Signing in
+ * from the invitation is that yes, and so is an invitation seen before signing
+ * in (kept as `pendingInvite`). Someone already signed in who just taps a link
+ * sees the invitation first and chooses.
+ */
+export function joinsWithoutAsking(
+  signedInOnArrival: boolean,
+  pendingInvite: string | null,
+  code: string,
+): boolean {
+  return !signedInOnArrival || pendingInvite === code;
+}
+
+/**
+ * Whether to ask before trying the link. An expired one is tried at once: the
+ * server can only refuse it (or recognise your own space), nothing changes.
+ */
+export function asksFirst(consent: 'auto' | 'ask', status: 'OPEN' | 'EXPIRED' | 'FULL'): boolean {
+  return consent === 'ask' && status !== 'EXPIRED';
+}
+
+/** The yes, on the invitation seen while already signed in. */
+export function acceptLabel(inviter: string | null | undefined): string {
+  const n = clean(inviter);
+  return n ? `Entra nello spazio con ${n}` : 'Entra nello spazio';
+}

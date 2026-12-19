@@ -3,13 +3,23 @@
 Ce guide explique, sans jargon, comment essayer Noidue sur votre ordinateur et
 sur deux téléphones. Pour la mise en ligne et les stores, voir [STORES.md](STORES.md).
 
-## 1. Ce qui est construit (la « boucle du soir »)
+## 1. Ce qui est construit (tranches 1 et 2)
 
 - **Inizio** : connexion (Apple, Google, ou accès de test), création de l'espace
   du couple, invitation par code ou par WhatsApp, projets de vie, confidentialité,
   écran « Benvenuti ».
+- **Lien d'invitation (Marco)** : « Giulia ti aspetta », connexion, puis
+  « Entra nello spazio con Giulia » ; un compte déjà connecté confirme toujours
+  avant d'entrer. Invitation expirée, espace complet ou déjà en couple : un
+  écran calme pour chaque cas.
 - **Oggi** : salutation, météo de nous (humeurs), flamme, carte de la question,
-  « Ti penso » et petits gestes doux.
+  « Ti penso », petits gestes doux et les trois comptes à rebours les plus proches.
+- **Noi** : météo à deux et semaine, projets de vie (étapes, responsable,
+  échéance, fonds d'épargne, célébration), histoire du couple et partage du
+  cycle (seul le prochain début, avec accord explicite).
+- **Impostazioni** : heure du rituel, avvisi, météo du matin, verrou, export des
+  souvenirs, quitter l'espace, se déconnecter, supprimer le compte. « Esci »
+  déconnecte le compte sur **tous** ses téléphones et coupe ses notifications.
 - **Domanda** : la question du soir, la réponse **scellée**, le voile tant que
   l'autre n'a pas répondu, la révélation simultanée, puis l'archive par thème.
 - **Verrou** (proposé à la fin de l'accueil, réglable dans Impostazioni) :
@@ -21,7 +31,7 @@ sur deux téléphones. Pour la mise en ligne et les stores, voir [STORES.md](STO
 - **Notifications** : la question du soir, « X a répondu », rappel, humeur,
   « Ti penso » (petit cœur animé + vibration quand l'app est ouverte).
   Toucher une notification ouvre le bon écran.
-- Chat, Giochi et Noi affichent « In arrivo, presto. » (prochaine tranche).
+- Chat et Giochi affichent « In arrivo, presto. » (prochaines tranches).
 
 **Règle d'or, vérifiée par des tests automatiques et dans le navigateur :** la réponse de
 l'autre ne quitte jamais le serveur tant que vous n'avez pas scellé la vôtre.
@@ -104,7 +114,11 @@ affiche le code et les liens vers les stores.
 L'état des lieux complet et la suite sont dans
 **[FEUILLE-DE-ROUTE.md](FEUILLE-DE-ROUTE.md)**.
 
-- Chat, Giochi et Noi ne sont pas encore construits.
+- Chat, Giochi, la photo du jour et le jardin secret ne sont pas encore construits.
+- **Expo Go** (l'app de test du store) ne suffit pas pour essayer Noidue sur un
+  téléphone : la connexion Google y est absente et Apple n'y est pas acceptée
+  par le serveur. Il faut une version de test installable (EAS, voir STORES.md)
+  et le serveur en ligne.
 - Les textes italiens doivent être relus par une personne de langue maternelle
   italienne.
 - La banque de questions doit être complétée (objectif : 360).
