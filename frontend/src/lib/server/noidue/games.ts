@@ -232,6 +232,9 @@ export async function pickCasa(
     if (s.finishedAt) throw new GameError('OUT_OF_ORDER');
     for (let r = 0; r < round; r++) if (!mineDone.has(r)) throw new GameError('OUT_OF_ORDER');
     await prisma.$transaction(async (tx) => {
+      // Serialised per game: two last choices at the same moment both see the
+      // other one, so the game is always marked finished.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`casa-pick:${s.id}`}))`;
       await tx.gamePick.createMany({
         data: [{ sessionId: s.id, userId, round, choice }],
         skipDuplicates: true,

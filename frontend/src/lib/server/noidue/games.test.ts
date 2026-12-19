@@ -179,6 +179,22 @@ describeDb('casa dei sogni', () => {
     expect(next.picks.every((p) => p.mine === null && !p.partnerPicked)).toBe(true);
   });
 
+  it('both choosing the last room at the same moment still ends the game', async () => {
+    for (let i = 0; i < 5; i++) {
+      const { g, m } = await couple([`G${i}`, `M${i}`]);
+      const s = await startCasa(g, MON);
+      for (const r of [0, 1]) {
+        await pickCasa(g, { sessionId: s.id, round: r, choice: 0 }, MON);
+        await pickCasa(m, { sessionId: s.id, round: r, choice: 0 }, MON);
+      }
+      await Promise.all([
+        pickCasa(g, { sessionId: s.id, round: 2, choice: 0 }, MON),
+        pickCasa(m, { sessionId: s.id, round: 2, choice: 1 }, MON),
+      ]);
+      expect((await getCasa(g))!.finished).toBe(true);
+    }
+  });
+
   it("another couple's game is not found", async () => {
     const a = await couple();
     const b = await couple(['Sara', 'Luca']);

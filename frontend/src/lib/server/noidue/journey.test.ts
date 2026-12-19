@@ -88,7 +88,10 @@ describeDb('il vostro percorso', () => {
       doneDays: [6],
       phrase: 'Mi è piaciuto quando mi hai aspettata.',
     });
-    expect((await markJourneyStep(m, { phrase: '' }, last)).phrase).toBeNull();
+    // A late tap from the partner's stale screen never replaces the kept sentence.
+    expect((await markJourneyStep(m, { phrase: "Un'altra frase" }, last)).phrase).toBe(
+      'Mi è piaciuto quando mi hai aspettata.',
+    );
   });
 
   it('after seven days the next journey starts, chosen from the projects', async () => {

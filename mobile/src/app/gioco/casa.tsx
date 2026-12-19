@@ -39,10 +39,17 @@ export default function CasaDeiSogni() {
   const pick = usePickCasa();
   const casa = casaQ.data;
 
-  // A game left half-way is taken up again, on the room where it stopped.
+  // A game left half-way (or started by the partner) is taken up again, on
+  // the room where it stopped. Joining it goes through the server like
+  // « Iniziamo »: it counts as played today and as being here tonight.
+  const resumed = useRef(false);
   useEffect(() => {
-    if (seen === null && casa && !casa.finished) setSeen(casaSeenOnOpen(casa));
-  }, [casa, seen]);
+    if (resumed.current || started || !casa || casa.finished) return;
+    resumed.current = true;
+    setSeen(casaSeenOnOpen(casa));
+    setStarted(true);
+    start.mutate(undefined, { onSuccess: (c) => setSeen((s) => s ?? casaSeenOnOpen(c)) });
+  }, [casa, started, start]);
 
   const intro = !started && (casaQ.isSuccess ? !casa || casa.finished : false);
   const phase = casa && !intro && seen !== null ? casaPhase(casa, seen) : null;

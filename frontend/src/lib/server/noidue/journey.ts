@@ -136,7 +136,10 @@ export async function markJourneyStep(
     const added = await tx.$executeRaw`
       UPDATE "Journey" SET "doneDays" = array_append("doneDays", ${index})
       WHERE "id" = ${row.id} AND NOT (${index} = ANY("doneDays"))`;
-    if (phrase !== undefined) await tx.journey.update({ where: { id: row.id }, data: { phrase } });
+    // The sentence goes with the tap that marks the evening, never a later one:
+    // a partner's stale screen cannot replace what the couple already kept.
+    if (phrase !== undefined && added === 1)
+      await tx.journey.update({ where: { id: row.id }, data: { phrase } });
     if (added === 1)
       await enqueuePush(tx, {
         userId: partnerId,
