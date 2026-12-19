@@ -90,8 +90,37 @@ déjà passée. Pour tout arrêter : **Ctrl + C** dans le terminal.
    ```
 4. Scannez le QR code avec chaque téléphone, puis « Accesso di prova ».
 
-> L'accès de test n'existe **que** sur votre ordinateur : il est coupé
-> automatiquement sur le serveur en ligne, par sécurité.
+> Sur votre ordinateur, l'accès de test est ouvert. Sur le vrai serveur en ligne,
+> il est **toujours coupé**, par sécurité. Seul le serveur de test (ci-dessous)
+> l'ouvre, et seulement avec un code.
+
+### Essayer sur un téléphone Android, avec le serveur de test
+
+Un **serveur de test** tourne sur Vercel (déploiement « Preview », projet
+`noidue-test`). Il a sa propre base de données (branche Neon « test ») : rien
+ne s'y mélange avec les vraies données.
+
+1. Installez l'APK de test (lien donné par Claude, ou sur expo.dev → projet
+   `noidue` → **Builds**). Sur le téléphone, autorisez le navigateur à installer
+   des « applications de sources inconnues » quand Android le demande.
+2. Ouvrez Noidue, touchez « Accesso di prova », tapez un prénom et le
+   **codice di prova**. Les tirets et les majuscules ne comptent pas.
+3. Faites de même sur le deuxième téléphone, puis rejoignez l'espace avec le code
+   d'invitation.
+
+Comment ça marche :
+
+- Le serveur de test n'ouvre l'accès qu'avec trois conditions réunies :
+  `NOIDUE_DEV_LOGIN=1`, un déploiement « Preview » (`VERCEL_ENV=preview`) et un
+  `NOIDUE_DEV_LOGIN_CODE` d'au moins 12 lettres ou chiffres. Sans le bon code,
+  il répond `403 TEST_CODE_INVALID`.
+- L'APK de test est construit avec le profil `preview` et deux variables EAS de
+  l'environnement « preview » : `EXPO_PUBLIC_API_URL` (l'adresse du serveur de
+  test) et `EXPO_PUBLIC_DEV_LOGIN=1` (affiche « Accesso di prova »).
+- Pas de notifications pendant ce test : ni clés Firebase, ni tâches
+  automatiques (le plan gratuit de Vercel ne les lance qu'une fois par jour).
+- Test automatique à deux contre le serveur de test :
+  `APP_URL=https://<serveur-de-test> NOIDUE_DEV_LOGIN_CODE=<code> pnpm smoke:noidue`.
 
 Limites d'Expo Go : la connexion Apple ou Google, Face ID et les notifications
 push ne marchent que dans une vraie build de l'app (voir [STORES.md](STORES.md)).

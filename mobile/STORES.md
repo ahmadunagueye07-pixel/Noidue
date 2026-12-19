@@ -64,7 +64,10 @@ question du soir toutes les 5 minutes et envoie les notifications chaque minute.
 | `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | identifiant d'équipe, identifiant de clé, contenu du fichier `.p8` | Apple Developer → **Keys → +** → cochez « Sign in with Apple » (App ID `app.noidue`) → téléchargez le `.p8` (une seule fois possible) |
 | `LEGAL_NAME`, `LEGAL_EMAIL`, `LEGAL_ADDRESS` | votre nom ou votre société, l'e-mail de contact « vie privée », l'adresse postale | vous ; affichés dans les pages légales |
 
-Ne mettez **jamais** `NOIDUE_DEV_LOGIN` en ligne : c'est l'accès de test.
+Ne mettez **jamais** `NOIDUE_DEV_LOGIN` ni `NOIDUE_DEV_LOGIN_CODE` dans les
+variables **Production** : c'est l'accès de test. Le serveur le refuse de toute
+façon en production. Il n'a sa place que sur le serveur de test (variables
+« Preview », voir [GUIDE.md](GUIDE.md)).
 
 Les clés Apple servent à la suppression de compte : Apple exige qu'on révoque
 l'accès « Se connecter avec Apple » quand quelqu'un supprime son compte.
@@ -196,6 +199,13 @@ npx eas-cli@latest build --platform android --profile production
   publication. Commencez tôt.
 - Pour essayer sur un téléphone Android sans passer par le store, utilisez
   `--profile preview` : vous obtenez un fichier `.apk` à installer directement.
+  Ce profil lit les variables EAS de l'environnement « preview »
+  (`EXPO_PUBLIC_API_URL` vers le serveur de test, `EXPO_PUBLIC_DEV_LOGIN=1`) :
+  l'app se connecte avec le **codice di prova** (voir [GUIDE.md](GUIDE.md)).
+  La clé de signature Android est gardée par Expo.
+
+Le projet Expo est `@ahmaduna39/noidue` : `owner` et `extra.eas.projectId` sont
+écrits dans `app.json`.
 
 ## 9. Avant de soumettre quoi que ce soit
 

@@ -49,6 +49,10 @@
     ],
     "experiments": {
       "typedRoutes": false
+    },
+    "owner": "ahmaduna39",
+    "extra": {
+      "eas": { "projectId": "7a04b411-d5a6-41fb-afc3-ec88c7d45731" }
     }
   }
 }
