@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
-import { todayKey, useSetMood, useTiPenso, useToday } from '../../api/hooks';
+import { todayKey, useMarkJourney, useSetMood, useTiPenso, useToday } from '../../api/hooks';
 import type { Mood } from '../../api/types';
 import { Heart, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
@@ -31,6 +31,7 @@ import {
   Skeleton,
   SweetSheet,
 } from '../../components/oggi';
+import { JourneyCard, JourneySheet } from '../../components/percorso';
 import { WaitingPartner } from '../../components/waiting';
 import { Monogram, Notice } from '../../components/ui';
 import { nearestCountdowns } from '../../lib/countdown';
@@ -51,6 +52,8 @@ export default function Oggi() {
   const [moodOpen, setMoodOpen] = useState(false);
   const [ritualStep, setRitualStep] = useState(false);
   const [sweetOpen, setSweetOpen] = useState(false);
+  const [pathOpen, setPathOpen] = useState(false);
+  const markJourney = useMarkJourney();
 
   const myName = couple?.me.firstName ?? me?.firstName ?? '';
   const partner = couple?.partner?.firstName ?? today.data?.partner.firstName ?? 'il tuo partner';
@@ -151,6 +154,13 @@ export default function Oggi() {
           onGame={() => router.push('/(tabs)/giochi')}
           onSweet={() => setSweetOpen(true)}
         />
+        <JourneyCard
+          journey={t.journey}
+          onOpen={() => {
+            markJourney.reset();
+            setPathOpen(true);
+          }}
+        />
         <CountdownCard
           tiles={couple ? nearestCountdowns(couple, t.day, 3) : []}
           onOpen={() => router.push('/(tabs)/noi')}
@@ -205,6 +215,26 @@ export default function Oggi() {
           void Share.share({ message: q });
         }}
       />
+      {t ? (
+        <JourneySheet
+          open={pathOpen}
+          onClose={() => setPathOpen(false)}
+          journey={t.journey}
+          busy={markJourney.isPending}
+          error={
+            markJourney.error
+              ? messageFor(
+                  markJourney.error instanceof ApiError ? markJourney.error.code : 'UNKNOWN',
+                )
+              : null
+          }
+          onMark={(phrase) =>
+            markJourney.mutate(phrase ? { phrase } : {}, {
+              onSuccess: () => toast.show('Tappa segnata, per tutti e due.'),
+            })
+          }
+        />
+      ) : null}
       {toast.node}
     </View>
   );

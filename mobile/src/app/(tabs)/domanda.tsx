@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
-import { todayKey, useSealAnswer, useTiPenso, useToday } from '../../api/hooks';
+import { todayKey, useReact, useSealAnswer, useTiPenso, useToday } from '../../api/hooks';
 import { ClockCounterClockwise, Flame, Heart, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import {
@@ -55,6 +55,7 @@ export default function Domanda() {
   const seal = useSealAnswer();
   const tiPenso = useTiPenso();
   const toast = useToast();
+  const react = useReact();
   const { rituale } = useLocalSearchParams<{ rituale?: string }>();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -225,6 +226,16 @@ export default function Domanda() {
               mine={t.mine.text}
               partner={partner}
               theirs={t.partner.text}
+              reactions={t.reactions}
+              onReact={(kind) =>
+                react.mutate(
+                  { day: t.day, kind },
+                  {
+                    onError: (e) =>
+                      toast.show(messageFor(e instanceof ApiError ? e.code : 'UNKNOWN')),
+                  },
+                )
+              }
             />
             <View style={styles.afterRow}>
               <Pressable accessibilityRole="button" onPress={sendTiPenso} style={styles.afterBtn}>

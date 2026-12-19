@@ -3,9 +3,11 @@ import { useEffect, useRef } from 'react';
 import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
+import type { ReactionKind, ReactionsDTO } from '../api/types';
+import { nextReaction, partnerReactionLine, REACTIONS, reactionLabel } from '../lib/reactions';
 import type { VeilModel } from '../lib/sealed';
 import { colors } from '../theme/colors';
-import { Feather, LockSimple, X } from './icons';
+import { Feather, HandHeart, Heart, LockSimple, Quotes, Smiley, X } from './icons';
 import { PrimaryButton, TextButton } from './ui';
 
 const CARD = {
@@ -121,6 +123,8 @@ export function RevealedAnswers(props: {
   mine: string;
   partner: string;
   theirs: string;
+  reactions?: ReactionsDTO | undefined;
+  onReact?: ((kind: ReactionKind | null) => void) | undefined;
 }) {
   const o = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -135,8 +139,98 @@ export function RevealedAnswers(props: {
     >
       <Text style={styles.revealTitle}>Ora potete leggervi</Text>
       <AnswerCard name={props.me} me text={props.mine} />
+      <ReactionNote partner={props.partner} kind={props.reactions?.partner ?? null} />
       <AnswerCard name={props.partner} me={false} text={props.theirs} />
+      {props.onReact ? (
+        <ReactionBar
+          partner={props.partner}
+          mine={props.reactions?.mine ?? null}
+          onReact={props.onReact}
+        />
+      ) : null}
     </Animated.View>
+  );
+}
+
+const REACTION_ICON = { CUORE: Heart, ANCHIO: HandHeart, SORRISO: Smiley, GRAZIE: Quotes } as const;
+
+/** « Marco ha reagito: Anch'io », under my answer. */
+export function ReactionNote({ partner, kind }: { partner: string; kind: ReactionKind | null }) {
+  const line = partnerReactionLine(partner, kind);
+  if (!line || !kind) return null;
+  const I = REACTION_ICON[kind];
+  return (
+    <View style={styles.note} accessibilityLiveRegion="polite">
+      <I size={16} color={colors.bordeaux} weight="fill" />
+      <Text style={styles.noteText}>{line}</Text>
+    </View>
+  );
+}
+
+/** My reaction to the partner's answer: one of four, tap again to take it back. */
+export function ReactionBar({
+  partner,
+  mine,
+  onReact,
+}: {
+  partner: string;
+  mine: ReactionKind | null;
+  onReact: (kind: ReactionKind | null) => void;
+}) {
+  return (
+    <View style={styles.reactWrap}>
+      <Text style={styles.reactLabel}>{`Rispondi a ${partner} con un gesto`}</Text>
+      <View style={styles.reactRow}>
+        {REACTIONS.map((r) => {
+          const on = mine === r.kind;
+          const I = REACTION_ICON[r.kind];
+          return (
+            <Pressable
+              key={r.kind}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={on ? `${r.label}, scelta. Tocca per toglierla` : r.label}
+              onPress={() => onReact(nextReaction(mine, r.kind))}
+              style={({ pressed }) => [
+                styles.reactChip,
+                on && styles.reactChipOn,
+                pressed && !on && { backgroundColor: 'rgba(196,102,59,.08)' },
+              ]}
+            >
+              <I
+                size={16}
+                color={on ? colors.cream : colors.bordeaux}
+                weight={on ? 'fill' : 'regular'}
+              />
+              <Text style={[styles.reactText, on && { color: colors.cream }]}>{r.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** Both reactions of a past day, read only. */
+export function PastReactions({
+  me,
+  partner,
+  reactions,
+}: {
+  me: string;
+  partner: string;
+  reactions: ReactionsDTO | undefined;
+}) {
+  if (!reactions || (!reactions.mine && !reactions.partner)) return null;
+  return (
+    <View style={{ marginTop: 10, gap: 6 }}>
+      {reactions.partner ? <ReactionNote partner={partner} kind={reactions.partner} /> : null}
+      {reactions.mine ? (
+        <View style={styles.note}>
+          <Text style={styles.noteText}>{`${me}: «${reactionLabel(reactions.mine)}»`}</Text>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -244,6 +338,34 @@ const styles = StyleSheet.create({
     color: colors.soft,
   },
   answerCard: { marginTop: 14, padding: 16 },
+  note: {
+    marginTop: 8,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: 'rgba(233,195,192,.35)',
+  },
+  noteText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.bordeaux },
+  reactWrap: { marginTop: 12 },
+  reactLabel: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.soft },
+  reactRow: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  reactChip: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(110,36,52,.3)',
+    backgroundColor: colors.white,
+  },
+  reactChipOn: { backgroundColor: colors.bordeaux, borderColor: colors.bordeaux },
+  reactText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.bordeaux },
   answerHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   answerName: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.ink },
   sealed: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: colors.soft },

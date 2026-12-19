@@ -58,6 +58,10 @@ import * as DownloadSimpleM from 'phosphor-react-native/src/icons/DownloadSimple
 import * as DoorOpenM from 'phosphor-react-native/src/icons/DoorOpen';
 import * as SignOutM from 'phosphor-react-native/src/icons/SignOut';
 import * as ShareNetworkM from 'phosphor-react-native/src/icons/ShareNetwork';
+import * as FootprintsM from 'phosphor-react-native/src/icons/Footprints';
+import * as SmileyM from 'phosphor-react-native/src/icons/Smiley';
+import * as HandHeartM from 'phosphor-react-native/src/icons/HandHeart';
+import * as QuotesM from 'phosphor-react-native/src/icons/Quotes';
 import * as ArrowCounterClockwiseM from 'phosphor-react-native/src/icons/ArrowCounterClockwise';
 import * as BackspaceM from 'phosphor-react-native/src/icons/Backspace';
 import * as FingerprintM from 'phosphor-react-native/src/icons/Fingerprint';
@@ -126,3 +130,7 @@ export const Backspace = BackspaceM.BackspaceIcon as Icon;
 export const Fingerprint = FingerprintM.FingerprintIcon as Icon;
 export const Eye = EyeM.EyeIcon as Icon;
 export const Password = PasswordM.PasswordIcon as Icon;
+export const Footprints = FootprintsM.FootprintsIcon as Icon;
+export const Smiley = SmileyM.SmileyIcon as Icon;
+export const HandHeart = HandHeartM.HandHeartIcon as Icon;
+export const Quotes = QuotesM.QuotesIcon as Icon;

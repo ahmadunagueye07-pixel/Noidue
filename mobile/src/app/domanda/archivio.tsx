@@ -5,6 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import { useArchive } from '../../api/hooks';
+import { archiveHeader } from '../../lib/reactions';
 import type { ArchiveItem } from '../../api/types';
 import { Dot } from '../../components/domanda';
 import { CaretLeft, CaretRight } from '../../components/icons';
@@ -32,6 +33,7 @@ export default function Archivio() {
   const [tema, setTema] = useState<string | null>(null);
   const archive = useArchive(tema);
   const items = archive.data?.pages.flatMap((p) => p.items) ?? [];
+  const head = archiveHeader(archive.data?.pages[0]?.stats ?? { together: 0, streak: 0 });
   const myName = couple?.me.firstName ?? me?.firstName ?? '';
   const partner = couple?.partner?.firstName ?? '';
   const err =
@@ -50,11 +52,8 @@ export default function Archivio() {
       <Text accessibilityRole="header" style={styles.title}>
         Le vostre risposte passate
       </Text>
-      {items.length && !tema ? (
-        <Text
-          style={styles.sub}
-        >{`${items.length}${archive.hasNextPage ? '+' : ''} ${items.length === 1 ? 'domanda, scritta' : 'domande, scritte'} a quattro mani.`}</Text>
-      ) : null}
+      {head.together && !tema ? <Text style={styles.sub}>{head.together}</Text> : null}
+      {head.streak && !tema ? <Text style={styles.sub}>{head.streak}</Text> : null}
       <View style={styles.chips}>
         {TEMI.map((t) => {
           const on = tema === t;

@@ -39,14 +39,14 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 |---|---|---|---|---|---|---|
 | 01 Inizio | 16 | 16 | 0 | 0 | — | 1 |
 | 02 Marco | 11 | 11 | 0 | 0 | — | 2 |
-| 03 Oggi | 8 | 6 | 0 | 2 | le parcours de 7 soirs (ouvert, terminé) | 3 |
-| 04 Domanda | 7 | 7 | 0 | 0 | les réactions et la série affichée | 3 |
+| 03 Oggi | 8 | 8 | 0 | 0 | — | 3 |
+| 04 Domanda | 7 | 7 | 0 | 0 | — (réactions et série ajoutées en tranche 3) | 3 |
 | 05 Chat | 7 | — | — | — | gardé pour la V2 (votre décision du 19 décembre) | V2 |
 | 06 Giochi | 16 | 0 | 0 | 16 | tout (les pages Premium à la tranche 7) | 6 et 7 |
 | 07 Noi | 9 | 5 | 1 | 3 | la photo du jour, le jardin secret (fermé, ouvert) et la rangée de souvenirs de l'exemple | 5 |
 | 08 Impostazioni | 11 | 10 | 1 | 0 | la carte « 1 abbonamento per due » de l'écran principal | 7 |
 | 09 Admin | 15 | 0 | 0 | 15 | tout | 8 |
-| **Total V1** | **93** | **55** | **2** | **36** | sans les 7 états du Chat (V2) | |
+| **Total V1** | **93** | **57** | **2** | **34** | sans les 7 états du Chat (V2) | |
 
 ## 2. Les 27 fonctions du cahier (§11)
 
@@ -56,8 +56,8 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 |---|---|---|---|
 | 1 | Rituel du soir (Oggi) | ✅ | 1 |
 | 2 | Question du jour et réponses verrouillées | ✅ | 1 |
-| 3 | Série (streak) des réponses | 🟡 calculée, pas encore affichée | 3 |
-| 4 | Parcours thématiques de 7 jours | ⬜ | 3 |
+| 3 | Série (streak) des réponses | ✅ dans l'archive (« N domande, scritte a quattro mani ») | 3 |
+| 4 | Parcours thématiques de 7 jours | ✅ 8 thèmes, choisis d'après les projets | 3 |
 | 5 | Quiz « devinez sa réponse » | ⬜ | 6 |
 | 6 | Dessins à deux | ⬜ | 6 |
 | 7 | Photo partagée du jour | ⬜ | 5 |
@@ -85,7 +85,7 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | +2 | 360 questions en italien natif | 🟡 30 questions de démonstration | 3 |
 | +3 | Prix en euros, sous celui de Paired | ⬜ | 7 |
 
-**Bilan :** 13 fonctions faites, 3 commencées, 10 à faire pour la V1, et 4
+**Bilan :** 15 fonctions faites, 2 commencées, 9 à faire pour la V1, et 4
 gardées pour la V2 : le chat, les vocaux et le coach par votre décision, les
 appels comme le cahier le permet.
 
@@ -129,7 +129,7 @@ Giochi et Admin. Le Chat est gardé pour la V2.
 - *Critère de sortie :* la suppression efface tout et le confirme. Les projets
   types (Matrimonio en 9 étapes, Bebè en 5) sont conformes aux maquettes.
 
-**Tranche 3 — Domanda complète**
+**Tranche 3 — Domanda complète** — 🟡 écrans terminés, catalogue à écrire
 - Les réactions aux réponses, la série affichée, les parcours de 7 jours.
 - Le catalogue de 360 questions classées par registre, avec les 30 premiers
   jours figés : un brouillon que j'écris, marqué « à relire par un natif ».

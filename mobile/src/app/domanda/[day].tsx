@@ -3,14 +3,14 @@ import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { ArchiveItem } from '../../api/types';
-import { AnswerCard } from '../../components/domanda';
+import type { ArchivePage } from '../../api/types';
+import { AnswerCard, PastReactions } from '../../components/domanda';
 import { CaretLeft } from '../../components/icons';
 import { formatItalianDate } from '../../lib/dates';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
-type Pages = InfiniteData<{ items: ArchiveItem[]; nextCursor: string | null }>;
+type Pages = InfiniteData<ArchivePage>;
 
 export default function Passata() {
   const insets = useSafeAreaInsets();
@@ -56,6 +56,7 @@ export default function Passata() {
       </View>
       {item.mine ? <AnswerCard name={myName} me text={item.mine} /> : null}
       {item.partner ? <AnswerCard name={partner} me={false} text={item.partner} /> : null}
+      <PastReactions me={myName} partner={partner} reactions={item.reactions} />
       <Text style={styles.foot}>Risposte sigillate, da rileggere quando volete.</Text>
     </ScrollView>
   );

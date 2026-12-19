@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TodayDTO } from '../api/types';
+import { journey } from './fixtures';
 import { VEIL_HEIGHT, domandaState, veilModel } from './sealed';
 
 function today(p: Partial<TodayDTO>): TodayDTO {
@@ -13,6 +14,7 @@ function today(p: Partial<TodayDTO>): TodayDTO {
     mood: null,
     flame: null,
     couple: { daysTogether: 3 },
+    journey: journey(),
     ...p,
   };
 }

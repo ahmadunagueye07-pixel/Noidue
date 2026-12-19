@@ -3,7 +3,15 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import * as Crypto from 'expo-crypto';
 import { useSession } from '../state/session';
 import { ApiError } from './client';
-import type { ArchiveItem, Mood, MoodBlock, TodayDTO } from './types';
+import type {
+  ArchivePage,
+  JourneyDTO,
+  Mood,
+  MoodBlock,
+  ReactionKind,
+  ReactionsDTO,
+  TodayDTO,
+} from './types';
 
 export const todayKey = ['today'] as const;
 
@@ -112,11 +120,37 @@ export function useArchive(tema: string | null) {
       if (tema) q.set('tema', tema);
       if (pageParam) q.set('cursor', pageParam);
       const qs = q.toString();
-      return api.get<{ items: ArchiveItem[]; nextCursor: string | null }>(
-        `/api/couple/answers${qs ? `?${qs}` : ''}`,
-      );
+      return api.get<ArchivePage>(`/api/couple/answers${qs ? `?${qs}` : ''}`);
     },
     getNextPageParam: (last) => last.nextCursor,
+  });
+}
+
+/** « Fatta stasera, insieme » ; on the last evening, the phrase of the week. */
+export function useMarkJourney() {
+  const { api } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { phrase?: string }) => api.post<JourneyDTO>('/api/couple/journey', input),
+    onSuccess: (journey) => {
+      const prev = qc.getQueryData<TodayDTO>(todayKey);
+      if (prev) qc.setQueryData<TodayDTO>(todayKey, { ...prev, journey });
+    },
+  });
+}
+
+/** My reaction to the partner's answer of `day` (`null` takes it back). */
+export function useReact() {
+  const { api } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { day: string; kind: ReactionKind | null }) =>
+      api.put<ReactionsDTO>('/api/couple/answers/reaction', input),
+    onSuccess: (reactions, { day }) => {
+      const prev = qc.getQueryData<TodayDTO>(todayKey);
+      if (prev?.day === day) qc.setQueryData<TodayDTO>(todayKey, { ...prev, reactions });
+      void qc.invalidateQueries({ queryKey: ['archive'] });
+    },
   });
 }
 
