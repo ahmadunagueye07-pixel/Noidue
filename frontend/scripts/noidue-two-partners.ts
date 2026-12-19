@@ -2,13 +2,24 @@
  * pnpm smoke:noidue — la boucle du soir complète, à deux, contre un serveur réel.
  *
  * Prérequis : `NOIDUE_DEV_LOGIN=1 pnpm dev` (connexion de test par prénom).
- * Le serveur doit être après l'heure du rituel du couple : le script règle
- * l'heure du rituel à 00:00 pour que la question soit ouverte tout de suite.
+ * Avec NOIDUE_DEV_LOGIN_CODE, il tourne aussi contre le serveur de test en ligne.
+ * La question du soir sort à l'heure du rituel (20:30, heure de Rome) : avant,
+ * le script avance le rituel à dans deux minutes (« da stasera ») et l'attend.
  *
  * Sort en code 1 à la première assertion fausse, affiche « OK » sinon.
  */
 const BASE = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
 const stamp = Date.now().toString(36);
+
+/** `HH:MM` in Rome (the couple's clock), `minutes` from now. */
+function romeTime(minutes: number): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Rome',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(Date.now() + minutes * 60_000));
+}
 
 function check(cond: unknown, what: string): asserts cond {
   if (!cond) {
@@ -38,8 +49,11 @@ async function call<T = Record<string, unknown>>(
 }
 
 async function login(firstName: string): Promise<string> {
+  // On the online test server, the test sign-in also asks for the test code.
+  const code = process.env.NOIDUE_DEV_LOGIN_CODE;
   const r = await call<{ accessToken: string }>(null, 'POST', '/api/mobile/auth/dev', {
     firstName,
+    ...(code ? { code } : {}),
   });
   check(r.status === 200, `${firstName} se connecte (connexion de test)`);
   return r.json.accessToken;
@@ -67,10 +81,6 @@ async function main(): Promise<void> {
     code: created.json.inviteDisplay,
   });
   check(joined.status === 200 && joined.json.status === 'COMPLETE', 'Marco rejoint avec le code');
-  check(
-    (await call(giulia, 'PATCH', '/api/couple/settings', { ritualTime: '00:00' })).status === 200,
-    'heure du rituel → 00:00',
-  );
 
   await call(giulia, 'POST', '/api/couple/mood', {
     value: 'SERENO',
@@ -85,11 +95,20 @@ async function main(): Promise<void> {
     `le ciel combiné : « ${mood.json.sky?.testo} »`,
   );
 
-  const today = await call<{ day: string; question: { testo: string } | null }>(
-    giulia,
-    'GET',
-    '/api/couple/today',
-  );
+  type Today = { day: string; question: { testo: string } | null };
+  let today = await call<Today>(giulia, 'GET', '/api/couple/today');
+  if (!today.json.question) {
+    // Before tonight's ritual: a time not yet passed counts from tonight.
+    const soon = romeTime(2);
+    check(
+      (await call(giulia, 'PATCH', '/api/couple/settings', { ritualTime: soon })).status === 200,
+      `heure du rituel → ${soon}, dès ce soir`,
+    );
+    for (let i = 0; i < 24 && !today.json.question; i++) {
+      await new Promise((r) => setTimeout(r, 10_000));
+      today = await call<Today>(giulia, 'GET', '/api/couple/today');
+    }
+  }
   check(today.json.question, `question du soir : « ${today.json.question?.testo} »`);
 
   const secret = `SEGRETO-MARCO-${stamp}`;
