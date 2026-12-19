@@ -1,6 +1,11 @@
 import type { CoupleState } from '../api/types';
 
-export type EntryRoute = '/inizio/accedi' | '/inizio/collega' | '/inizio/progetti' | '/(tabs)/oggi';
+export type EntryRoute =
+  | '/inizio/accedi'
+  | '/inizio/collega'
+  | '/inizio/progetti'
+  | '/(tabs)/oggi'
+  | '/spazio-chiuso';
 
 /** Où ouvrir l'app selon la session, le couple et l'onboarding. */
 export function nextRoute(state: {
@@ -10,6 +15,8 @@ export function nextRoute(state: {
 }): EntryRoute {
   if (!state.session) return '/inizio/accedi';
   if (!state.couple) return '/inizio/collega';
+  // The partner left: the space waits for them, nothing else opens.
+  if (state.couple.closed) return '/spazio-chiuso';
   if (state.onboardingDone) return '/(tabs)/oggi';
   return state.couple.status === 'COMPLETE' ? '/inizio/progetti' : '/inizio/collega';
 }

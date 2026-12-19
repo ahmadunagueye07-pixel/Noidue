@@ -2,7 +2,7 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import { googleAvailable, googleIdToken } from '../../auth/google';
@@ -11,6 +11,7 @@ import { StepHeader } from '../../components/inizio';
 import { Arch, Field, Notice, PrimaryButton, SocialButton, TextButton } from '../../components/ui';
 import { DEV_LOGIN } from '../../lib/config';
 import { messageFor } from '../../lib/errors.it';
+import { openLegal } from '../../lib/legal';
 import { prefs } from '../../lib/storage';
 import { useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
@@ -155,19 +156,11 @@ export default function Accedi() {
 
           <Text style={styles.legal}>
             Nessuna password da inventare né da ricordare.{'\n'}Continuando accetti i{' '}
-            <Text
-              style={styles.link}
-              accessibilityRole="link"
-              onPress={() => void Linking.openURL('https://noidue.app/termini')}
-            >
+            <Text style={styles.link} accessibilityRole="link" onPress={() => openLegal('termini')}>
               Termini
             </Text>{' '}
             e l'
-            <Text
-              style={styles.link}
-              accessibilityRole="link"
-              onPress={() => void Linking.openURL('https://noidue.app/privacy')}
-            >
+            <Text style={styles.link} accessibilityRole="link" onPress={() => openLegal('privacy')}>
               Informativa privacy
             </Text>
             .

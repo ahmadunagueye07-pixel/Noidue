@@ -2,6 +2,7 @@
 // croix 48 pt, fond qui ferme. Le clavier ne cache jamais le bouton.
 import type { ReactNode } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -65,6 +66,107 @@ export function Sheet({
     </Modal>
   );
 }
+
+/**
+ * A decision, as in the Impostazioni mockup: title, what happens, one full
+ * bordeaux button and a quiet way out. No red: it is a choice, not an error.
+ */
+export function ConfirmSheet({
+  open,
+  onClose,
+  title,
+  text,
+  confirm,
+  cancel,
+  onConfirm,
+  busy,
+  disabled,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  text: string;
+  confirm: string;
+  cancel: string;
+  onConfirm: () => void;
+  busy?: boolean;
+  /** Until a box is ticked (« Ho capito: non si può annullare »). */
+  disabled?: boolean;
+  children?: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  // While the server works, the sheet stays: no second tap, no half-closed state.
+  const close = busy ? () => undefined : onClose;
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
+      <Pressable style={sheet.scrim} onPress={close} accessibilityLabel={cancel} />
+      <View accessibilityViewIsModal style={[sheet.sheet, { paddingBottom: insets.bottom + 24 }]}>
+        <View style={[sheet.grabber, { marginBottom: 14 }]} />
+        <Text style={[sheet.title, { flex: 0 }]} accessibilityRole="header">
+          {title}
+        </Text>
+        <Text style={confirmSt.text}>{text}</Text>
+        {children}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !!disabled, busy: !!busy }}
+          disabled={disabled || busy}
+          onPress={onConfirm}
+          style={({ pressed }) => [
+            confirmSt.primary,
+            disabled && { opacity: 0.4 },
+            pressed && { opacity: 0.88 },
+          ]}
+        >
+          {busy ? (
+            <ActivityIndicator color={colors.cream} />
+          ) : (
+            <Text style={confirmSt.primaryText}>{confirm}</Text>
+          )}
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={onClose}
+          style={({ pressed }) => [
+            confirmSt.secondary,
+            pressed && { backgroundColor: 'rgba(110,36,52,.06)' },
+          ]}
+        >
+          <Text style={confirmSt.secondaryText}>{cancel}</Text>
+        </Pressable>
+      </View>
+    </Modal>
+  );
+}
+
+const confirmSt = StyleSheet.create({
+  text: {
+    marginTop: 10,
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 15,
+    lineHeight: 23,
+    color: colors.ink,
+  },
+  primary: {
+    marginTop: 20,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.bordeaux,
+  },
+  primaryText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 17, color: colors.cream },
+  secondary: {
+    marginTop: 4,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.bordeaux },
+});
 
 export const sheet = StyleSheet.create({
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(43,33,30,.34)' },

@@ -5,6 +5,7 @@ import { sealAnswer, buildToday } from './ritual';
 import {
   androidChannelFor,
   drainPushJobs,
+  purgeOldPushJobs,
   reminderTimeFor,
   runMorningTick,
   runRitualTick,
@@ -322,5 +323,24 @@ describeDb('runMorningTick', () => {
     await createCouple(sara, rome('07:00'));
     await testDb.user.update({ where: { id: sara }, data: { morningMoodTime: '08:00' } });
     expect(await runMorningTick({ now: rome('08:01') })).toEqual({ morning: 0 });
+  });
+});
+
+describeDb('purgeOldPushJobs', () => {
+  it('forgets notifications handled more than 30 days ago, never the ones still to send', async () => {
+    const u = await makeUser('Giulia');
+    const job = (dedupeKey: string, status: string, scheduledAt: Date) =>
+      testDb.pushJob.create({
+        data: { userId: u, kind: 'ritual', title: 't', body: 'b', dedupeKey, status, scheduledAt },
+      });
+    await job('sent-old', 'SENT', rome('20:30', '2026-11-14'));
+    await job('skipped-old', 'SKIPPED', rome('20:30', '2026-11-14'));
+    await job('dead-old', 'DEAD', rome('20:30', '2026-11-14'));
+    await job('pending-old', 'PENDING', rome('20:30', '2026-11-14'));
+    await job('sent-recent', 'SENT', rome('20:30', '2026-11-16'));
+
+    expect(await purgeOldPushJobs(rome('21:00'))).toBe(3);
+    const left = await testDb.pushJob.findMany({ select: { dedupeKey: true } });
+    expect(left.map((j) => j.dedupeKey).sort()).toEqual(['pending-old', 'sent-recent']);
   });
 });

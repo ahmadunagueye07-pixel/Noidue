@@ -29,13 +29,29 @@ export function routeForPush(data: unknown): PushRoute | null {
       return '/(tabs)/oggi';
     case 'project_step':
       return '/(tabs)/noi';
+    // The space changed: the tabs send on to the closed space or to the start.
+    case 'partner_left':
+    case 'space_closed':
+      return '/(tabs)/oggi';
     default:
       return null;
   }
 }
 
-/** Les notifications qui changent l'écran du jour : on recharge sans attendre. */
-export function refreshesToday(data: unknown): boolean {
+/** Ce qu'une notification rend périmé sur le téléphone : on recharge sans attendre. */
+export function staleAfterPush(data: unknown): ('today' | 'couple')[] {
   const kind = (data as { kind?: unknown } | null | undefined)?.kind;
-  return kind === 'partner_answered' || kind === 'partner_mood';
+  switch (kind) {
+    case 'partner_answered':
+    case 'partner_mood':
+      return ['today'];
+    case 'project_step':
+      return ['couple'];
+    case 'ritual_time':
+    case 'partner_left':
+    case 'space_closed':
+      return ['couple', 'today'];
+    default:
+      return [];
+  }
 }

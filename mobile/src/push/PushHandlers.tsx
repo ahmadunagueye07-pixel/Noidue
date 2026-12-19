@@ -5,12 +5,11 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { todayKey } from '../api/hooks';
 import { Heart } from '../components/icons';
 import { registerPush } from '../lib/push';
 import { useSession } from '../state/session';
 import { colors } from '../theme/colors';
-import { refreshesToday, routeForPush } from './routes';
+import { routeForPush, staleAfterPush } from './routes';
 
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
@@ -39,18 +38,24 @@ export function PushHandlers() {
   useEffect(() => {
     if (Platform.OS === 'web' || !signedIn) return;
 
+    const refresh = (data: unknown) => {
+      for (const key of staleAfterPush(data))
+        void queryClient.invalidateQueries({ queryKey: [key] });
+    };
     const open = (response: Notifications.NotificationResponse) => {
       const id = response.notification.request.identifier;
       if (handled.current.has(id)) return;
       handled.current.add(id);
-      const to = routeForPush(response.notification.request.content.data);
+      const data = response.notification.request.content.data;
+      refresh(data);
+      const to = routeForPush(data);
       if (to) router.navigate(to);
     };
 
     // App fermée : c'est l'écran d'accueil (app/index.tsx) qui suit la notification.
     const received = Notifications.addNotificationReceivedListener((n) => {
       const data = n.request.content.data;
-      if (refreshesToday(data)) void queryClient.invalidateQueries({ queryKey: todayKey });
+      refresh(data);
       if ((data as { kind?: string } | undefined)?.kind === 'ti_penso') {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         setHeart(n.request.content.title ?? 'Ti pensa');

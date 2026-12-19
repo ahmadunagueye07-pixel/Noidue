@@ -35,6 +35,7 @@ import {
   PracticalCards,
   ProjectCard,
   ProjectsHeader,
+  SettingsGear,
 } from '../../components/noi';
 import {
   CycleSheet,
@@ -204,7 +205,12 @@ export default function Noi() {
         <NoiSkeleton />
       );
   } else if (c.status === 'WAITING' || !partner) {
-    body = <WaitingPartner />;
+    body = (
+      <View>
+        <SettingsGear onPress={() => router.push('/impostazioni')} />
+        <WaitingPartner />
+      </View>
+    );
   } else {
     const gestures = gestureBox(t?.mood ?? null);
     body = (

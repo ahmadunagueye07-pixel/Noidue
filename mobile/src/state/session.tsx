@@ -1,10 +1,18 @@
 // Session Noidue : client API unique, file hors ligne, état connecté.
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import {
+  focusManager,
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { ApiError, createApi, type Api } from '../api/client';
 import type { CoupleState, MobileSession } from '../api/types';
 import { API_URL } from '../lib/config';
+import { clearExports } from '../lib/export';
 import { kv, prefs, tokenStorage } from '../lib/storage';
 import { createOfflineQueue, type OfflineQueue } from '../offline/queue';
 import { accountChanged, wipeAccountData } from './account-data';
@@ -25,7 +33,10 @@ interface SessionValue {
   setOnboardingDone(v: boolean): Promise<void>;
   /** Après Apple / Google / accès de test. */
   signIn(path: string, body: unknown): Promise<MobileSession>;
+  /** « Esci dall'account » : le serveur oublie ce téléphone, puis le téléphone oublie tout. */
   signOut(): Promise<void>;
+  /** Après « Elimina il mio account » : le serveur a déjà tout effacé. */
+  forget(): Promise<void>;
 }
 
 const Ctx = createContext<SessionValue | null>(null);
@@ -37,7 +48,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [onboardingDone, setOnboarding] = useState(false);
 
   const value = useMemo(() => {
-    const queryClient = new QueryClient({
+    // The partner left, or the space was erased, while this phone looked
+    // elsewhere: the first request refused for that re-reads the space, and the
+    // tabs then send on to the right screen.
+    const spaceChanged = (err: unknown) => {
+      if (err instanceof ApiError && (err.code === 'COUPLE_CLOSED' || err.code === 'NO_COUPLE'))
+        void queryClient.invalidateQueries({ queryKey: ['couple'] });
+    };
+    const queryClient: QueryClient = new QueryClient({
+      queryCache: new QueryCache({
+        onError: (err, query) => {
+          if (query.queryKey[0] !== 'couple') spaceChanged(err);
+        },
+      }),
+      mutationCache: new MutationCache({ onError: spaceChanged }),
       defaultOptions: {
         queries: {
           retry: (n, err) =>
@@ -90,6 +114,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
+  // React Native has no "window focused" event: hand the app state to TanStack
+  // Query, so the screens refresh what went stale when the app comes back.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sub = AppState.addEventListener('change', (s) => focusManager.setFocused(s === 'active'));
+    return () => sub.remove();
+  }, []);
+
   // File hors ligne : renvoi au démarrage, au retour au premier plan, et
   // toutes les 30 s tant qu'il reste quelque chose à envoyer.
   useEffect(() => {
@@ -137,12 +169,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     async signOut() {
       // Le téléphone ne doit plus rien recevoir ni envoyer pour ce compte.
       await value.api.del('/api/me/push-token').catch(() => undefined);
+      await ctx.forget();
+    },
+    async forget() {
       await wipeAccountData(prefs, value.queue);
+      clearExports();
       await value.api.signOut();
-      value.queryClient.clear();
+      setSignedIn(false);
       setOnboarding(false);
       setMe(null);
-      setSignedIn(false);
+      value.queryClient.clear();
     },
   };
 

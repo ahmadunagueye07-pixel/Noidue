@@ -13,6 +13,8 @@ export const MESSAGES: Record<string, string> = {
   ALREADY_IN_COUPLE: 'Fai già parte di uno spazio di coppia.',
   OWN_INVITE: 'Questo è il tuo invito: va condiviso con il tuo partner.',
   NO_COUPLE: 'Non fai ancora parte di uno spazio di coppia.',
+  COUPLE_CLOSED: 'Il vostro spazio di coppia è chiuso.',
+  NOT_FOUND: "Non c'è più: forse è appena stato eliminato.",
   COUPLE_INCOMPLETE: 'Il vostro spazio aspetta ancora il tuo partner.',
   COUPLE_COMPLETE: 'Il vostro spazio è già completo.',
   NOT_YET: 'La domanda di stasera non è ancora arrivata.',

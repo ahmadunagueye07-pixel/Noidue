@@ -18,6 +18,7 @@ import {
 import { StepHeader } from '../../components/inizio';
 import { Eyebrow, H1, IconBubble, Notice, PrimaryButton, Toggle } from '../../components/ui';
 import { messageFor } from '../../lib/errors.it';
+import { useLock } from '../../lock/LockGate';
 import { registerPush } from '../../lib/push';
 import { prefs } from '../../lib/storage';
 import { useCouple, useSession } from '../../state/session';
@@ -30,6 +31,7 @@ export default function Privacy() {
   const { api, me, setOnboardingDone } = useSession();
   const qc = useQueryClient();
   const couple = useCouple().data;
+  const lock = useLock();
   const [faceId, setFaceId] = useState(true);
   const [notif, setNotif] = useState(true);
   const [ritual, setRitual] = useState('20:30');
@@ -55,13 +57,12 @@ export default function Privacy() {
     setErr(null);
     try {
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      await api.patch('/api/me/profile', { lockEnabled: faceId });
       const state = await api.patch<CoupleState>('/api/couple/settings', {
         ritualTime: ritual,
         ...(timezone ? { timezone } : {}),
       });
       qc.setQueryData(['couple'], state);
-      await prefs.set('lockEnabled', faceId);
+      await lock.setEnabled(faceId);
       if (notif) await registerPush(api);
       await setOnboardingDone(true);
       router.replace('/inizio/benvenuti');
@@ -85,7 +86,7 @@ export default function Privacy() {
           />
           <Pledge
             icon={ScanSmiley}
-            title="Blocco con Face ID"
+            title={lock.copy.title}
             text="Chat, risposte e giardini segreti restano chiusi, anche se il telefono passa di mano."
             toggle={{ on: faceId, set: setFaceId }}
           />

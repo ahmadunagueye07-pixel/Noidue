@@ -9,11 +9,13 @@ vi.mock('@/lib/server/prisma', () => ({ prisma: {} }));
 const runRitualTick = vi.fn(async () => ({ ritual: 2, reminder: 0 }));
 const runMorningTick = vi.fn(async () => ({ morning: 1 }));
 const drainPushJobs = vi.fn(async () => ({ sent: 3, failed: 0, dead: 0 }));
+const purgeOldPushJobs = vi.fn(async () => 4);
 vi.mock('@/lib/server/noidue/account', () => ({ purgeClosedCouples: vi.fn(async () => 0) }));
 vi.mock('@/lib/server/noidue/push-delivery', () => ({
   runRitualTick,
   runMorningTick,
   drainPushJobs,
+  purgeOldPushJobs,
 }));
 
 beforeEach(() => vi.stubEnv('CRON_SECRET', 'test-secret'));
@@ -39,8 +41,15 @@ describe('Noidue crons', () => {
     const { GET } = await import('./couple-ritual/route');
     const res = await GET(req('couple-ritual', 'Bearer test-secret'));
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ritual: 2, reminder: 0, morning: 1, sent: 3 });
+    expect(await res.json()).toMatchObject({
+      ritual: 2,
+      reminder: 0,
+      morning: 1,
+      sent: 3,
+      forgotten: 4,
+    });
     expect(runMorningTick).toHaveBeenCalled();
+    expect(purgeOldPushJobs).toHaveBeenCalled();
     expect(drainPushJobs).toHaveBeenCalled();
   });
 

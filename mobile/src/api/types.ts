@@ -87,6 +87,15 @@ export interface CoupleState {
   projects: LifeProjectDTO[];
 }
 
+/** GET / PATCH /api/me/profile. */
+export interface Profile {
+  firstName: string | null;
+  /** Mirror of this phone's lock (the lock itself lives on the phone). */
+  lockEnabled: boolean;
+  notificationsEnabled: boolean;
+  /** 'HH:MM' (05:00–12:00) or null: no morning weather reminder. */
+  morningMoodTime: string | null;
+}
 export interface MoodBlock {
   mine: Mood | null;
   partner: Mood | null;

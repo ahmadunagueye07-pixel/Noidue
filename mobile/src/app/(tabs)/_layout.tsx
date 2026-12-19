@@ -1,9 +1,11 @@
 // Barre à 5 onglets de la maquette : actif en terracotta, point doré dessous.
+import { Redirect } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/tabs';
 import type { Icon } from 'phosphor-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChatCircle, Feather, InfinityLoop, PuzzlePiece, SunHorizon } from '../../components/icons';
+import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
 const TABS: Record<string, { label: string; icon: Icon }> = {
@@ -54,6 +56,12 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
 }
 
 export default function TabsLayout() {
+  const { signedIn } = useSession();
+  const couple = useCouple();
+  // The session ended, the space was erased or the partner left: the tabs give
+  // way. Each redirect fires only while the tabs are on screen.
+  if (!signedIn || couple.data === null) return <Redirect href="/" />;
+  if (couple.data?.closed) return <Redirect href="/spazio-chiuso" />;
   return (
     <Tabs
       tabBar={(props) => <TabBar {...props} />}

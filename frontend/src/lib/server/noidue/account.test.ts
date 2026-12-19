@@ -171,13 +171,29 @@ describeDb('deleting the account', () => {
     await expect(deleteAccount(g)).resolves.toBeUndefined();
   });
 
-  it('also erases the space the user had left (their answers live there)', async () => {
+  it('also erases the space the user had left (their answers live there); Giulia is told', async () => {
     const { g, m } = await paired();
     await answer(m, 'Risposta di Marco');
     await leaveCouple(m, rome('21:00'));
-    await deleteAccount(m);
+    await deleteAccount(m, rome('21:30'));
     expect(await testDb.answer.count()).toBe(0);
     expect(await getCoupleState(g, rome('21:31'))).toBeNull();
+    const push = await testDb.pushJob.findFirstOrThrow({
+      where: { userId: g, kind: 'space_closed' },
+    });
+    expect(push).toMatchObject({
+      title: 'Il vostro spazio su Noidue si è chiuso',
+      body: 'Marco ha eliminato il suo account.',
+      scheduledAt: rome('21:30'),
+    });
+  });
+
+  it('a space left by both is erased without telling anyone', async () => {
+    const { g, m } = await paired();
+    await leaveCouple(m, rome('21:00'));
+    await leaveCouple(g, rome('21:10'));
+    await deleteAccount(m, rome('21:30'));
+    expect(await testDb.pushJob.count({ where: { kind: 'space_closed' } })).toBe(0);
   });
 
   it('a staff account with audit records is anonymised instead of removed', async () => {

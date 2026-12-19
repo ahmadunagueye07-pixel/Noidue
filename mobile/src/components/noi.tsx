@@ -93,6 +93,20 @@ function useFadeIn(k: string) {
 
 // ── En-tête ────────────────────────────────────────────────────────────────
 
+/** The way to Impostazioni, top right; also while the partner is awaited. */
+export function SettingsGear({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Impostazioni"
+      onPress={onPress}
+      style={({ pressed }) => [st.gear, pressed && { backgroundColor: 'rgba(110,36,52,.06)' }]}
+    >
+      <GearSix size={22} color={colors.bordeaux} />
+    </Pressable>
+  );
+}
+
 export function NoiHeader({
   names,
   line,
@@ -106,14 +120,7 @@ export function NoiHeader({
 }) {
   return (
     <View style={st.header}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Impostazioni"
-        onPress={onSettings}
-        style={({ pressed }) => [st.gear, pressed && { backgroundColor: 'rgba(110,36,52,.06)' }]}
-      >
-        <GearSix size={22} color={colors.bordeaux} />
-      </Pressable>
+      <SettingsGear onPress={onSettings} />
       <Monogram width={64} />
       <View style={st.goldRule} />
       <Text style={st.names} accessibilityRole="header">

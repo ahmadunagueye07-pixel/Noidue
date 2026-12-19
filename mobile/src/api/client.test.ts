@@ -37,6 +37,19 @@ describe('createApi', () => {
     expect(h['x-csrf-token']).toBe('mobile');
   });
 
+  it('DELETE peut porter un corps JSON (« Elimina il mio account »)', async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 204 }));
+    const api = createApi({ baseUrl: 'https://x', storage: memoryStorage(OLD), fetch });
+    expect(await api.del('/api/me', { confirm: true })).toBeNull();
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.method).toBe('DELETE');
+    expect(init.body).toBe('{"confirm":true}');
+    expect((init.headers as Record<string, string>)['content-type']).toBe('application/json');
+    await api.del('/api/me/push-token');
+    const [, bare] = fetch.mock.calls[1] as unknown as [string, RequestInit];
+    expect(bare.body).toBeUndefined();
+  });
+
   it('sur 401 rafraîchit une fois puis rejoue la requête', async () => {
     const storage = memoryStorage(OLD);
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {

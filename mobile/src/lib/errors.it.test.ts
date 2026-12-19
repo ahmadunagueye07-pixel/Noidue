@@ -17,6 +17,11 @@ describe('messageFor', () => {
     expect(messageFor('COUPLE_FULL')).toContain('Questo spazio è già al completo');
   });
 
+  it("l'espace fermé et l'élément disparu ont leur message", () => {
+    expect(messageFor('COUPLE_CLOSED')).toBe('Il vostro spazio di coppia è chiuso.');
+    expect(messageFor('NOT_FOUND')).toBe("Non c'è più: forse è appena stato eliminato.");
+  });
+
   it('aucun mot anglais technique', () => {
     for (const text of Object.values(MESSAGES)) {
       for (const word of ['error', 'failed', 'network', 'token']) {

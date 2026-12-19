@@ -30,7 +30,10 @@ function Root() {
           contentStyle: { backgroundColor: colors.cream },
           animation: 'fade',
         }}
-      />
+      >
+        {/* Settings slide in over Noi and slide back, as a page you came from. */}
+        <Stack.Screen name="impostazioni" options={{ animation: 'default' }} />
+      </Stack>
       <PushHandlers />
     </LockGate>
   );

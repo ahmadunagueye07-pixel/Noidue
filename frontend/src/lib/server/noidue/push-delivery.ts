@@ -375,3 +375,16 @@ export async function runMorningTick(deps: { now?: Date } = {}): Promise<{ morni
   }
   return { morning };
 }
+
+/** Handled notifications are forgotten after 30 days: their text names the partner. */
+export const PUSH_KEEP_MS = 30 * 24 * 60 * 60_000;
+
+export async function purgeOldPushJobs(now = new Date()): Promise<number> {
+  const r = await prisma.pushJob.deleteMany({
+    where: {
+      status: { in: ['SENT', 'SKIPPED', 'DEAD'] },
+      scheduledAt: { lt: new Date(now.getTime() - PUSH_KEEP_MS) },
+    },
+  });
+  return r.count;
+}

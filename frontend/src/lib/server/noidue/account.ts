@@ -96,6 +96,20 @@ export async function deleteAccount(userId: string, now = new Date()): Promise<v
         });
       await tx.couple.delete({ where: { id: mine.coupleId } });
     }
+    // Spaces this user had left: whoever still waits there is told too.
+    const left = await tx.couple.findMany({
+      where: { formerMemberId: userId },
+      select: { id: true, members: { select: { userId: true } } },
+    });
+    for (const c of left)
+      for (const member of c.members)
+        await enqueuePush(tx, {
+          userId: member.userId,
+          kind: 'space_closed',
+          dedupeKey: `closed:${c.id}`,
+          nome: user.firstName,
+          scheduledAt: now,
+        });
     await tx.couple.deleteMany({ where: { formerMemberId: userId } });
     await tx.pushJob.deleteMany({ where: { userId } });
   });

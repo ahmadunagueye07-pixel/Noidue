@@ -33,6 +33,20 @@ describe('nextRoute', () => {
       '/(tabs)/oggi',
     );
   });
+  it("l'autre est parti : l'espace fermé passe avant tout le reste", () => {
+    const closed = {
+      status: 'WAITING',
+      closed: { at: '2026-12-01T10:00:00.000Z', formerMemberName: 'Marco' },
+    } as CoupleState;
+    expect(nextRoute({ session: true, couple: closed, onboardingDone: true })).toBe(
+      '/spazio-chiuso',
+    );
+    expect(nextRoute({ session: true, couple: closed, onboardingDone: false })).toBe(
+      '/spazio-chiuso',
+    );
+    // Une notification touchée n'ouvre pas les onglets d'un espace fermé.
+    expect(entryWithPush('/spazio-chiuso', '/(tabs)/domanda')).toBe('/spazio-chiuso');
+  });
   it('onboarding fini mais plus de couple → Collega', () => {
     expect(nextRoute({ session: true, couple: null, onboardingDone: true })).toBe(
       '/inizio/collega',

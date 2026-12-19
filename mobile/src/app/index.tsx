@@ -9,8 +9,13 @@ import { useCouple, useSession } from '../state/session';
 import { colors } from '../theme/colors';
 
 export default function Gate() {
-  const { signedIn, onboardingDone } = useSession();
+  const { signedIn, onboardingDone, setOnboardingDone } = useSession();
   const couple = useCouple();
+  // No space any more (erased, or left): the next one starts from the beginning.
+  const noCouple = signedIn && couple.data === null;
+  useEffect(() => {
+    if (noCouple && onboardingDone) void setOnboardingDone(false);
+  }, [noCouple, onboardingDone, setOnboardingDone]);
   // App ouverte en touchant une notification : on la lit avant de rediriger.
   const [push, setPush] = useState<ReturnType<typeof routeForPush> | undefined>(
     Platform.OS === 'web' ? null : undefined,

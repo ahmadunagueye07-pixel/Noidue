@@ -60,8 +60,14 @@ question du soir toutes les 5 minutes et envoie les notifications chaque minute.
 | `GOOGLE_MOBILE_CLIENT_IDS` | `identifiant-web,identifiant-ios` | étape 5 |
 | `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN` | les deux valeurs « REST » | upstash.com → votre base Redis |
 | `NOIDUE_IOS_URL` et `NOIDUE_ANDROID_URL` | liens des fiches dans les stores | après la publication |
+| `NOIDUE_DATA_KEY` | clé aléatoire (32 octets en base64) | Claude peut la générer ; **ne plus jamais la changer** ensuite |
+| `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | identifiant d'équipe, identifiant de clé, contenu du fichier `.p8` | Apple Developer → **Keys → +** → cochez « Sign in with Apple » (App ID `app.noidue`) → téléchargez le `.p8` (une seule fois possible) |
+| `LEGAL_NAME`, `LEGAL_EMAIL`, `LEGAL_ADDRESS` | votre nom ou votre société, l'e-mail de contact « vie privée », l'adresse postale | vous ; affichés dans les pages légales |
 
 Ne mettez **jamais** `NOIDUE_DEV_LOGIN` en ligne : c'est l'accès de test.
+
+Les clés Apple servent à la suppression de compte : Apple exige qu'on révoque
+l'accès « Se connecter avec Apple » quand quelqu'un supprime son compte.
 
 3. Dans **Settings → Domains**, ajoutez `noidue.app`.
 4. La base de production doit recevoir les tables une première fois, puis à
@@ -192,6 +198,21 @@ npx eas-cli@latest build --platform android --profile production
   `--profile preview` : vous obtenez un fichier `.apk` à installer directement.
 
 ## 9. Avant de soumettre quoi que ce soit
+
+**Les pages légales** sont servies par le serveur : `https://noidue.app/privacy`
+(Informativa sulla privacy) et `https://noidue.app/termini` (Termini di
+servizio). L'app y renvoie depuis l'écran de connexion et depuis Impostazioni ;
+les deux stores demandent l'adresse de la première. Avant la soumission :
+
+- remplissez `LEGAL_NAME`, `LEGAL_EMAIL` et `LEGAL_ADDRESS` (sinon les pages
+  affichent « [titolare da indicare] ») ;
+- **faites relire les deux textes par un juriste** (fichier
+  `frontend/src/lib/server/noidue/legal.ts`) : c'est un brouillon sérieux,
+  pas un avis juridique ;
+- la politique promet que les copies de sauvegarde de la base disparaissent
+  en 30 jours et les journaux techniques en 90 jours : dans les paramètres du
+  projet Neon, gardez la fenêtre de restauration à 30 jours au plus, et la
+  conservation des journaux (Vercel, suivi des erreurs) à 90 jours au plus.
 
 Rien ne part sur les stores tant que la V1 du cahier des charges n'est pas
 terminée, testée et auditée. L'état des lieux, les tranches restantes et ce que

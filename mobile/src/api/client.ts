@@ -24,7 +24,7 @@ export interface Api {
   post<T>(path: string, body?: unknown): Promise<T>;
   patch<T>(path: string, body?: unknown): Promise<T>;
   put<T>(path: string, body?: unknown): Promise<T>;
-  del<T>(path: string): Promise<T>;
+  del<T>(path: string, body?: unknown): Promise<T>;
   /** Connexion (Apple, Google, test) : enregistre les jetons reçus. */
   signIn(path: string, body: unknown): Promise<MobileSession>;
   signOut(): Promise<void>;
@@ -144,7 +144,7 @@ export function createApi(deps: Deps): Api {
     post: (p, b) => request('POST', p, b),
     patch: (p, b) => request('PATCH', p, b),
     put: (p, b) => request('PUT', p, b),
-    del: (p) => request('DELETE', p),
+    del: (p, b) => request('DELETE', p, b),
     async signIn(path, body) {
       const session = await parse<MobileSession>(await raw('POST', path, body, null));
       await deps.storage.set({
