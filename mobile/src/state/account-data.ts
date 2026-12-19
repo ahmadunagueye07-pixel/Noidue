@@ -19,6 +19,8 @@ export async function wipeAccountData(
   await prefs.remove('me');
   await prefs.remove('onboardingDone');
   await prefs.remove('lockEnabled');
+  // Les dates du cycle ne quittent jamais le téléphone — ni ne passent à un autre compte.
+  await prefs.remove('cycle');
 }
 
 /**

@@ -66,7 +66,9 @@ export async function moodBlock(ctx: CoupleContext, day: string): Promise<MoodBl
       return {
         day: d,
         label: LABELS[i]!,
-        sky: a && b ? { icona: combineSky(a, b).icona } : null,
+        mine: a,
+        partner: b,
+        sky: a && b ? combineSky(a, b) : null,
         isToday: d === day,
       };
     }),

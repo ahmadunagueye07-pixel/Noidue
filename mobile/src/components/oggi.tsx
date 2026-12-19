@@ -1,7 +1,6 @@
 // Cartes de l'écran Oggi (maquette « L'accueil du soir »).
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Icon } from 'phosphor-react-native';
 import { LOW_MOODS, MOOD_LABEL } from '../api/hooks';
@@ -22,8 +21,8 @@ import {
   Rainbow,
   Sun,
   SunDim,
-  X,
 } from './icons';
+import { Sheet } from './sheet';
 import { PrimaryButton, TextButton } from './ui';
 
 const CARD_SHADOW = {
@@ -315,43 +314,6 @@ export function GentleActions({
 }
 
 // ── Feuilles ───────────────────────────────────────────────────────────────
-
-function Sheet({
-  open,
-  onClose,
-  title,
-  children,
-  label,
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  label?: string;
-  children: React.ReactNode;
-}) {
-  const insets = useSafeAreaInsets();
-  return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Chiudi" />
-      <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]}>
-        <View style={styles.grabber} />
-        {label ? <Text style={[styles.labelBordeaux, { marginBottom: 4 }]}>{label}</Text> : null}
-        <View style={styles.sheetHead}>
-          <Text style={styles.sheetTitle}>{title}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Chiudi"
-            onPress={onClose}
-            style={styles.close}
-          >
-            <X size={20} color={colors.soft} />
-          </Pressable>
-        </View>
-        {children}
-      </View>
-    </Modal>
-  );
-}
 
 export function MoodSheet({
   open,
@@ -667,33 +629,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionText: { fontFamily: 'Nunito_700Bold', fontSize: 13, lineHeight: 16, color: colors.ink },
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(43,33,30,.34)' },
-  sheet: {
-    marginTop: 'auto',
-    paddingTop: 10,
-    paddingHorizontal: 20,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    backgroundColor: colors.cream,
-  },
-  grabber: {
-    width: 36,
-    height: 5,
-    alignSelf: 'center',
-    marginBottom: 8,
-    borderRadius: 3,
-    backgroundColor: 'rgba(107,94,87,.3)',
-  },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sheetTitle: { fontFamily: 'CormorantGaramond_600SemiBold', fontSize: 28, color: colors.bordeaux },
   sheetSub: { fontFamily: 'Nunito_400Regular', fontSize: 14, color: colors.soft },
-  close: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   moodOpt: {
     height: 56,
     paddingHorizontal: 18,

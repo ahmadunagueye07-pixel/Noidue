@@ -120,12 +120,4 @@ export function useArchive(tema: string | null) {
   });
 }
 
-export const MOOD_LABEL: Record<Mood, string> = {
-  SERENO: 'Sereno',
-  FELICE: 'Felice',
-  STANCO: 'Stanco',
-  PIOVOSO: 'Piovoso',
-  TEMPESTOSO: 'Tempestoso',
-};
-
-export const LOW_MOODS: readonly Mood[] = ['STANCO', 'PIOVOSO', 'TEMPESTOSO'];
+export { LOW_MOODS, MOOD_LABEL } from '../lib/moods';

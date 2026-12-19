@@ -40,8 +40,26 @@ describeDb('mood', () => {
     const b = await moodBlock(await loadCoupleContext(g), '2026-12-15');
     expect(b.week.map((d) => d.label)).toEqual(['LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB', 'DOM']);
     expect(b.week.filter((d) => d.isToday).map((d) => d.day)).toEqual(['2026-12-15']);
-    expect(b.week[1]!.sky).toEqual({ icona: 'sun' });
+    expect(b.week[1]!.sky).toEqual({ testo: 'Sereno per tutti e due', icona: 'sun' });
     expect(b.week[0]!.sky).toBeNull();
+  });
+
+  it('each day of the week carries both moods, seen from the caller', async () => {
+    const [g, m] = await pair();
+    const monday = new Date('2026-12-14T17:00:00Z');
+    await setMood(g, { value: 'FELICE', clientId: uuid() }, monday);
+    await setMood(m, { value: 'PIOVOSO', clientId: uuid() }, monday);
+    await setMood(m, { value: 'STANCO', clientId: uuid() }, T);
+    const forMarco = await moodBlock(await loadCoupleContext(m), '2026-12-15');
+    expect(forMarco.week[0]).toMatchObject({
+      day: '2026-12-14',
+      mine: 'PIOVOSO',
+      partner: 'FELICE',
+      sky: { icona: 'rainbow' },
+      isToday: false,
+    });
+    expect(forMarco.week[1]).toMatchObject({ mine: 'STANCO', partner: null, sky: null });
+    expect(forMarco.week[2]).toMatchObject({ mine: null, partner: null, sky: null });
   });
 
   it('changing a mood updates it; a replay does not notify twice; changes within the hour are grouped', async () => {

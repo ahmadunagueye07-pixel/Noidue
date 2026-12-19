@@ -92,12 +92,17 @@ export interface MoodBlock {
   partner: Mood | null;
   sky: Sky | null;
   partnerLow: boolean;
-  week: {
-    day: string;
-    label: 'LUN' | 'MAR' | 'MER' | 'GIO' | 'VEN' | 'SAB' | 'DOM';
-    sky: { icona: string } | null;
-    isToday: boolean;
-  }[];
+  week: WeekDay[];
+}
+
+export interface WeekDay {
+  day: string;
+  label: 'LUN' | 'MAR' | 'MER' | 'GIO' | 'VEN' | 'SAB' | 'DOM';
+  /** The two moods of that day, seen from me. */
+  mine: Mood | null;
+  partner: Mood | null;
+  sky: Sky | null;
+  isToday: boolean;
 }
 
 export interface FlameDTO {

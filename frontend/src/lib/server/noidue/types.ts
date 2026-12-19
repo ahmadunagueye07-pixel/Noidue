@@ -78,7 +78,10 @@ export interface MoodBlock {
   week: {
     day: string;
     label: 'LUN' | 'MAR' | 'MER' | 'GIO' | 'VEN' | 'SAB' | 'DOM';
-    sky: { icona: string } | null;
+    /** The two moods of that day, seen from the caller. */
+    mine: Mood | null;
+    partner: Mood | null;
+    sky: Sky | null;
     isToday: boolean;
   }[];
 }

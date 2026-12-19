@@ -35,3 +35,9 @@ export function isValidCycle(c: CycleData, today: string): boolean {
     daysBetween(c.lastStart, today) <= 366
   );
 }
+
+/** The most recent start on or before `today`: an old entry rolled forward, what sharing sends. */
+export function latestStart(c: CycleData, today: string): string {
+  const next = nextStart(c.lastStart, c.length, today);
+  return next > today ? addDays(next, -c.length) : next;
+}

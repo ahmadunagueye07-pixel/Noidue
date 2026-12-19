@@ -2,7 +2,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import { todayKey, useSetMood, useTiPenso, useToday } from '../../api/hooks';
 import type { Mood } from '../../api/types';
-import { Heart, HourglassMedium, WifiSlash } from '../../components/icons';
+import { Heart, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import {
   FlameCard,
@@ -30,11 +30,10 @@ import {
   Skeleton,
   SweetSheet,
 } from '../../components/oggi';
-import { H1, IconBubble, Lead, Monogram, Notice, PrimaryButton } from '../../components/ui';
+import { WaitingPartner } from '../../components/waiting';
+import { Monogram, Notice } from '../../components/ui';
 import { formatItalianDate, greeting } from '../../lib/dates';
 import { messageFor } from '../../lib/errors.it';
-import { diPartner } from '../../lib/italian';
-import { prefs } from '../../lib/storage';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
@@ -50,10 +49,6 @@ export default function Oggi() {
   const [moodOpen, setMoodOpen] = useState(false);
   const [ritualStep, setRitualStep] = useState(false);
   const [sweetOpen, setSweetOpen] = useState(false);
-  const [partnerName, setPartnerName] = useState('');
-  useEffect(() => {
-    void prefs.get('partnerName', '').then(setPartnerName);
-  }, []);
 
   const myName = couple?.me.firstName ?? me?.firstName ?? '';
   const partner = couple?.partner?.firstName ?? today.data?.partner.firstName ?? 'il tuo partner';
@@ -118,21 +113,7 @@ export default function Oggi() {
 
   let body: React.ReactNode;
   if (err === 'COUPLE_INCOMPLETE' || couple?.status === 'WAITING') {
-    body = (
-      <View style={styles.waiting}>
-        <IconBubble icon={HourglassMedium} size={56} bg="rgba(233,195,192,.4)" />
-        <H1 style={{ marginTop: 20 }}>{`In attesa ${diPartner(partnerName)}…`}</H1>
-        <Lead>
-          Appena entra, il vostro spazio si apre per tutti e due. La prima domanda arriva la sera
-          stessa.
-        </Lead>
-        <PrimaryButton
-          label="Reinvia l'invito"
-          onPress={() => router.push('/inizio/collega')}
-          style={{ marginTop: 24 }}
-        />
-      </View>
-    );
+    body = <WaitingPartner />;
   } else if (!t) {
     body =
       err && !offline ? (
@@ -261,5 +242,4 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: colors.ink,
   },
-  waiting: { marginTop: 40 },
 });
