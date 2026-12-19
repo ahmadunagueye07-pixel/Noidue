@@ -23,7 +23,6 @@ import {
   DoorOpen,
   DownloadSimple,
   LockSimple,
-  ScanSmiley,
   SignOut,
   Trash,
   Users,
@@ -65,6 +64,7 @@ import { backToStart } from '../lib/nav';
 import { storyLine } from '../lib/noi';
 import { registerPush } from '../lib/push';
 import { useLock } from '../lock/LockGate';
+import { kindIcon } from '../lock/LockScreen';
 import { useCouple, useSession } from '../state/session';
 import { colors } from '../theme/colors';
 
@@ -155,13 +155,8 @@ export default function Impostazioni() {
     if (t !== morning) updateProfile.mutate({ morningMoodTime: t }, { onError: fail });
   };
 
-  const toggleLock = () => {
-    if (!lock.enabled && !lock.copy.unlock) {
-      toast.show('Su questo telefono non è attivo un blocco biometrico.');
-      return;
-    }
-    void lock.setEnabled(!lock.enabled);
-  };
+  // On: choose a code. Off: prove it is you. The lock screen does both.
+  const toggleLock = () => void lock.setEnabled(!lock.enabled);
 
   const doExport = () =>
     exportMemories.mutate(undefined, {
@@ -202,6 +197,8 @@ export default function Impostazioni() {
       await signOut();
       close();
       backToStart();
+    } catch (e) {
+      fail(e);
     } finally {
       setSigningOut(false);
     }
@@ -314,13 +311,17 @@ export default function Impostazioni() {
         <SectionLabel>Privacy e sicurezza</SectionLabel>
         <SettingsCard>
           <SettingsRow
-            icon={ScanSmiley}
+            icon={kindIcon(lock.kind)}
             title={lock.copy.title}
-            sub="Con un codice di riserva"
+            sub={
+              lock.copy.unlock
+                ? 'Con un codice di riserva'
+                : 'Un codice di 4 cifre, solo su questo telefono'
+            }
             switchOn={lock.enabled}
             onPress={toggleLock}
           />
-          {lock.enabled && lock.copy.unlock ? (
+          {lock.enabled ? (
             <SettingsRow
               divider
               icon={LockSimple}

@@ -59,6 +59,9 @@ import * as SignOutM from 'phosphor-react-native/src/icons/SignOut';
 import * as ShareNetworkM from 'phosphor-react-native/src/icons/ShareNetwork';
 import * as ArrowCounterClockwiseM from 'phosphor-react-native/src/icons/ArrowCounterClockwise';
 import * as BackspaceM from 'phosphor-react-native/src/icons/Backspace';
+import * as FingerprintM from 'phosphor-react-native/src/icons/Fingerprint';
+import * as EyeM from 'phosphor-react-native/src/icons/Eye';
+import * as PasswordM from 'phosphor-react-native/src/icons/Password';
 
 export const AirplaneTilt = AirplaneTiltM.AirplaneTiltIcon as Icon;
 export const AppleLogo = AppleLogoM.AppleLogoIcon as Icon;
@@ -118,3 +121,6 @@ export const SignOut = SignOutM.SignOutIcon as Icon;
 export const ShareNetwork = ShareNetworkM.ShareNetworkIcon as Icon;
 export const ArrowCounterClockwise = ArrowCounterClockwiseM.ArrowCounterClockwiseIcon as Icon;
 export const Backspace = BackspaceM.BackspaceIcon as Icon;
+export const Fingerprint = FingerprintM.FingerprintIcon as Icon;
+export const Eye = EyeM.EyeIcon as Icon;
+export const Password = PasswordM.PasswordIcon as Icon;

@@ -12,8 +12,12 @@ sur deux téléphones. Pour la mise en ligne et les stores, voir [STORES.md](STO
   « Ti penso » et petits gestes doux.
 - **Domanda** : la question du soir, la réponse **scellée**, le voile tant que
   l'autre n'a pas répondu, la révélation simultanée, puis l'archive par thème.
-- **Verrou Face ID / empreinte** (si activé dans Confidentialità) : à l'ouverture
-  et au retour après plus de 30 secondes.
+- **Verrou** (proposé à la fin de l'accueil, réglable dans Impostazioni) :
+  Face ID ou l'empreinte, et un code à 4 chiffres propre au téléphone (le seul
+  moyen si le téléphone n'a pas de biométrie, et dans l'aperçu web). À
+  l'ouverture et au retour après plus de 5 minutes. 5 codes faux : une minute
+  de pause ; 10 : on se reconnecte. « Codice dimenticato? » : on se reconnecte,
+  puis on choisit un nouveau code. Le désactiver demande le code.
 - **Notifications** : la question du soir, « X a répondu », rappel, humeur,
   « Ti penso » (petit cœur animé + vibration quand l'app est ouverte).
   Toucher une notification ouvre le bon écran.
@@ -106,8 +110,10 @@ L'état des lieux complet et la suite sont dans
 - La banque de questions doit être complétée (objectif : 360).
 - Hors ligne : une réponse ou une humeur est gardée sur le téléphone puis envoyée
   au retour du réseau. Il faut quand même être en ligne pour lire celle de l'autre.
-- Le verrou Face ID protège l'ouverture de l'app, pas les notifications
-  (leur texte ne contient jamais de réponse).
+- Le verrou protège l'ouverture de l'app, pas les notifications (leur texte ne
+  contient jamais de réponse). L'aperçu du sélecteur d'apps est remplacé par une
+  page crème, au mieux : une feuille laissée ouverte peut y rester visible, et
+  Android peut prendre l'aperçu avant que la page crème n'apparaisse.
 
 ## 5. Commandes utiles
 

@@ -14,6 +14,7 @@ import type { CoupleState, MobileSession } from '../api/types';
 import { API_URL } from '../lib/config';
 import { clearExports } from '../lib/export';
 import { kv, prefs, tokenStorage } from '../lib/storage';
+import { clearPin } from '../lock/pin-store';
 import { createOfflineQueue, type OfflineQueue } from '../offline/queue';
 import { accountChanged, wipeAccountData } from './account-data';
 
@@ -97,20 +98,40 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         void queryClient.invalidateQueries({ queryKey: ['today'] });
       },
     });
-    return { api, queue, queryClient };
+    // Everything this phone keeps for the account: queue, drafts, settings,
+    // export files, the lock's code. Never carried over to another account.
+    const wipePhone = async () => {
+      await wipeAccountData(prefs, queue);
+      clearExports();
+      await clearPin();
+    };
+    return { api, queue, queryClient, wipePhone };
   }, []);
 
   useEffect(() => {
     void (async () => {
-      const [tokens, storedMe, done] = await Promise.all([
-        tokenStorage.get(),
-        prefs.get<Me | null>('me', null),
-        prefs.get('onboardingDone', false),
-      ]);
-      setSignedIn(!!tokens);
-      setMe(tokens ? storedMe : null);
-      setOnboarding(done);
-      setReady(true);
+      try {
+        // iOS keeps the keychain when the app is deleted: a new install always
+        // starts signed out, never with the old session and the lock forgotten.
+        if (!(await prefs.get('installed', false))) {
+          await tokenStorage.clear();
+          await clearPin();
+          await prefs.set('installed', true);
+        }
+        const [tokens, storedMe, done] = await Promise.all([
+          tokenStorage.get(),
+          prefs.get<Me | null>('me', null),
+          prefs.get('onboardingDone', false),
+        ]);
+        setSignedIn(!!tokens);
+        setMe(tokens ? storedMe : null);
+        setOnboarding(done);
+      } catch {
+        // Storage unreadable: start signed out rather than never start.
+        setSignedIn(false);
+      } finally {
+        setReady(true);
+      }
     })();
   }, []);
 
@@ -145,7 +166,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     ready,
     signedIn,
     me,
-    ...value,
+    api: value.api,
+    queue: value.queue,
+    queryClient: value.queryClient,
     onboardingDone,
     async setOnboardingDone(v) {
       setOnboarding(v);
@@ -157,7 +180,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Session expirée puis autre compte sur ce téléphone : les réponses en
       // attente et les brouillons de l'ancien compte ne partent jamais avec lui.
       if (accountChanged(previous?.id, session.user.id)) {
-        await wipeAccountData(prefs, value.queue);
+        try {
+          await value.wipePhone();
+        } catch (err) {
+          // Nothing of the previous account may leave with this one: no session then.
+          await value.api.signOut().catch(() => undefined);
+          throw err;
+        }
         value.queryClient.clear();
         setOnboarding(false);
       }
@@ -172,13 +201,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await ctx.forget();
     },
     async forget() {
-      await wipeAccountData(prefs, value.queue);
-      clearExports();
+      // The tokens go first: whatever fails after, this phone is signed out.
       await value.api.signOut();
-      setSignedIn(false);
-      setOnboarding(false);
-      setMe(null);
-      value.queryClient.clear();
+      try {
+        await value.wipePhone();
+      } catch {
+        // A setting left behind is wiped again at the next sign-in of another account.
+      } finally {
+        setSignedIn(false);
+        setOnboarding(false);
+        setMe(null);
+        value.queryClient.clear();
+      }
     },
   };
 

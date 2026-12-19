@@ -30,6 +30,9 @@ export const MESSAGES: Record<string, string> = {
   PROVIDER_NOT_CONFIGURED: 'Questo modo di accesso non è ancora disponibile.',
   GOOGLE_FAILED: 'Accesso con Google non riuscito. Riprova tra un attimo.',
   PLAY_SERVICES: 'Per accedere con Google servono i Google Play Services aggiornati.',
+  // Shown on the sign-in page after the lock signed this phone out.
+  LOCK_SIGNED_OUT: 'Troppi codici non corretti: per sicurezza, accedi di nuovo.',
+  PIN_RESET: 'Accedi di nuovo: poi potrai scegliere un nuovo codice.',
 };
 
 export function messageFor(code: string): string {

@@ -5,11 +5,24 @@
 
 export type BiometricKind = 'face' | 'fingerprint' | 'iris' | 'none';
 
-export function biometricKind(types: readonly number[]): BiometricKind {
-  if (types.includes(2)) return 'face';
-  if (types.includes(1)) return 'fingerprint';
-  if (types.includes(3)) return 'iris';
-  return 'none';
+/**
+ * On Android the system prompt asks for the strongest sensor, nearly always the
+ * fingerprint: many phones also list a face unlock it will not accept.
+ */
+export function biometricKind(types: readonly number[], platform: string): BiometricKind {
+  const order: readonly [number, BiometricKind][] =
+    platform === 'ios'
+      ? [
+          [2, 'face'],
+          [1, 'fingerprint'],
+          [3, 'iris'],
+        ]
+      : [
+          [1, 'fingerprint'],
+          [2, 'face'],
+          [3, 'iris'],
+        ];
+  return order.find(([t]) => types.includes(t))?.[1] ?? 'none';
 }
 
 export interface BiometricCopy {
@@ -35,4 +48,26 @@ export function biometricCopy(kind: BiometricKind, platform: string): BiometricC
     retry: `Riprova con ${name}`,
     use: `Usa ${name}`,
   };
+}
+
+/** Where the lock screen goes when the system prompt did not unlock. */
+export type BiometricOutcome = 'pin' | 'idle' | 'fail';
+
+export function afterBiometricError(error: string): BiometricOutcome {
+  switch (error) {
+    // « Usa il codice » in the prompt, too many tries, or no sensor any more.
+    case 'user_fallback':
+    case 'lockout':
+    case 'not_enrolled':
+    case 'not_available':
+    case 'passcode_not_set':
+      return 'pin';
+    // The person cancelled, or the system took the screen: nothing failed.
+    case 'user_cancel':
+    case 'system_cancel':
+    case 'app_cancel':
+      return 'idle';
+    default:
+      return 'fail';
+  }
 }

@@ -9,18 +9,31 @@ import type { KeyValue } from '../offline/queue';
 
 const TOKENS = 'noidue.tokens.v1';
 
-async function secureGet(key: string): Promise<string | null> {
+async function secureGet(key: string, opts?: SecureStore.SecureStoreOptions) {
   if (Platform.OS === 'web') return globalThis.localStorage?.getItem(key) ?? null;
-  return SecureStore.getItemAsync(key);
+  return SecureStore.getItemAsync(key, opts);
 }
-async function secureSet(key: string, value: string): Promise<void> {
+async function secureSet(key: string, value: string, opts?: SecureStore.SecureStoreOptions) {
   if (Platform.OS === 'web') return globalThis.localStorage?.setItem(key, value);
-  await SecureStore.setItemAsync(key, value);
+  await SecureStore.setItemAsync(key, value, opts);
 }
-async function secureDelete(key: string): Promise<void> {
+async function secureDelete(key: string, opts?: SecureStore.SecureStoreOptions) {
   if (Platform.OS === 'web') return globalThis.localStorage?.removeItem(key);
-  await SecureStore.deleteItemAsync(key);
+  await SecureStore.deleteItemAsync(key, opts);
 }
+
+// Readable only while the phone is unlocked, and never carried by a backup to
+// another phone: what the lock keeps (lock/pin-store.ts) stays on this one.
+const THIS_PHONE: SecureStore.SecureStoreOptions = {
+  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+};
+
+export const secure = {
+  /** null when absent; throws when the keychain cannot be read. */
+  get: (key: string) => secureGet(key, THIS_PHONE),
+  set: (key: string, value: string) => secureSet(key, value, THIS_PHONE),
+  remove: (key: string) => secureDelete(key, THIS_PHONE),
+};
 
 export const tokenStorage: TokenStorage = {
   async get() {

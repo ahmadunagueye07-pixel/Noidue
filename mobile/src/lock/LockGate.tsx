@@ -1,4 +1,7 @@
-// Verrou Face ID / empreinte : à l'ouverture et au retour après plus de 30 s.
+// Verrou de Noidue (décision n° 7) : à l'ouverture et au retour après plus de
+// 5 minutes en arrière-plan ; Face ID ou l'empreinte, et un code à 4 chiffres
+// propre au téléphone. L'écran passe au-dessus de tout, feuilles comprises
+// (une Modal), et l'aperçu du sélecteur d'apps ne montre qu'une page crème.
 import * as LocalAuthentication from 'expo-local-authentication';
 import {
   createContext,
@@ -10,37 +13,43 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LockSimple } from '../components/icons';
-import { Monogram, PrimaryButton } from '../components/ui';
-import { biometricCopy, biometricKind, type BiometricCopy } from '../lib/biometrics';
+import { AppState, Keyboard, Modal, Platform, StyleSheet, View } from 'react-native';
+import { Monogram } from '../components/ui';
+import {
+  biometricCopy,
+  biometricKind,
+  type BiometricCopy,
+  type BiometricKind,
+} from '../lib/biometrics';
+import { backToStart } from '../lib/nav';
 import { prefs } from '../lib/storage';
-import { useSession } from '../state/session';
+import { useCouple, useSession } from '../state/session';
 import { colors } from '../theme/colors';
+import { LockScreen, type SignOutReason } from './LockScreen';
+import { PinSetup } from './PinSetup';
+import { clearPin, hasPin, savePin } from './pin-store';
 import { shouldLock } from './shouldLock';
-
-async function canUseBiometrics(): Promise<boolean> {
-  if (Platform.OS === 'web') return false;
-  try {
-    return (
-      (await LocalAuthentication.hasHardwareAsync()) &&
-      (await LocalAuthentication.isEnrolledAsync())
-    );
-  } catch {
-    return false;
-  }
-}
 
 interface LockValue {
   /** The lock is on, on this phone. */
   enabled: boolean;
-  setEnabled(v: boolean): Promise<void>;
+  /**
+   * On: the person chooses a code. Off: they prove it is them first.
+   * Resolves to the lock's state afterwards (unchanged when they cancel).
+   */
+  setEnabled(v: boolean): Promise<boolean>;
   /** « Blocca subito ». */
   lockNow(): void;
-  /** How this phone names its biometrics (« Blocco con Face ID »). */
+  /** The sensor the phone will ask for; 'none': the code alone. */
+  kind: BiometricKind;
+  /** How this phone names it (« Blocco con Face ID »). */
   copy: BiometricCopy;
 }
+
+type Request =
+  | { kind: 'unlock'; auto: boolean; id: number }
+  | { kind: 'disable'; id: number }
+  | { kind: 'setup'; id: number };
 
 const LockCtx = createContext<LockValue | null>(null);
 
@@ -50,125 +59,282 @@ export function useLock(): LockValue {
   return v;
 }
 
-async function readCopy(): Promise<BiometricCopy> {
-  if (!(await canUseBiometrics())) return biometricCopy('none', Platform.OS);
+async function readKind(): Promise<BiometricKind> {
+  if (Platform.OS === 'web') return 'none';
   try {
+    // Android: only a « strong » sensor counts (a weak face unlock can open
+    // with a photo). iOS reports every Face ID / Touch ID as strong.
+    const level = await LocalAuthentication.getEnrolledLevelAsync();
+    if (level < LocalAuthentication.SecurityLevel.BIOMETRIC_STRONG) return 'none';
     const types = await LocalAuthentication.supportedAuthenticationTypesAsync();
-    return biometricCopy(biometricKind(types), Platform.OS);
+    return biometricKind(types, Platform.OS);
   } catch {
-    return biometricCopy('none', Platform.OS);
+    return 'none';
   }
 }
 
 export function LockGate({ children }: { children: ReactNode }) {
-  const { signedIn, api } = useSession();
+  const session = useSession();
+  const { signedIn, api } = session;
+  const partner = useCouple().data?.partner?.firstName ?? null;
   const [enabled, setEnabledState] = useState(false);
-  const [copy, setCopy] = useState<BiometricCopy>(() => biometricCopy('none', Platform.OS));
-  const [locked, setLocked] = useState(false);
+  const [kind, setKind] = useState<BiometricKind>('none');
+  const [request, setRequestState] = useState<Request | null>(null);
   const [checked, setChecked] = useState(false);
+  const [away, setAway] = useState(false);
+  const enabledRef = useRef(false);
+  const requestRef = useRef<Request | null>(null);
+  const resolver = useRef<((v: boolean) => void) | null>(null);
   const background = useRef<number | null>(null);
   const prompting = useRef(false);
-  const insets = useSafeAreaInsets();
+  const booted = useRef(false);
+  const ids = useRef(0);
+  const signOutRef = useRef(session.signOut);
 
-  const unlock = useCallback(async () => {
-    if (prompting.current) return;
+  useEffect(() => {
+    signOutRef.current = session.signOut;
+  });
+
+  const setRequest = useCallback((r: Request | null) => {
+    requestRef.current = r;
+    setRequestState(r);
+  }, []);
+
+  const markEnabled = useCallback((v: boolean) => {
+    enabledRef.current = v;
+    setEnabledState(v);
+  }, []);
+
+  /** Ends a « turn on / turn off » in progress, with the lock as it stands. */
+  const settle = useCallback((v: boolean) => {
+    const resolve = resolver.current;
+    resolver.current = null;
+    resolve?.(v);
+  }, []);
+
+  const signOutFor = useCallback(async (reason: SignOutReason) => {
+    // Written first: the sign-in page may open before the sign-out is over.
+    await prefs.set('signInNotice', reason).catch(() => undefined);
+    try {
+      await signOutRef.current();
+    } catch {
+      // The keychain refused: still signed in, so the lock stays.
+      await prefs.remove('signInNotice').catch(() => undefined);
+      throw new Error('SIGN_OUT_FAILED');
+    }
+    backToStart();
+  }, []);
+
+  const lockUp = useCallback(
+    (auto: boolean) => {
+      Keyboard.dismiss();
+      // A « turn the lock off » in progress gives way: the lock stays on.
+      settle(enabledRef.current);
+      setRequest({ kind: 'unlock', auto, id: ++ids.current });
+      // A lock without its code (a backup restored on another phone): the
+      // code was the proof, so the account signs in again, then picks a new one.
+      void hasPin().then(
+        (ok) => {
+          if (!ok) void signOutFor('PIN_RESET').catch(() => undefined);
+        },
+        () => undefined, // keychain unreadable for now: stay locked
+      );
+    },
+    [settle, setRequest, signOutFor],
+  );
+
+  useEffect(() => {
+    void readKind().then(setKind);
+  }, []);
+
+  useEffect(() => {
+    if (!signedIn) {
+      booted.current = true;
+      background.current = null;
+      settle(false);
+      setRequest(null);
+      markEnabled(false);
+      setChecked(true);
+      return;
+    }
+    let alive = true;
+    void (async () => {
+      let on: boolean;
+      try {
+        on = await prefs.get('lockEnabled', false);
+      } catch {
+        // Settings unreadable: a code on this phone means the lock was on.
+        on = await hasPin().catch(() => true);
+      }
+      if (!alive) return;
+      // Marked here, not before the read: an effect run twice (React's dev
+      // checks) must still lock the app when it opens.
+      const first = !booted.current;
+      booted.current = true;
+      markEnabled(on);
+      // Only when the app opens: someone who has just signed in proved who they are.
+      if (on && first) lockUp(true);
+      setChecked(true);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [signedIn, settle, setRequest, markEnabled, lockUp]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      // The system prompt itself makes the app « inactive »: not a departure.
+      if (prompting.current) return;
+      if (state !== 'active') {
+        setAway(true);
+        if (state === 'background' && background.current == null) background.current = Date.now();
+        return;
+      }
+      const at = background.current;
+      background.current = null;
+      void readKind().then(setKind);
+      if (
+        at != null &&
+        enabledRef.current &&
+        requestRef.current?.kind !== 'unlock' &&
+        shouldLock(at, Date.now(), true)
+      )
+        lockUp(true);
+      setAway(false);
+    });
+    return () => sub.remove();
+  }, [lockUp]);
+
+  const authenticate = useCallback(async (reason: string) => {
     prompting.current = true;
     try {
-      const r = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Sblocca Noidue',
+      return await LocalAuthentication.authenticateAsync({
+        promptMessage: reason,
         cancelLabel: 'Annulla',
+        fallbackLabel: 'Usa il codice',
+        // The phone's own passcode never opens Noidue: the code here is ours.
+        disableDeviceFallback: true,
+        biometricsSecurityLevel: 'strong',
       });
-      if (r.success) setLocked(false);
+    } catch {
+      return { success: false as const, error: 'unknown' as const };
     } finally {
       prompting.current = false;
     }
   }, []);
 
-  useEffect(() => {
-    void readCopy().then(setCopy);
-  }, []);
-
-  const evaluate = useCallback(
-    async (lastBackgroundAt: number | null) => {
-      const on = signedIn && (await prefs.get('lockEnabled', false));
-      setEnabledState(on);
-      const lock = shouldLock(lastBackgroundAt, Date.now(), on && (await canUseBiometrics()));
-      setLocked(lock);
-      setChecked(true);
-      if (lock) void unlock();
+  const finish = useCallback(
+    (v: boolean) => {
+      markEnabled(v);
+      setRequest(null);
+      settle(v);
     },
-    [signedIn, unlock],
+    [markEnabled, setRequest, settle],
   );
 
-  useEffect(() => {
-    void evaluate(null);
-  }, [evaluate]);
+  const cancel = useCallback(() => finish(enabledRef.current), [finish]);
 
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => {
-      // L'invite Face ID elle-même fait passer l'app en « inactive » : on l'ignore.
-      if (prompting.current) return;
-      if (state === 'background') background.current = Date.now();
-      if (state === 'active' && background.current != null) {
-        const at = background.current;
-        background.current = null;
-        void evaluate(at);
-      }
-    });
-    return () => sub.remove();
-  }, [evaluate]);
+  const onSetupDone = useCallback(
+    async (pin: string) => {
+      await savePin(pin); // a failure keeps the setup open, with a calm line
+      await prefs.set('lockEnabled', true);
+      // The server keeps a copy for the export; the phone stays the authority.
+      void api.patch('/api/me/profile', { lockEnabled: true }).catch(() => undefined);
+      finish(true);
+    },
+    [api, finish],
+  );
+
+  const onVerified = useCallback(async () => {
+    const r = requestRef.current;
+    if (r?.kind !== 'disable') {
+      setRequest(null);
+      return;
+    }
+    await prefs.set('lockEnabled', false).catch(() => undefined);
+    await clearPin().catch(() => undefined);
+    void api.patch('/api/me/profile', { lockEnabled: false }).catch(() => undefined);
+    finish(false);
+  }, [api, finish, setRequest]);
 
   const value = useMemo<LockValue>(
     () => ({
       enabled,
-      copy,
-      async setEnabled(v) {
-        await prefs.set('lockEnabled', v);
-        setEnabledState(v);
-        // The server keeps a copy for the export; the phone stays the authority.
-        void api.patch('/api/me/profile', { lockEnabled: v }).catch(() => undefined);
+      kind,
+      copy: biometricCopy(kind, Platform.OS),
+      setEnabled(v) {
+        return new Promise<boolean>((resolve) => {
+          if (v === enabledRef.current) {
+            resolve(v);
+            return;
+          }
+          settle(enabledRef.current);
+          resolver.current = resolve;
+          Keyboard.dismiss();
+          setRequest(
+            v ? { kind: 'setup', id: ++ids.current } : { kind: 'disable', id: ++ids.current },
+          );
+        });
       },
       lockNow() {
-        if (!enabled || !copy.unlock) return;
-        setLocked(true);
-        void unlock();
+        if (enabledRef.current) lockUp(false);
       },
     }),
-    [enabled, copy, api, unlock],
+    [enabled, kind, lockUp, setRequest, settle],
   );
+
+  // Under the lock's Modal while it opens or closes, and in the app switcher.
+  const covered = !checked || request != null || (away && enabled);
 
   return (
     <LockCtx.Provider value={value}>
       <View style={{ flex: 1 }}>
         {children}
-        {(locked || !checked) && (
-          <View
-            style={[StyleSheet.absoluteFill, styles.screen, { paddingBottom: insets.bottom + 32 }]}
-          >
-            {locked && (
-              <>
-                <View style={styles.center}>
-                  <Monogram width={120} />
-                  <View style={styles.row}>
-                    <LockSimple size={16} color={colors.bordeaux} weight="bold" />
-                    <Text style={styles.title}>Il vostro spazio è protetto</Text>
-                  </View>
-                  <Text style={styles.sub}>Solo voi due potete entrare.</Text>
-                </View>
-                <PrimaryButton label="Sblocca Noidue" onPress={() => void unlock()} />
-              </>
-            )}
+        {covered ? (
+          <View style={[StyleSheet.absoluteFill, st.cover]}>
+            {away ? <Monogram width={120} /> : null}
           </View>
-        )}
+        ) : null}
       </View>
+      <Modal
+        visible={request != null}
+        animationType="none"
+        statusBarTranslucent
+        navigationBarTranslucent
+        // Android's back button: a way out of setup, never out of the lock.
+        onRequestClose={() => {
+          if (requestRef.current && requestRef.current.kind !== 'unlock') cancel();
+        }}
+      >
+        <View style={st.modal}>
+          {request?.kind === 'setup' ? (
+            <PinSetup
+              key={request.id}
+              biometrics={kind !== 'none'}
+              onDone={onSetupDone}
+              onCancel={cancel}
+            />
+          ) : request ? (
+            <LockScreen
+              key={request.id}
+              purpose={request.kind}
+              auto={request.kind === 'disable' || request.auto}
+              kind={kind}
+              copy={biometricCopy(kind, Platform.OS)}
+              partner={partner}
+              authenticate={authenticate}
+              onSuccess={() => void onVerified()}
+              {...(request.kind === 'disable' ? { onCancel: cancel } : {})}
+              onSignOut={signOutFor}
+            />
+          ) : null}
+        </View>
+      </Modal>
     </LockCtx.Provider>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { backgroundColor: colors.cream, paddingHorizontal: 24, justifyContent: 'flex-end' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 18 },
-  title: { fontFamily: 'CormorantGaramond_600SemiBold', fontSize: 24, color: colors.bordeaux },
-  sub: { fontFamily: 'Nunito_400Regular', fontSize: 15, color: colors.soft },
+const st = StyleSheet.create({
+  cover: { backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center' },
+  modal: { flex: 1, backgroundColor: colors.cream },
 });

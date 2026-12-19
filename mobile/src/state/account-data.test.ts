@@ -27,7 +27,16 @@ describe('wipeAccountData', () => {
     );
     expect(cleared).toBe(true);
     expect(removed.sort()).toEqual(
-      ['draft:*', 'queued:*', 'lostAnswer', 'me', 'onboardingDone', 'lockEnabled', 'cycle'].sort(),
+      [
+        'draft:*',
+        'queued:*',
+        'lostAnswer',
+        'me',
+        'onboardingDone',
+        'lockEnabled',
+        'cycle',
+        'partnerName',
+      ].sort(),
     );
   });
 });

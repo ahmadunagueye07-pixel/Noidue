@@ -6,9 +6,18 @@ export const PIN_LENGTH = 4;
 export const PAUSE_AFTER = 5;
 export const PAUSE_MS = 60_000;
 export const SIGN_OUT_AFTER = 10;
+/** From this many attempts left, the pad says how many remain. */
+const WARN_FROM = 3;
 
 export function isValidPin(pin: string): boolean {
-  return /^\d{4}$/.test(pin);
+  return /^[0-9]{4}$/.test(pin);
+}
+
+/** The codes anyone tries first: one digit four times, or a straight run (1234, 9876). */
+export function isWeakPin(pin: string): boolean {
+  const d = [...pin].map(Number);
+  const steps = d.slice(1).map((n, i) => n - (d[i] ?? 0));
+  return steps.every((s) => s === 0) || steps.every((s) => s === 1) || steps.every((s) => s === -1);
 }
 
 /** What the next attempt must wait for, after `failures` wrong codes in a row. */
@@ -23,8 +32,27 @@ export function pinDigestInput(pin: string, salt: string): string {
   return `noidue-pin:${salt}:${pin}`;
 }
 
-/** Seconds left of the pause, for « Riprova tra 42 secondi ». */
+/**
+ * Seconds left of the pause, for « Riprova tra 42 secondi ». Never more than
+ * the pause itself, even when the phone's clock was set back.
+ */
 export function pauseLeft(lastFailureAt: number, failures: number, now: number): number {
   const { waitMs } = pinPolicy(failures);
-  return Math.max(0, Math.ceil((lastFailureAt + waitMs - now) / 1000));
+  const left = Math.ceil((lastFailureAt + waitMs - now) / 1000);
+  return Math.min(waitMs / 1000, Math.max(0, left));
+}
+
+/** The line under the dots: calm, and honest about what comes next. */
+export function pinNotice(
+  failures: number,
+  secondsLeft: number,
+  justFailed: boolean,
+): string | null {
+  if (failures <= 0) return null;
+  if (secondsLeft > 0)
+    return `Troppi tentativi. Riprova tra ${secondsLeft} ${secondsLeft === 1 ? 'secondo' : 'secondi'}.`;
+  const left = SIGN_OUT_AFTER - failures;
+  if (left <= WARN_FROM)
+    return `${left === 1 ? 'Ancora un tentativo' : `Ancora ${left} tentativi`}, poi dovrai accedere di nuovo.`;
+  return justFailed ? 'Codice non corretto. Riprova con calma.' : null;
 }

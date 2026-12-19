@@ -22,6 +22,13 @@ describe('messageFor', () => {
     expect(messageFor('NOT_FOUND')).toBe("Non c'è più: forse è appena stato eliminato.");
   });
 
+  it('après le verrou, la page de connexion dit pourquoi', () => {
+    expect(messageFor('LOCK_SIGNED_OUT')).toBe(
+      'Troppi codici non corretti: per sicurezza, accedi di nuovo.',
+    );
+    expect(messageFor('PIN_RESET')).toBe('Accedi di nuovo: poi potrai scegliere un nuovo codice.');
+  });
+
   it('aucun mot anglais technique', () => {
     for (const text of Object.values(MESSAGES)) {
       for (const word of ['error', 'failed', 'network', 'token']) {

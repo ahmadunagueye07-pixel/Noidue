@@ -72,7 +72,7 @@ pour l'administration.
 | 24 | Coach discret (contenus relus) | ⬜ | 4 |
 | 25 | Invitation par WhatsApp | ✅ | 1 |
 | 26 | Connexion Google / Apple | ✅ | 1 |
-| 27 | Verrouillage Face ID / code | 🟡 Face ID fait, code à 4 chiffres à faire | 2 |
+| 27 | Verrouillage Face ID / code | ✅ | 2 |
 | +1 | Stabilité : zéro erreur 503 | 🟡 tests OK, test de charge à faire | 9 |
 | +2 | 360 questions en italien natif | 🟡 30 questions de démonstration | 3 |
 | +3 | Prix en euros, sous celui de Paired | ⬜ | 7 |

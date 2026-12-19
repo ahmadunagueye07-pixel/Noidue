@@ -6,7 +6,7 @@ import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import { googleAvailable, googleIdToken } from '../../auth/google';
-import { AppleLogo, GoogleLogo, WifiSlash } from '../../components/icons';
+import { AppleLogo, GoogleLogo, LockSimple, WifiSlash } from '../../components/icons';
 import { StepHeader } from '../../components/inizio';
 import { Arch, Field, Notice, PrimaryButton, SocialButton, TextButton } from '../../components/ui';
 import { DEV_LOGIN } from '../../lib/config';
@@ -26,9 +26,20 @@ export default function Accedi() {
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [devOpen, setDevOpen] = useState(false);
   const [devName, setDevName] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (Platform.OS === 'ios') void AppleAuthentication.isAvailableAsync().then(setAppleAvailable);
+  }, []);
+
+  // The lock signed this phone out (too many wrong codes, or a forgotten one): say why, once.
+  useEffect(() => {
+    void (async () => {
+      const code = await prefs.get<string | null>('signInNotice', null);
+      if (code !== 'LOCK_SIGNED_OUT' && code !== 'PIN_RESET') return;
+      await prefs.remove('signInNotice');
+      setNotice(code);
+    })().catch(() => undefined);
   }, []);
 
   async function finish(path: string, body: unknown, which: Busy) {
@@ -100,6 +111,8 @@ export default function Accedi() {
               action="Riprova"
               onAction={error.retry}
             />
+          ) : notice ? (
+            <Notice icon={LockSimple} text={messageFor(notice)} />
           ) : null}
           {googleAvailable ? (
             <SocialButton

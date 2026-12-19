@@ -7,18 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Icon } from 'phosphor-react-native';
 import { ApiError } from '../../api/client';
 import type { CoupleState } from '../../api/types';
-import {
-  BellSimple,
-  CheckCircle,
-  EyeSlash,
-  ScanSmiley,
-  Users,
-  WifiSlash,
-} from '../../components/icons';
+import { BellSimple, CheckCircle, EyeSlash, Users, WifiSlash } from '../../components/icons';
 import { StepHeader } from '../../components/inizio';
 import { Eyebrow, H1, IconBubble, Notice, PrimaryButton, Toggle } from '../../components/ui';
 import { messageFor } from '../../lib/errors.it';
 import { useLock } from '../../lock/LockGate';
+import { kindIcon } from '../../lock/LockScreen';
 import { registerPush } from '../../lib/push';
 import { prefs } from '../../lib/storage';
 import { useCouple, useSession } from '../../state/session';
@@ -62,7 +56,12 @@ export default function Privacy() {
         ...(timezone ? { timezone } : {}),
       });
       qc.setQueryData(['couple'], state);
-      await lock.setEnabled(faceId);
+      // Turning the lock on opens the code setup; « Annulla » there comes back
+      // here, with the lock off, so the choice stays the person's.
+      if (!(await lock.setEnabled(faceId)) && faceId) {
+        setFaceId(false);
+        return;
+      }
       if (notif) await registerPush(api);
       await setOnboardingDone(true);
       router.replace('/inizio/benvenuti');
@@ -85,7 +84,7 @@ export default function Privacy() {
             text={`Risposte, messaggi e foto li vedete soltanto tu e ${partner}.`}
           />
           <Pledge
-            icon={ScanSmiley}
+            icon={kindIcon(lock.kind)}
             title={lock.copy.title}
             text="Chat, risposte e giardini segreti restano chiusi, anche se il telefono passa di mano."
             toggle={{ on: faceId, set: setFaceId }}
