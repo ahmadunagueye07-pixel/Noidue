@@ -55,33 +55,26 @@ export function emptyDrafts(): Drafts {
   ) as Drafts;
 }
 
+/** Choosing a project is enough: « Quando? » and « Primo passo » can wait for Noi. */
 export function checkProjects(d: Drafts): { ok: boolean; hint: string } {
   const chosen = PROJECTS.filter((p) => d[p.type].on);
   if (!chosen.length) return { ok: false, hint: '' };
-  for (const p of chosen) {
-    const v = d[p.type];
-    const miss: string[] = [];
-    if (p.type === 'ALTRO' && !v.nome.trim()) miss.push('il nome');
-    if (!v.quando.trim()) miss.push('la data');
-    if (!v.passo.trim()) miss.push('il primo passo');
-    if (miss.length) {
-      const what =
-        miss.length === 1 ? miss[0] : `${miss.slice(0, -1).join(', ')} e ${miss[miss.length - 1]}`;
-      return { ok: false, hint: `Per ${p.name} ${miss.length > 1 ? 'mancano' : 'manca'} ${what}.` };
-    }
-  }
+  const unnamed = chosen.find((p) => p.type === 'ALTRO' && !d[p.type].nome.trim());
+  if (unnamed) return { ok: false, hint: `Per ${unnamed.name} manca il nome.` };
   return { ok: true, hint: '' };
 }
 
 export function toPayload(d: Drafts) {
   return PROJECTS.filter((p) => d[p.type].on).map((p) => {
     const v = d[p.type];
+    const quando = v.quando.trim().slice(0, 60);
+    // The server keeps step titles to 120 characters.
+    const passo = v.passo.trim().slice(0, 120);
     return {
       type: p.type,
       title: p.type === 'ALTRO' ? v.nome.trim().slice(0, 60) : p.name,
-      targetLabel: v.quando.trim().slice(0, 60),
-      // The server keeps step titles to 120 characters.
-      firstStep: v.passo.trim().slice(0, 120),
+      ...(quando ? { targetLabel: quando } : {}),
+      ...(passo ? { firstStep: passo } : {}),
     };
   });
 }

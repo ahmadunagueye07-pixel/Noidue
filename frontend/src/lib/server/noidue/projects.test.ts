@@ -82,6 +82,13 @@ describeDb('life projects', () => {
     expect(kept).toMatchObject({ goalCents: 900_000, savedCents: 315_000 });
   });
 
+  it('saving again without a date clears the one written before', async () => {
+    const { g } = await pair();
+    await saveOnboardingProjects(g, [{ type: 'CASA', title: 'Casa', targetLabel: 'fine 2027' }]);
+    const again = await saveOnboardingProjects(g, [{ type: 'CASA', title: 'Casa' }]);
+    expect(again.projects[0]).toMatchObject({ targetLabel: null });
+  });
+
   it('a save deletes only the projects it names: the partner’s survive', async () => {
     const { g, m } = await pair();
     // Both partners on the projects step at once: Marco never saw Giulia's list.

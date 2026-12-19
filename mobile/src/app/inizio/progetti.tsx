@@ -190,14 +190,14 @@ function ProjectsForm({ header }: { header: ReactNode }) {
                       />
                     ) : null}
                     <Field
-                      label="Quando?"
+                      label="Quando? (facoltativo)"
                       placeholder={p.phQ}
                       value={v.quando}
                       maxLength={60}
                       onChangeText={(t) => update(p.type, { quando: t })}
                     />
                     <Field
-                      label="Primo passo"
+                      label="Primo passo (facoltativo)"
                       placeholder={p.phP}
                       value={v.passo}
                       maxLength={120}

@@ -32,13 +32,28 @@ describe('progetti', () => {
     expect(checkProjects(emptyDrafts())).toEqual({ ok: false, hint: '' });
   });
 
-  it('dit quel champ manque, en italien', () => {
+  it('la data et le premier pas sont facultatifs : choisir un projet suffit', () => {
     const d = emptyDrafts();
-    d.MATRIMONIO = { on: true, nome: '', quando: 'Giugno 2027', passo: '' };
-    expect(checkProjects(d)).toEqual({ ok: false, hint: 'Per Matrimonio manca il primo passo.' });
-    d.MATRIMONIO = { on: true, nome: '', quando: 'Giugno 2027', passo: 'Visitare la villa' };
-    d.ALTRO = { on: true, nome: '', quando: '', passo: 'x' };
-    expect(checkProjects(d)).toEqual({ ok: false, hint: 'Per Altro mancano il nome e la data.' });
+    d.MATRIMONIO = { on: true, nome: '', quando: '', passo: '' };
+    expect(checkProjects(d)).toEqual({ ok: true, hint: '' });
+    d.VIAGGIO = { on: true, nome: '', quando: '   ', passo: 'Scegliere tre mete' };
+    expect(checkProjects(d)).toEqual({ ok: true, hint: '' });
+  });
+
+  it('Altro demande seulement un nom, en italien', () => {
+    const d = emptyDrafts();
+    d.ALTRO = { on: true, nome: '  ', quando: 'Estate', passo: 'x' };
+    expect(checkProjects(d)).toEqual({ ok: false, hint: 'Per Altro manca il nome.' });
+  });
+
+  it('un champ laissé vide ne part pas au serveur', () => {
+    const d = emptyDrafts();
+    d.CASA = { on: true, nome: '', quando: ' ', passo: '' };
+    d.BEBE = { on: true, nome: '', quando: '', passo: 'Parlarne a cena' };
+    expect(toPayload(d)).toEqual([
+      { type: 'CASA', title: 'Casa' },
+      { type: 'BEBE', title: 'Bebè', firstStep: 'Parlarne a cena' },
+    ]);
   });
 
   it('payload serveur : titre = nom du projet, ou le nom choisi pour Altro', () => {
