@@ -258,6 +258,7 @@ export async function runRitualTick(
           userId: m.userId,
           kind: 'ritual',
           dedupeKey: ritualKey(c.id, m.userId),
+          scheduledAt: now,
         });
         ritual++;
       }
@@ -283,8 +284,14 @@ export async function runRitualTick(
         await enqueuePush(
           prisma,
           answered.has(`${c.id}:${other.userId}`)
-            ? { userId: m.userId, kind: 'reminder', dedupeKey: key, nome: other.user.firstName }
-            : { userId: m.userId, kind: 'flame_risk', dedupeKey: key },
+            ? {
+                userId: m.userId,
+                kind: 'reminder',
+                dedupeKey: key,
+                nome: other.user.firstName,
+                scheduledAt: now,
+              }
+            : { userId: m.userId, kind: 'flame_risk', dedupeKey: key, scheduledAt: now },
         );
         reminder++;
       }
@@ -362,6 +369,7 @@ export async function runMorningTick(deps: { now?: Date } = {}): Promise<{ morni
         kind: 'morning_mood',
         dedupeKey: key(m.userId),
         nome: partner?.user.firstName ?? null,
+        scheduledAt: now,
       });
     }
   }

@@ -114,6 +114,7 @@ export async function setMood(
         kind: 'partner_mood',
         dedupeKey: `mood:${couple.id}:${userId}:${day}:${localTime(now, couple.timezone).slice(0, 2)}`,
         nome: me?.firstName ?? null,
+        scheduledAt: now,
       });
     }
   });
@@ -141,6 +142,7 @@ export async function sendTiPenso(userId: string, now = new Date()): Promise<voi
       kind: 'ti_penso',
       dedupeKey: `${prefix}${now.getTime()}`,
       nome: me?.firstName ?? null,
+      scheduledAt: now,
     });
   });
 }

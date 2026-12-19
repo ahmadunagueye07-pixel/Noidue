@@ -308,6 +308,7 @@ export async function updateStep(
         dedupeKey: `step:${stepId}`,
         nome: m.me.firstName,
         vars: { vicini: VICINI[step.project.type as ProjectType] ?? VICINI.ALTRO },
+        scheduledAt: now,
       });
   });
   return projectDTO(projectId);

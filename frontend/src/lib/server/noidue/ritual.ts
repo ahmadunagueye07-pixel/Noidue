@@ -198,6 +198,7 @@ export async function sealAnswer(
         kind: 'partner_answered',
         dedupeKey: `answered:${couple.id}:${input.day}:${partnerId}`,
         nome: me?.firstName ?? null,
+        scheduledAt: now,
       });
     });
   } catch (err) {

@@ -219,7 +219,14 @@ describeDb('drainPushJobs', () => {
   it('forgets a token Expo reports as DeviceNotRegistered', async () => {
     const { g, m } = await pair(rome('10:00'));
     await testDb.pushJob.create({
-      data: { userId: m, kind: 'ti_penso', title: 't', body: 'b', dedupeKey: 'k1' },
+      data: {
+        userId: m,
+        kind: 'ti_penso',
+        title: 't',
+        body: 'b',
+        dedupeKey: 'k1',
+        scheduledAt: rome('20:45'),
+      },
     });
     const fetch = vi.fn(
       async () =>
@@ -241,7 +248,14 @@ describeDb('drainPushJobs', () => {
     const { m } = await pair(rome('10:00'));
     await testDb.user.update({ where: { id: m }, data: { pushToken: null } });
     await testDb.pushJob.create({
-      data: { userId: m, kind: 'ti_penso', title: 't', body: 'b', dedupeKey: 'k2' },
+      data: {
+        userId: m,
+        kind: 'ti_penso',
+        title: 't',
+        body: 'b',
+        dedupeKey: 'k2',
+        scheduledAt: rome('20:45'),
+      },
     });
     const fetch = expoOk(0);
     await drainPushJobs({ fetch, now: rome('20:46') });
@@ -254,7 +268,14 @@ describeDb('drainPushJobs', () => {
   it('retries on network failure, then gives up after 5 attempts', async () => {
     const { m } = await pair(rome('10:00'));
     await testDb.pushJob.create({
-      data: { userId: m, kind: 'ti_penso', title: 't', body: 'b', dedupeKey: 'k3' },
+      data: {
+        userId: m,
+        kind: 'ti_penso',
+        title: 't',
+        body: 'b',
+        dedupeKey: 'k3',
+        scheduledAt: rome('20:45'),
+      },
     });
     const fetch = vi.fn(async () => {
       throw new Error('offline');

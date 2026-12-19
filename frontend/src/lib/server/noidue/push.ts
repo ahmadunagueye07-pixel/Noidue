@@ -76,8 +76,11 @@ export interface EnqueuePushInput {
   nome?: string | null;
   /** Other `{placeholders}` of the copy (never an answer, a message or a step title). */
   vars?: Record<string, string>;
-  /** Not before this instant (default: now). */
-  scheduledAt?: Date;
+  /**
+   * Not before this instant: the caller's own clock (`now`), so a job
+   * queued under an injected clock is due under that same clock.
+   */
+  scheduledAt: Date;
 }
 
 type PushTx = Pick<Prisma.TransactionClient, 'pushJob'>;
@@ -101,7 +104,7 @@ export async function enqueuePush(tx: PushTx, input: EnqueuePushInput): Promise<
         title: fill(copy.title),
         body: fill(copy.body),
         data: { kind: input.kind, screen: TARGET[input.kind] },
-        ...(input.scheduledAt ? { scheduledAt: input.scheduledAt } : {}),
+        scheduledAt: input.scheduledAt,
       },
     ],
     skipDuplicates: true,

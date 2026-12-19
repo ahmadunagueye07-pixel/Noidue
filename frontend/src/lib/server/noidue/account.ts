@@ -52,6 +52,7 @@ export async function leaveCouple(userId: string, now = new Date()): Promise<voi
       kind: 'partner_left',
       dedupeKey: `left:${mine.coupleId}:${now.getTime()}`,
       nome: mine.user.firstName,
+      scheduledAt: now,
     });
   });
 }
@@ -69,7 +70,7 @@ export async function purgeClosedCouples(now = new Date()): Promise<number> {
  * projects) and any space they had left. The partner is told, the Sign in
  * with Apple token revoked. Running it twice is harmless.
  */
-export async function deleteAccount(userId: string): Promise<void> {
+export async function deleteAccount(userId: string, now = new Date()): Promise<void> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { firstName: true, appleRefreshToken: true },
@@ -91,6 +92,7 @@ export async function deleteAccount(userId: string): Promise<void> {
           kind: 'space_closed',
           dedupeKey: `closed:${mine.coupleId}`,
           nome: user.firstName,
+          scheduledAt: now,
         });
       await tx.couple.delete({ where: { id: mine.coupleId } });
     }
