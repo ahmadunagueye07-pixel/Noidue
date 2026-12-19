@@ -1,17 +1,17 @@
-// Barre à 5 onglets de la maquette : actif en terracotta, point doré dessous.
+// Barre d'onglets de la maquette : actif en terracotta, point doré dessous.
+// 4 onglets en V1 : le Chat de la maquette est gardé pour la V2.
 import { Redirect } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/tabs';
 import type { Icon } from 'phosphor-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChatCircle, Feather, InfinityLoop, PuzzlePiece, SunHorizon } from '../../components/icons';
+import { Feather, InfinityLoop, PuzzlePiece, SunHorizon } from '../../components/icons';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
 const TABS: Record<string, { label: string; icon: Icon }> = {
   oggi: { label: 'Oggi', icon: SunHorizon },
   domanda: { label: 'Domanda', icon: Feather },
-  chat: { label: 'Chat', icon: ChatCircle },
   giochi: { label: 'Giochi', icon: PuzzlePiece },
   noi: { label: 'Noi', icon: InfinityLoop },
 };
@@ -69,7 +69,6 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="oggi" />
       <Tabs.Screen name="domanda" />
-      <Tabs.Screen name="chat" />
       <Tabs.Screen name="giochi" />
       <Tabs.Screen name="noi" />
     </Tabs>

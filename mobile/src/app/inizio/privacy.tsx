@@ -90,15 +90,15 @@ export default function Privacy() {
           <Pledge
             icon={Users}
             title="Solo voi due"
-            text={`Risposte, messaggi e foto li vedete soltanto tu e ${partner}.`}
+            text={`Risposte, progetti e foto li vedete soltanto tu e ${partner}.`}
           />
           <Pledge
             icon={kindIcon(lock.kind)}
             title={lock.copy.title}
             text={
               joiner
-                ? 'Chat e risposte restano chiuse, anche se il telefono passa di mano.'
-                : 'Chat, risposte e giardini segreti restano chiusi, anche se il telefono passa di mano.'
+                ? 'Le risposte restano chiuse, anche se il telefono passa di mano.'
+                : 'Risposte e giardini segreti restano chiusi, anche se il telefono passa di mano.'
             }
             toggle={{ on: faceId, set: setFaceId }}
           />

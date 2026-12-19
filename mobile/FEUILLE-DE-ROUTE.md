@@ -24,13 +24,14 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   est faite, et il ne reste aucune faille grave.
 - **Préparation des stores :** la connexion Google native et les réglages de
   construction (EAS) sont prêts. Le guide des comptes est dans [STORES.md](STORES.md).
-- **Écrans des maquettes :** 55 états sur 100 sont faits, 2 sont commencés et
-  43 restent à faire. Le détail est juste en dessous.
+- **Écrans des maquettes :** le Chat (7 états) est gardé pour la V2, votre
+  décision du 19 décembre. La V1 compte donc 93 états : 55 sont faits, 2 sont
+  commencés et 36 restent à faire. Le détail est juste en dessous.
 
 ### Les écrans, maquette par maquette
 
 L'artefact de design contient 9 maquettes et 100 états : 85 pour l'app et 15
-pour l'administration.
+pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compte 93.
 
 ✅ fait · 🟡 commencé · ⬜ à faire
 
@@ -40,12 +41,12 @@ pour l'administration.
 | 02 Marco | 11 | 11 | 0 | 0 | — | 2 |
 | 03 Oggi | 8 | 6 | 0 | 2 | le parcours de 7 soirs (ouvert, terminé) | 3 |
 | 04 Domanda | 7 | 7 | 0 | 0 | les réactions et la série affichée | 3 |
-| 05 Chat | 7 | 0 | 0 | 7 | tout | 4 |
+| 05 Chat | 7 | — | — | — | gardé pour la V2 (votre décision du 19 décembre) | V2 |
 | 06 Giochi | 16 | 0 | 0 | 16 | tout (les pages Premium à la tranche 7) | 6 et 7 |
 | 07 Noi | 9 | 5 | 1 | 3 | la photo du jour, le jardin secret (fermé, ouvert) et la rangée de souvenirs de l'exemple | 5 |
 | 08 Impostazioni | 11 | 10 | 1 | 0 | la carte « 1 abbonamento per due » de l'écran principal | 7 |
 | 09 Admin | 15 | 0 | 0 | 15 | tout | 8 |
-| **Total** | **100** | **55** | **2** | **43** | | |
+| **Total V1** | **93** | **55** | **2** | **36** | sans les 7 états du Chat (V2) | |
 
 ## 2. Les 27 fonctions du cahier (§11)
 
@@ -65,10 +66,10 @@ pour l'administration.
 | 10 | 1 abonnement pour deux, essai de 7 jours | ⬜ | 7 |
 | 11 | Météo du couple (5 humeurs, action douce, semaine) | ✅ | 1 |
 | 12 | Flamme quotidienne | ✅ | 1 |
-| 13 | Chat privé à deux | ⬜ | 4 |
-| 14 | Messages vocaux | ⬜ | 4 |
+| 13 | Chat privé à deux | ⬜ **V2** (votre décision, voir § 6) | — |
+| 14 | Messages vocaux | ⬜ **V2** (avec le Chat) | — |
 | 15 | Appels audio et vidéo | ⬜ **V2** (voir § 6) | — |
-| 16 | « Ti penso » | 🟡 fait dans Oggi, à ajouter dans Chat | 4 |
+| 16 | « Ti penso » | ✅ dans Oggi et Domanda (dans le Chat en V2) | 1 |
 | 17 | Souvenirs en photos et vidéos | ⬜ | 5 |
 | 18 | 10 jeux rangés par envie | ⬜ | 6 |
 | 19 | Projets de vie détaillés | ✅ (les photos des projets arrivent avec les souvenirs) | 2 et 5 |
@@ -76,7 +77,7 @@ pour l'administration.
 | 21 | Cycle et grossesse : le réglage de partage | ✅ | 2 |
 | 22 | Jardins secrets verrouillés | ⬜ | 5 |
 | 23 | Épargne des projets | ✅ | 2 |
-| 24 | Coach discret (contenus relus) | ⬜ | 4 |
+| 24 | Coach discret (contenus relus) | ⬜ **V2** (le cahier le place dans le Chat) | — |
 | 25 | Invitation par WhatsApp | ✅ | 1 |
 | 26 | Connexion Google / Apple | ✅ | 1 |
 | 27 | Verrouillage Face ID / code | ✅ | 2 |
@@ -84,8 +85,9 @@ pour l'administration.
 | +2 | 360 questions en italien natif | 🟡 30 questions de démonstration | 3 |
 | +3 | Prix en euros, sous celui de Paired | ⬜ | 7 |
 
-**Bilan :** 12 fonctions faites, 4 commencées, 13 à faire, et 1 reportée en V2
-comme le cahier le permet.
+**Bilan :** 13 fonctions faites, 3 commencées, 10 à faire pour la V1, et 4
+gardées pour la V2 : le chat, les vocaux et le coach par votre décision, les
+appels comme le cahier le permet.
 
 ## 3. Ce que les stores exigent en plus
 
@@ -94,7 +96,8 @@ comme le cahier le permet.
 - **Politique de confidentialité en italien**, publiée en ligne avant le
   lancement, ainsi que les conditions d'utilisation.
 - **Aucun écran « In arrivo » :** Apple refuse les apps qui ont l'air
-  inachevées. Les onglets Chat, Giochi et Noi doivent donc être construits.
+  inachevées. Giochi et la fin de Noi doivent donc être construits. L'onglet
+  Chat, gardé pour la V2, est retiré de l'app.
 - **Abonnement uniquement par les stores**, avec un bouton « Ripristina
   acquisti » (restaurer ses achats) et les conditions affichées avant l'achat.
 - **Jeux « Piccante » et « Torride » :** ils doivent rester suggestifs, jamais
@@ -107,7 +110,7 @@ comme le cahier le permet.
 ## 4. Les tranches restantes, dans l'ordre
 
 Chaque tranche suit les maquettes de l'artefact : Marco, Noi, Impostazioni,
-Chat, Giochi et Admin.
+Giochi et Admin. Le Chat est gardé pour la V2.
 
 **Tranche 2 — Noi et confiance** (obligatoire pour les stores) — ✅ terminée
 - L'écran Noi et les réglages : heure du rituel, notifications (dont la météo
@@ -132,9 +135,10 @@ Chat, Giochi et Admin.
   jours figés : un brouillon que j'écris, marqué « à relire par un natif ».
 - *Critère de sortie :* 360 questions relues et validées par votre relecteur.
 
-**Tranche 4 — Chat**
-- Les messages, les vocaux, « Ti penso » dans le chat, et le coach discret
-  (des contenus écrits et relus, sans intelligence artificielle en V1).
+**Tranche 4 — Chat : retirée de la V1, gardée pour la V2** (votre décision du
+19 décembre 2026)
+- En V2 : les messages, les vocaux, « Ti penso » dans le chat, la discussion
+  liée à la question du soir et le coach discret (des contenus écrits et relus).
 
 **Tranche 5 — Souvenirs**
 - Les photos et vidéos, la photo du jour partagée, les photos liées aux
@@ -186,10 +190,14 @@ Chat, Giochi et Admin.
 
 ## 6. Décisions de chef de projet
 
+- **Chat en V2 (votre décision du 19 décembre 2026).** La V1 n'a pas de chat :
+  ni messages, ni vocaux, ni coach discret (le cahier le place dans le Chat).
+  L'onglet Chat et le bouton « Parlatene in Chat » sont retirés : la barre passe
+  à 4 onglets. « Ti penso » reste dans Oggi et dans Domanda.
 - **Appels audio et vidéo en V2.** Le cahier le permet (« V1 si stable, sinon
   V2 »), et une V1 sans appels vaut mieux qu'une V1 avec des appels instables.
-- **Pas de service payant au cœur du produit** (§13). Le chat et les jeux à deux
-  passent par le serveur Noidue lui-même.
+- **Pas de service payant au cœur du produit** (§13). Les jeux à deux (et le
+  chat en V2) passent par le serveur Noidue lui-même.
 - **Contenu :** je rédige des brouillons (questions, jeux, coach), toujours
   marqués « à relire par un natif ». Rien n'est présenté comme définitif sans
   votre relecteur.

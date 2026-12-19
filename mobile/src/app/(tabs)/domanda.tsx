@@ -18,7 +18,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import { todayKey, useSealAnswer, useTiPenso, useToday } from '../../api/hooks';
-import { ChatCircle, ClockCounterClockwise, Flame, Heart, WifiSlash } from '../../components/icons';
+import { ClockCounterClockwise, Flame, Heart, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import {
   ConfirmSeal,
@@ -230,16 +230,6 @@ export default function Domanda() {
               <Pressable accessibilityRole="button" onPress={sendTiPenso} style={styles.afterBtn}>
                 <Heart size={18} color={colors.bordeaux} />
                 <Text style={styles.afterText}>Ti penso</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: true }}
-                accessibilityHint="Presto"
-                onPress={() => toast.show('La Chat arriva presto.')}
-                style={[styles.afterBtn, { opacity: 0.55 }]}
-              >
-                <ChatCircle size={18} color={colors.bordeaux} />
-                <Text style={styles.afterText}>Parlatene in Chat</Text>
               </Pressable>
             </View>
             {t.flame && t.flame.days > 0 ? (

@@ -31,7 +31,8 @@ sur deux téléphones. Pour la mise en ligne et les stores, voir [STORES.md](STO
 - **Notifications** : la question du soir, « X a répondu », rappel, humeur,
   « Ti penso » (petit cœur animé + vibration quand l'app est ouverte).
   Toucher une notification ouvre le bon écran.
-- Chat et Giochi affichent « In arrivo, presto. » (prochaines tranches).
+- Giochi affiche « In arrivo, presto. » (tranche 6). Le Chat est gardé pour la
+  V2 : la V1 a 4 onglets (Oggi, Domanda, Giochi, Noi).
 
 **Règle d'or, vérifiée par des tests automatiques et dans le navigateur :** la réponse de
 l'autre ne quitte jamais le serveur tant que vous n'avez pas scellé la vôtre.
@@ -114,7 +115,8 @@ affiche le code et les liens vers les stores.
 L'état des lieux complet et la suite sont dans
 **[FEUILLE-DE-ROUTE.md](FEUILLE-DE-ROUTE.md)**.
 
-- Chat, Giochi, la photo du jour et le jardin secret ne sont pas encore construits.
+- Giochi, la photo du jour et le jardin secret ne sont pas encore construits ; le
+  Chat viendra en V2.
 - **Expo Go** (l'app de test du store) ne suffit pas pour essayer Noidue sur un
   téléphone : la connexion Google y est absente et Apple n'y est pas acceptée
   par le serveur. Il faut une version de test installable (EAS, voir STORES.md)

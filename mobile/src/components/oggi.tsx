@@ -13,7 +13,6 @@ import {
   ArrowsClockwise,
   BabyCarriage,
   Champagne,
-  ChatCircle,
   Cloud,
   CloudLightning,
   CloudRain,
@@ -280,18 +279,18 @@ export function RitualCard({
 export function GentleActions({
   partner,
   partnerLow,
-  onWrite,
+  onTiPenso,
   onGame,
   onSweet,
 }: {
   partner: string;
   partnerLow: boolean;
-  onWrite: () => void;
+  onTiPenso: () => void;
   onGame: () => void;
   onSweet: () => void;
 }) {
   const items: { label: string; icon: Icon; bg: string; onPress: () => void }[] = [
-    { label: 'Scrivetevi', icon: ChatCircle, bg: 'rgba(233,195,192,.4)', onPress: onWrite },
+    { label: 'Ti penso', icon: Heart, bg: 'rgba(233,195,192,.4)', onPress: onTiPenso },
     { label: 'Un gioco dolce', icon: PuzzlePiece, bg: 'rgba(126,143,110,.17)', onPress: onGame },
     { label: 'Una domanda dolce', icon: Feather, bg: 'rgba(233,195,192,.4)', onPress: onSweet },
   ];

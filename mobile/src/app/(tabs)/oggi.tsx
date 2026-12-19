@@ -147,7 +147,7 @@ export default function Oggi() {
         <GentleActions
           partner={partner}
           partnerLow={isPartnerLow(t.mood)}
-          onWrite={sendTiPenso}
+          onTiPenso={sendTiPenso}
           onGame={() => router.push('/(tabs)/giochi')}
           onSweet={() => setSweetOpen(true)}
         />
