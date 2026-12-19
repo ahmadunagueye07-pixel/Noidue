@@ -1,0 +1,209 @@
+# Noidue — état des lieux et feuille de route jusqu'aux stores
+
+**Règle du projet :** rien ne part sur les stores tant que la V1 du cahier des
+charges (§16) n'est pas complète, testée et auditée, sans aucun problème restant.
+Les critères de recette du §18 servent de liste de contrôle finale.
+
+## 1. Où on en est (15 décembre 2026)
+
+- **Tranche 1, « la boucle du soir » :** terminée. Elle couvre Inizio, Oggi,
+  Domanda, les notifications, le mode hors ligne et le verrou Face ID.
+- **Deux audits complets du code :** 20 problèmes trouvés, 20 corrigés, chacun
+  avec un test automatique.
+- **Tests :** 725 tests côté serveur et 63 côté application, tous verts. Le test à
+  deux partenaires passe : la règle d'or est respectée et les réponses s'ouvrent
+  en moins d'une seconde (le cahier exige moins de 5 s).
+- **Vérifications automatiques de GitHub :** au vert. La mise à jour de sécurité
+  est faite, et il ne reste aucune faille grave.
+- **Préparation des stores :** la connexion Google native et les réglages de
+  construction (EAS) sont prêts. Le guide des comptes est dans [STORES.md](STORES.md).
+- **Écrans des maquettes :** 55 états sur 100 sont faits, 2 sont commencés et
+  43 restent à faire. Le détail est juste en dessous.
+
+### Les écrans, maquette par maquette
+
+L'artefact de design contient 9 maquettes et 100 états : 85 pour l'app et 15
+pour l'administration.
+
+✅ fait · 🟡 commencé · ⬜ à faire
+
+| Maquette | États | ✅ | 🟡 | ⬜ | Ce qui manque | Tranche |
+|---|---|---|---|---|---|---|
+| 01 Inizio | 16 | 16 | 0 | 0 | — | 1 |
+| 02 Marco | 11 | 11 | 0 | 0 | — | 2 |
+| 03 Oggi | 8 | 6 | 0 | 2 | le parcours de 7 soirs (ouvert, terminé) | 3 |
+| 04 Domanda | 7 | 7 | 0 | 0 | les réactions et la série affichée | 3 |
+| 05 Chat | 7 | 0 | 0 | 7 | tout | 4 |
+| 06 Giochi | 16 | 0 | 0 | 16 | tout (les pages Premium à la tranche 7) | 6 et 7 |
+| 07 Noi | 9 | 5 | 1 | 3 | la photo du jour, le jardin secret (fermé, ouvert) et la rangée de souvenirs de l'exemple | 5 |
+| 08 Impostazioni | 11 | 10 | 1 | 0 | la carte « 1 abbonamento per due » de l'écran principal | 7 |
+| 09 Admin | 15 | 0 | 0 | 15 | tout | 8 |
+| **Total** | **100** | **55** | **2** | **43** | | |
+
+## 2. Les 27 fonctions du cahier (§11)
+
+✅ fait · 🟡 commencé · ⬜ à faire
+
+| # | Fonction | État | Tranche |
+|---|---|---|---|
+| 1 | Rituel du soir (Oggi) | ✅ | 1 |
+| 2 | Question du jour et réponses verrouillées | ✅ | 1 |
+| 3 | Série (streak) des réponses | 🟡 calculée, pas encore affichée | 3 |
+| 4 | Parcours thématiques de 7 jours | ⬜ | 3 |
+| 5 | Quiz « devinez sa réponse » | ⬜ | 6 |
+| 6 | Dessins à deux | ⬜ | 6 |
+| 7 | Photo partagée du jour | ⬜ | 5 |
+| 8 | Défi de la semaine | ⬜ | 6 |
+| 9 | Rappel du soir et archive des réponses | ✅ | 1 |
+| 10 | 1 abonnement pour deux, essai de 7 jours | ⬜ | 7 |
+| 11 | Météo du couple (5 humeurs, action douce, semaine) | ✅ | 1 |
+| 12 | Flamme quotidienne | ✅ | 1 |
+| 13 | Chat privé à deux | ⬜ | 4 |
+| 14 | Messages vocaux | ⬜ | 4 |
+| 15 | Appels audio et vidéo | ⬜ **V2** (voir § 6) | — |
+| 16 | « Ti penso » | 🟡 fait dans Oggi, à ajouter dans Chat | 4 |
+| 17 | Souvenirs en photos et vidéos | ⬜ | 5 |
+| 18 | 10 jeux rangés par envie | ⬜ | 6 |
+| 19 | Projets de vie détaillés | ✅ (les photos des projets arrivent avec les souvenirs) | 2 et 5 |
+| 20 | Comptes à rebours | ✅ dans Oggi et dans Noi | 2 |
+| 21 | Cycle et grossesse : le réglage de partage | ✅ | 2 |
+| 22 | Jardins secrets verrouillés | ⬜ | 5 |
+| 23 | Épargne des projets | ✅ | 2 |
+| 24 | Coach discret (contenus relus) | ⬜ | 4 |
+| 25 | Invitation par WhatsApp | ✅ | 1 |
+| 26 | Connexion Google / Apple | ✅ | 1 |
+| 27 | Verrouillage Face ID / code | ✅ | 2 |
+| +1 | Stabilité : zéro erreur 503 | 🟡 tests OK, test de charge à faire | 9 |
+| +2 | 360 questions en italien natif | 🟡 30 questions de démonstration | 3 |
+| +3 | Prix en euros, sous celui de Paired | ⬜ | 7 |
+
+**Bilan :** 12 fonctions faites, 4 commencées, 13 à faire, et 1 reportée en V2
+comme le cahier le permet.
+
+## 3. Ce que les stores exigent en plus
+
+- **Suppression du compte dans l'app**, avec export de ses données avant
+  suppression. Apple, Google et le RGPD l'exigent, le cahier aussi (§15, §18).
+- **Politique de confidentialité en italien**, publiée en ligne avant le
+  lancement, ainsi que les conditions d'utilisation.
+- **Aucun écran « In arrivo » :** Apple refuse les apps qui ont l'air
+  inachevées. Les onglets Chat, Giochi et Noi doivent donc être construits.
+- **Abonnement uniquement par les stores**, avec un bouton « Ripristina
+  acquisti » (restaurer ses achats) et les conditions affichées avant l'achat.
+- **Jeux « Piccante » et « Torride » :** ils doivent rester suggestifs, jamais
+  explicites, avec un classement d'âge adapté (17+ chez Apple).
+- **Un accès de démonstration pour les vérificateurs :** un compte déjà en
+  couple, pour qu'ils puissent tout essayer.
+- **Les questionnaires de confidentialité** des deux stores (App Privacy chez
+  Apple, Sécurité des données chez Google).
+
+## 4. Les tranches restantes, dans l'ordre
+
+Chaque tranche suit les maquettes de l'artefact : Marco, Noi, Impostazioni,
+Chat, Giochi et Admin.
+
+**Tranche 2 — Noi et confiance** (obligatoire pour les stores)
+- L'écran Noi et les réglages : heure du rituel, notifications (dont la météo
+  du matin, en option), Face ID, réglage du partage du cycle.
+- L'écran verrouillé des maquettes, avec le code à 4 chiffres en secours du
+  Face ID.
+- Les états de Marco qui manquent : l'écran « Giulia ti aspetta », le cas
+  « déjà dans un autre espace », la confirmation des projets de Giulia et
+  « Ne parliamo ».
+- Le compte : se déconnecter, quitter le couple, exporter ses données,
+  supprimer son compte (avec confirmation).
+- Les pages légales en italien, servies par le serveur Noidue.
+- Les projets de vie détaillés : étapes, responsables, compte à rebours,
+  épargne, célébration (avec la notification « étape terminée »). Les comptes
+  à rebours des dates importantes, dans Oggi et dans Noi.
+- *Critère de sortie :* la suppression efface tout et le confirme. Les projets
+  types (Matrimonio en 9 étapes, Bebè en 5) sont conformes aux maquettes.
+
+**Tranche 3 — Domanda complète**
+- Les réactions aux réponses, la série affichée, les parcours de 7 jours.
+- Le catalogue de 360 questions classées par registre, avec les 30 premiers
+  jours figés : un brouillon que j'écris, marqué « à relire par un natif ».
+- *Critère de sortie :* 360 questions relues et validées par votre relecteur.
+
+**Tranche 4 — Chat**
+- Les messages, les vocaux, « Ti penso » dans le chat, et le coach discret
+  (des contenus écrits et relus, sans intelligence artificielle en V1).
+
+**Tranche 5 — Souvenirs**
+- Les photos et vidéos, la photo du jour partagée, les photos liées aux
+  projets, et les jardins secrets verrouillés. Les fichiers ne sont lisibles que
+  par les deux partenaires.
+
+**Tranche 6 — Giochi**
+- Les 10 jeux rangés par envie (Dolce, Piccante, Torride), le quiz « devinez
+  sa réponse », les dessins à deux et le défi de la semaine. Les textes des jeux
+  sont écrits en italien et relus par un natif.
+
+**Tranche 7 — Abonnement**
+- L'essai de 7 jours, la règle « 1 abonnement = 2 », le prix en euros et le
+  niveau Torride réservé au Premium. À la fin de l'abonnement, souvenirs,
+  archive et projets restent consultables.
+- Les achats se testent en mode « bac à sable » des stores : rien n'est public.
+
+**Tranche 8 — Administration** (maquette 09)
+- Un espace web réservé au porteur de projet, sur ordinateur et sur téléphone,
+  en français et en italien : tableau de bord, abonnements, coupons de réduction
+  et supervision (alertes, erreurs, santé du service).
+- Une connexion protégée par une vérification en deux étapes.
+- **Des compteurs anonymes uniquement :** l'administration ne voit jamais les
+  réponses, les messages ni les photos des couples.
+- Les coupons passent par les offres des stores (Apple et Google Play).
+- *Critère de sortie :* les 15 états de la maquette sont conformes, et aucun
+  écran ne permet de lire le contenu d'un couple.
+
+**Tranche 9 — Recette finale**
+- Test de charge (zéro erreur 503), ouverture d'Oggi en moins de 2 secondes,
+  suivi des plantages (objectif : plus de 99,5 % de sessions sans plantage).
+- Audit complet final : code, sécurité, confidentialité, textes 100 % italiens.
+- *Critère de sortie :* toutes les cases du §18 sont cochées.
+
+**Ensuite, comme le prévoit le cahier (§17) :**
+1. **Bêta fermée de 14 jours avec 10 couples**, via TestFlight et le test fermé
+   de Google. Ce n'est pas public. C'est aussi ce que Google exige pour un compte
+   personnel (12 testeurs pendant 14 jours).
+2. **Soumission aux stores**, seulement si la bêta est réussie.
+
+## 5. Comment chaque tranche est validée
+
+1. Relecture des maquettes, puis un plan écrit.
+2. Construction, avec des tests automatiques pour chaque règle.
+3. **Audit complet du code** : bugs, sécurité, règle d'or, confidentialité.
+4. Corrections, puis **nouvel audit, jusqu'à zéro problème**.
+5. Essai réel dans le navigateur et test à deux partenaires.
+6. Envoi sur GitHub, avec les vérifications automatiques au vert.
+
+## 6. Décisions de chef de projet
+
+- **Appels audio et vidéo en V2.** Le cahier le permet (« V1 si stable, sinon
+  V2 »), et une V1 sans appels vaut mieux qu'une V1 avec des appels instables.
+- **Pas de service payant au cœur du produit** (§13). Le chat et les jeux à deux
+  passent par le serveur Noidue lui-même.
+- **Contenu :** je rédige des brouillons (questions, jeux, coach), toujours
+  marqués « à relire par un natif ». Rien n'est présenté comme définitif sans
+  votre relecteur.
+- **À décider avec vous à la tranche 7 :**
+  - **RevenueCat**, que je recommande : il est gratuit jusqu'à 2 500 $ de
+    revenus par mois, puis prend 1 %, et il fiabilise beaucoup les abonnements ;
+  - **ou** une connexion directe aux stores, gratuite mais plus longue à construire.
+- **À décider à la tranche 5 :** l'hébergement des photos et vidéos, le moins
+  cher possible, avec un accès strictement privé.
+
+## 7. Ce dont j'ai besoin de vous, et quand
+
+- **Maintenant (rien de bloquant) :**
+  - trouvez une personne de langue maternelle italienne pour relire les
+    questions, les jeux et les textes de l'app ;
+  - si possible, trouvez un juriste pour valider la politique de confidentialité.
+- **Avant la tranche 7 :**
+  - les comptes Apple Developer et Google Play (voir [STORES.md](STORES.md)).
+    Leur vérification prend plusieurs jours, vous pouvez donc les lancer dès
+    maintenant ;
+  - votre choix pour les abonnements ;
+  - votre statut d'entreprise, qui fixe la commission des stores (15 % pour
+    une petite entreprise, à confirmer).
+- **Avant la bêta :** tout le reste de [STORES.md](STORES.md).

@@ -1,0 +1,59 @@
+// Porte d'entrée : envoie vers le bon écran selon session, couple et onboarding.
+import * as Notifications from 'expo-notifications';
+import { Redirect } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, View } from 'react-native';
+import { routeForPush } from '../push/routes';
+import { entryWithPush, nextRoute } from '../lib/routing';
+import { useCouple, useSession } from '../state/session';
+import { colors } from '../theme/colors';
+
+export default function Gate() {
+  const { signedIn, onboardingDone, setOnboardingDone } = useSession();
+  const couple = useCouple();
+  // No space any more (erased, or left): the next one starts from the beginning.
+  const noCouple = signedIn && couple.data === null;
+  useEffect(() => {
+    if (noCouple && onboardingDone) void setOnboardingDone(false);
+  }, [noCouple, onboardingDone, setOnboardingDone]);
+  // App ouverte en touchant une notification : on la lit avant de rediriger.
+  const [push, setPush] = useState<ReturnType<typeof routeForPush> | undefined>(
+    Platform.OS === 'web' ? null : undefined,
+  );
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    void Notifications.getLastNotificationResponseAsync()
+      .then((r) => {
+        setPush(r ? routeForPush(r.notification.request.content.data) : null);
+        if (r) void Notifications.clearLastNotificationResponseAsync();
+      })
+      .catch(() => setPush(null));
+  }, []);
+
+  if ((signedIn && couple.isPending) || push === undefined) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: colors.cream,
+        }}
+      >
+        <ActivityIndicator color={colors.terracotta} />
+      </View>
+    );
+  }
+  // Hors ligne avec une session : on laisse Oggi afficher son bandeau calme.
+  if (signedIn && couple.isError)
+    return <Redirect href={onboardingDone ? '/(tabs)/oggi' : '/inizio/collega'} />;
+
+  return (
+    <Redirect
+      href={entryWithPush(
+        nextRoute({ session: signedIn, couple: couple.data ?? null, onboardingDone }),
+        push,
+      )}
+    />
+  );
+}

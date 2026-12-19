@@ -1,0 +1,113 @@
+// Notifications push de Noidue — file d'attente en base (PushJob).
+// Les textes sont fixés ici : jamais le contenu d'une réponse ou d'un
+// message, seulement le prénom de l'expéditeur.
+import 'server-only';
+import type { Prisma } from '@prisma/client';
+
+export type PushKind =
+  | 'ritual'
+  | 'partner_answered'
+  | 'reminder'
+  | 'flame_risk'
+  | 'partner_mood'
+  | 'ti_penso'
+  | 'project_step'
+  | 'ritual_time'
+  | 'morning_mood'
+  | 'partner_left'
+  | 'space_closed';
+
+/** Italian copy, to be proofread by a native speaker. `{nome}` = sender's first name. */
+export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
+  ritual: { title: 'La domanda di stasera è qui', body: 'Rispondete insieme, a occhi chiusi.' },
+  partner_answered: {
+    title: '{nome} ha risposto',
+    body: 'La sua risposta è sigillata. Tocca a te.',
+  },
+  reminder: {
+    title: '{nome} ti aspetta',
+    body: 'La sua risposta è sigillata. La domanda di stasera è ancora aperta.',
+  },
+  flame_risk: {
+    title: 'La fiamma vi aspetta',
+    body: 'La domanda di stasera è ancora aperta. Bastano due minuti.',
+  },
+  partner_mood: {
+    title: '{nome} ha aggiornato il meteo di noi',
+    body: 'Guarda il vostro cielo di stasera.',
+  },
+  ti_penso: { title: '{nome} ti pensa', body: '♥' },
+  project_step: { title: '{nome} ha completato una tappa', body: 'Siete più vicini {vicini}.' },
+  ritual_time: { title: '{nome} ha spostato la domanda della sera', body: '{quando} alle {ora}.' },
+  morning_mood: {
+    title: 'Che tempo fa, stamattina?',
+    body: 'Scegli il tuo meteo: {nome} lo vedrà nel vostro cielo.',
+  },
+  partner_left: {
+    title: '{nome} ha lasciato lo spazio di coppia',
+    body: 'Le vostre risposte restano al sicuro per 30 giorni.',
+  },
+  space_closed: {
+    title: 'Il vostro spazio su Noidue si è chiuso',
+    body: '{nome} ha eliminato il suo account.',
+  },
+};
+
+/** Screen the app opens when the notification is tapped. */
+const TARGET: Record<PushKind, 'domanda' | 'oggi' | 'noi'> = {
+  ritual: 'domanda',
+  partner_answered: 'domanda',
+  reminder: 'domanda',
+  flame_risk: 'domanda',
+  partner_mood: 'oggi',
+  ti_penso: 'oggi',
+  project_step: 'noi',
+  ritual_time: 'oggi',
+  morning_mood: 'oggi',
+  partner_left: 'oggi',
+  space_closed: 'oggi',
+};
+
+export interface EnqueuePushInput {
+  userId: string;
+  kind: PushKind;
+  dedupeKey: string;
+  /** First name of the person the notification is about. */
+  nome?: string | null;
+  /** Other `{placeholders}` of the copy (never an answer, a message or a step title). */
+  vars?: Record<string, string>;
+  /**
+   * Not before this instant: the caller's own clock (`now`), so a job
+   * queued under an injected clock is due under that same clock.
+   */
+  scheduledAt: Date;
+}
+
+type PushTx = Pick<Prisma.TransactionClient, 'pushJob'>;
+
+/**
+ * Queue a push. Safe inside an interactive transaction: duplicates are
+ * skipped with ON CONFLICT DO NOTHING (a P2002 would abort the Postgres tx).
+ * Returns 1 when queued, 0 when the dedupe key was already used.
+ */
+export async function enqueuePush(tx: PushTx, input: EnqueuePushInput): Promise<number> {
+  const copy = PUSH_COPY[input.kind];
+  const nome = input.nome?.trim() || 'Il tuo partner';
+  const fill = (t: string): string =>
+    Object.entries({ nome, ...input.vars }).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, v), t);
+  const r = await tx.pushJob.createMany({
+    data: [
+      {
+        userId: input.userId,
+        kind: input.kind,
+        dedupeKey: input.dedupeKey,
+        title: fill(copy.title),
+        body: fill(copy.body),
+        data: { kind: input.kind, screen: TARGET[input.kind] },
+        scheduledAt: input.scheduledAt,
+      },
+    ],
+    skipDuplicates: true,
+  });
+  return r.count;
+}

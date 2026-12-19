@@ -40,6 +40,12 @@ export default tseslint.config(
     },
   },
   {
+    // App mobile Expo : les images se chargent via require() (Metro).
+    files: ['mobile/**/*.{ts,tsx}'],
+    languageOptions: { globals: { ...globals.browser } },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
     files: ['frontend/**/*.{ts,tsx}'],
     languageOptions: {
       globals: {

@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { MESSAGES, messageFor } from './errors.it';
+
+describe('messageFor', () => {
+  it('code inconnu → message par défaut', () => {
+    expect(messageFor('XYZ')).toBe('Qualcosa non è andato. Riprova tra un attimo.');
+  });
+
+  it('messages clés', () => {
+    expect(messageFor('OFFLINE')).toBe(
+      'Connessione assente. Non abbiamo perso nulla: riprova tra un attimo.',
+    );
+    expect(messageFor('INVITE_NOT_FOUND')).toBe(
+      'Questo codice non ci risulta. Controllatelo insieme, oppure chiedi un nuovo invito.',
+    );
+    expect(messageFor('INVITE_EXPIRED')).toContain("L'invito è scaduto");
+    expect(messageFor('COUPLE_FULL')).toContain('Questo spazio è già al completo');
+  });
+
+  it("l'espace fermé et l'élément disparu ont leur message", () => {
+    expect(messageFor('COUPLE_CLOSED')).toBe('Il vostro spazio di coppia è chiuso.');
+    expect(messageFor('NOT_FOUND')).toBe("Non c'è più: forse è appena stato eliminato.");
+  });
+
+  it('après le verrou, la page de connexion dit pourquoi', () => {
+    expect(messageFor('LOCK_SIGNED_OUT')).toBe(
+      'Troppi codici non corretti: per sicurezza, accedi di nuovo.',
+    );
+    expect(messageFor('PIN_RESET')).toBe('Accedi di nuovo: poi potrai scegliere un nuovo codice.');
+  });
+
+  it('aucun mot anglais technique', () => {
+    for (const text of Object.values(MESSAGES)) {
+      for (const word of ['error', 'failed', 'network', 'token']) {
+        expect(text.toLowerCase()).not.toContain(word);
+      }
+    }
+  });
+});

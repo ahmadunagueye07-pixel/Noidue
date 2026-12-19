@@ -24,6 +24,20 @@ const securityHeaders = [
   { key: 'X-DNS-Prefetch-Control', value: 'off' },
 ];
 
+// Essai local de l'app Noidue dans le navigateur (Expo web sur :8081) : le
+// navigateur exige ces en-têtes pour appeler l'API sur :3000. Uniquement avec
+// l'accès de test et jamais en production (l'app native n'en a pas besoin).
+const localWebDev = process.env.NODE_ENV !== 'production' && process.env.NOIDUE_DEV_LOGIN === '1';
+const devCorsHeaders = [
+  {
+    key: 'Access-Control-Allow-Origin',
+    value: process.env.NOIDUE_WEB_ORIGIN || 'http://localhost:8081',
+  },
+  { key: 'Access-Control-Allow-Methods', value: 'GET,POST,PUT,PATCH,DELETE,OPTIONS' },
+  { key: 'Access-Control-Allow-Headers', value: 'authorization,content-type,accept,x-csrf-token' },
+  { key: 'Vary', value: 'Origin' },
+];
+
 const config: NextConfig = {
   reactStrictMode: true,
   // Standalone output bundles a self-contained server.js + minimal node_modules
@@ -36,6 +50,7 @@ const config: NextConfig = {
         source: '/:path*',
         headers: securityHeaders,
       },
+      ...(localWebDev ? [{ source: '/api/:path*', headers: devCorsHeaders }] : []),
     ];
   },
 };

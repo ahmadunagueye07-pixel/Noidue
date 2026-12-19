@@ -1,0 +1,244 @@
+// Vie du compte et de l'espace de couple (Impostazioni) : quitter l'espace,
+// supprimer son compte, exporter ses données, purge des espaces fermés.
+//
+// Quitter ferme l'espace pour les deux : celui qui part est détaché, l'espace
+// reste archivé 30 jours et ne se rouvre que pour lui (même lien). Supprimer
+// son compte efface le compte et les données du couple, tout de suite.
+import 'server-only';
+import { Prisma } from '@prisma/client';
+import { createLogger } from '@/lib/server/logger';
+import { prisma } from '@/lib/server/prisma';
+import { revokeAppleToken } from './apple-revoke';
+import { getQuestion } from './content';
+import { CLOSED_KEEP_MS, CoupleError } from './couple';
+import { projectsInclude, toProjectDTO } from './project-dto';
+import { enqueuePush } from './push';
+import type { NoidueExport } from './types';
+
+const log = createLogger();
+
+/**
+ * « Esci dallo spazio di coppia ». Alone in the space (waiting, or the one
+ * left behind in a closed space): the space and its history are erased —
+ * that is « start over ». With a partner: the space closes and waits 30 days.
+ */
+export async function leaveCouple(userId: string, now = new Date()): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const mine = await tx.coupleMember.findUnique({
+      where: { userId },
+      select: {
+        coupleId: true,
+        user: { select: { firstName: true } },
+        couple: { select: { members: { select: { userId: true } } } },
+      },
+    });
+    if (!mine) throw new CoupleError('NO_COUPLE');
+    const partner = mine.couple.members.find((m) => m.userId !== userId);
+    if (!partner) {
+      await tx.couple.delete({ where: { id: mine.coupleId } });
+      return;
+    }
+    await tx.coupleMember.delete({ where: { userId } });
+    await tx.couple.update({
+      where: { id: mine.coupleId },
+      data: {
+        closedAt: now,
+        formerMemberId: userId,
+        inviteExpiresAt: new Date(now.getTime() + CLOSED_KEEP_MS),
+      },
+    });
+    await enqueuePush(tx, {
+      userId: partner.userId,
+      kind: 'partner_left',
+      dedupeKey: `left:${mine.coupleId}:${now.getTime()}`,
+      nome: mine.user.firstName,
+      scheduledAt: now,
+    });
+  });
+}
+
+/** Spaces closed more than 30 days ago, with everything in them. */
+export async function purgeClosedCouples(now = new Date()): Promise<number> {
+  const r = await prisma.couple.deleteMany({
+    where: { closedAt: { lt: new Date(now.getTime() - CLOSED_KEEP_MS) } },
+  });
+  return r.count;
+}
+
+/**
+ * « Elimina il mio account »: the user, their space (answers, weather,
+ * projects) and any space they had left. The partner is told, the Sign in
+ * with Apple token revoked. Running it twice is harmless.
+ */
+export async function deleteAccount(userId: string, now = new Date()): Promise<void> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { firstName: true, appleRefreshToken: true },
+  });
+  if (!user) return;
+  if (user.appleRefreshToken && !(await revokeAppleToken(user.appleRefreshToken)))
+    log.warn('account: Apple token not revoked', { userId });
+
+  await prisma.$transaction(async (tx) => {
+    const mine = await tx.coupleMember.findUnique({
+      where: { userId },
+      select: { coupleId: true, couple: { select: { members: { select: { userId: true } } } } },
+    });
+    if (mine) {
+      const partner = mine.couple.members.find((m) => m.userId !== userId);
+      if (partner)
+        await enqueuePush(tx, {
+          userId: partner.userId,
+          kind: 'space_closed',
+          dedupeKey: `closed:${mine.coupleId}`,
+          nome: user.firstName,
+          scheduledAt: now,
+        });
+      await tx.couple.delete({ where: { id: mine.coupleId } });
+    }
+    // Spaces this user had left: whoever still waits there is told too.
+    const left = await tx.couple.findMany({
+      where: { formerMemberId: userId },
+      select: { id: true, members: { select: { userId: true } } },
+    });
+    for (const c of left)
+      for (const member of c.members)
+        await enqueuePush(tx, {
+          userId: member.userId,
+          kind: 'space_closed',
+          dedupeKey: `closed:${c.id}`,
+          nome: user.firstName,
+          scheduledAt: now,
+        });
+    await tx.couple.deleteMany({ where: { formerMemberId: userId } });
+    await tx.pushJob.deleteMany({ where: { userId } });
+  });
+
+  try {
+    await prisma.user.delete({ where: { id: userId } });
+  } catch (err) {
+    if (!(err instanceof Prisma.PrismaClientKnownRequestError)) throw err;
+    if (err.code === 'P2025') return; // deleted meanwhile
+    if (err.code !== 'P2003') throw err;
+    // Staff accounts keep their audit trail (AdminAction, owned
+    // organisations, withdrawals): the person is removed, the row stays.
+    await prisma.$transaction([
+      prisma.oAuthAccount.deleteMany({ where: { userId } }),
+      prisma.user.update({
+        where: { id: userId },
+        data: {
+          email: `deleted+${userId}@noidue.invalid`,
+          passwordHash: null,
+          name: null,
+          avatarUrl: null,
+          firstName: null,
+          pushToken: null,
+          appleRefreshToken: null,
+          morningMoodTime: null,
+          cycleLastStart: null,
+          cycleLength: null,
+          status: 'SUSPENDED',
+          tokenVersion: { increment: 1 },
+        },
+      }),
+    ]);
+  }
+}
+
+/**
+ * « Scarica i vostri ricordi »: everything the user can already see in the
+ * app, nothing more. GOLDEN RULE: the partner's answer of a day only travels
+ * with mine.
+ */
+export async function exportData(userId: string, now = new Date()): Promise<NoidueExport> {
+  const me = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { firstName: true, email: true },
+  });
+  if (!me) throw new CoupleError('NOT_FOUND');
+  const member = await prisma.coupleMember.findUnique({
+    where: { userId },
+    select: { coupleId: true },
+  });
+  // Someone who left a space can still take their own history with them.
+  const coupleId =
+    member?.coupleId ??
+    (
+      await prisma.couple.findFirst({
+        where: { formerMemberId: userId },
+        orderBy: { closedAt: 'desc' },
+        select: { id: true },
+      })
+    )?.id;
+  const empty: NoidueExport = {
+    version: 1,
+    exportedAt: now.toISOString(),
+    me,
+    couple: null,
+    days: [],
+    moods: [],
+    projects: [],
+  };
+  if (!coupleId) return empty;
+
+  const c = await prisma.couple.findUniqueOrThrow({
+    where: { id: coupleId },
+    include: {
+      members: { include: { user: { select: { firstName: true } } } },
+      projects: projectsInclude,
+      questions: { orderBy: { day: 'asc' } },
+      answers: { orderBy: { day: 'asc' } },
+      moods: { orderBy: { day: 'asc' } },
+    },
+  });
+  const other = c.members.find((m) => m.userId !== userId);
+  const otherId = other?.userId ?? (c.formerMemberId !== userId ? c.formerMemberId : null);
+  const partnerName =
+    other?.user.firstName ??
+    (otherId
+      ? ((await prisma.user.findUnique({ where: { id: otherId }, select: { firstName: true } }))
+          ?.firstName ?? null)
+      : null);
+
+  const days = new Map<string, NoidueExport['days'][number]>();
+  for (const q of c.questions) {
+    const found = getQuestion(q.questionId);
+    days.set(q.day, {
+      day: q.day,
+      question: found ? { tema: found.tema, testo: found.testo } : null,
+      mine: null,
+    });
+  }
+  const mineByDay = new Map(c.answers.filter((a) => a.userId === userId).map((a) => [a.day, a]));
+  for (const a of mineByDay.values()) {
+    const d = days.get(a.day) ?? { day: a.day, question: null, mine: null };
+    d.mine = a.text;
+    days.set(a.day, d);
+  }
+  for (const a of c.answers) {
+    if (a.userId === userId || !mineByDay.has(a.day)) continue;
+    days.get(a.day)!.partner = a.text;
+  }
+
+  const moods = new Map<string, NoidueExport['moods'][number]>();
+  for (const m of c.moods) {
+    const row = moods.get(m.day) ?? { day: m.day, mine: null, partner: null };
+    if (m.userId === userId) row.mine = m.value;
+    else row.partner = m.value;
+    moods.set(m.day, row);
+  }
+
+  return {
+    ...empty,
+    couple: {
+      partner: partnerName,
+      since: c.since,
+      city: c.city,
+      startedAt: c.startedAt,
+      ritualTime: c.ritualTime,
+    },
+    days: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)),
+    moods: [...moods.values()],
+    projects: c.projects.map(toProjectDTO),
+  };
+}

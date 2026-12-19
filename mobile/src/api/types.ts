@@ -1,0 +1,153 @@
+// Contrat JSON avec le serveur Noidue — copie de
+// frontend/src/lib/server/noidue/types.ts (+ Mood/Sky de content.ts).
+// Toute modification côté serveur se reporte ici.
+
+export type Mood = 'SERENO' | 'FELICE' | 'STANCO' | 'PIOVOSO' | 'TEMPESTOSO';
+export const MOODS: readonly Mood[] = ['SERENO', 'FELICE', 'STANCO', 'PIOVOSO', 'TEMPESTOSO'];
+
+export interface Sky {
+  testo: string;
+  icona: string;
+}
+
+export interface Tokens {
+  accessToken: string;
+  refreshToken: string;
+}
+
+export interface MobileSession extends Tokens {
+  user: { id: string; firstName: string | null };
+}
+
+export interface Partner {
+  id: string;
+  firstName: string | null;
+}
+
+export type ProjectType =
+  | 'MATRIMONIO'
+  | 'VIAGGIO'
+  | 'CASA'
+  | 'BEBE'
+  | 'STUDI'
+  | 'NUOVA_VITA'
+  | 'ALTRO';
+
+export interface ProjectStepDTO {
+  id: string;
+  title: string;
+  /** null = insieme. */
+  ownerId: string | null;
+  dueLabel: string | null;
+  done: boolean;
+}
+
+export interface LifeProjectDTO {
+  id: string;
+  type: ProjectType;
+  title: string;
+  targetLabel: string | null;
+  firstStep: string | null;
+  /** `YYYY-MM-DD` exacte, pour le compte à rebours. */
+  targetDate: string | null;
+  /** null = pas de fonds d'épargne. */
+  goalCents: number | null;
+  savedCents: number;
+  /** « Ne parliamo » : une question du soir sur ce projet arrive. */
+  discuss: boolean;
+  steps: ProjectStepDTO[];
+}
+
+export interface CoupleState {
+  id: string;
+  status: 'WAITING' | 'COMPLETE';
+  inviteCode: string;
+  inviteDisplay: string;
+  inviteUrl: string;
+  inviteExpired: boolean;
+  me: Partner & {
+    /** CREATOR opened the space; JOINER came with the invite. */
+    role: 'CREATOR' | 'JOINER';
+    /** My cycle dates are shared with my partner (cycle.ts). */
+    cycleShared: boolean;
+  };
+  partner: Partner | null;
+  /** Only while the partner shares it: their next cycle start. */
+  partnerCycle: { nextStart: string } | null;
+  ritualTime: string;
+  /** The new time only starts tomorrow (tonight's question was already out). */
+  ritualTimeFromTomorrow: boolean;
+  timezone: string;
+  startedAt: string | null;
+  /** « Insieme da » (`YYYY-MM-DD`) and city, shown at the top of Noi. */
+  since: string | null;
+  city: string | null;
+  /** The partner left: the space waits 30 days for them, then is erased. */
+  closed: { at: string; formerMemberName: string | null } | null;
+  projects: LifeProjectDTO[];
+}
+
+/** GET /api/invite/:code — all an invitation shows before signing in. */
+export interface InvitePreview {
+  /** null when the space is full: nothing is revealed. */
+  inviter: string | null;
+  status: 'OPEN' | 'EXPIRED' | 'FULL';
+}
+
+/** GET / PATCH /api/me/profile. */
+export interface Profile {
+  firstName: string | null;
+  /** Mirror of this phone's lock (the lock itself lives on the phone). */
+  lockEnabled: boolean;
+  notificationsEnabled: boolean;
+  /** 'HH:MM' (05:00–12:00) or null: no morning weather reminder. */
+  morningMoodTime: string | null;
+}
+export interface MoodBlock {
+  mine: Mood | null;
+  partner: Mood | null;
+  sky: Sky | null;
+  partnerLow: boolean;
+  week: WeekDay[];
+}
+
+export interface WeekDay {
+  day: string;
+  label: 'LUN' | 'MAR' | 'MER' | 'GIO' | 'VEN' | 'SAB' | 'DOM';
+  /** The two moods of that day, seen from me. */
+  mine: Mood | null;
+  partner: Mood | null;
+  sky: Sky | null;
+  isToday: boolean;
+}
+
+export interface FlameDTO {
+  days: number;
+  streak: number;
+  todayDone: boolean;
+  atRisk: boolean;
+  /** Présence d'aujourd'hui (humeur ou réponse) : la mienne, celle de l'autre. */
+  mePresent: boolean;
+  partnerPresent: boolean;
+}
+
+export interface TodayDTO {
+  day: string;
+  phase: 'MORNING' | 'EVENING';
+  ritualTime: string;
+  question: { numero: number; tema: string; testo: string } | null;
+  mine: { text: string; sealedAt: string } | null;
+  partner: { firstName: string | null; hasAnswered: boolean; text?: string };
+  mood: MoodBlock | null;
+  flame: FlameDTO | null;
+  couple: { daysTogether: number };
+}
+
+export interface ArchiveItem {
+  day: string;
+  numero: number;
+  tema: string;
+  testo: string;
+  mine?: string;
+  partner?: string;
+}

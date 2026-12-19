@@ -1,0 +1,86 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { legalIdentity, privacySections, termsSections, type LegalSection } from './legal';
+
+const text = (sections: LegalSection[]) =>
+  sections.flatMap((s) => [s.title, ...s.paragraphs, ...(s.list ?? [])]).join('\n');
+
+const id = legalIdentity({
+  LEGAL_NAME: 'Noidue di Rossi Anna',
+  LEGAL_EMAIL: 'privacy@noidue.app',
+  LEGAL_ADDRESS: 'Via Roma 1, Firenze',
+});
+
+describe('legalIdentity', () => {
+  it('reads the owner from the environment', () => {
+    expect(id).toEqual({
+      name: 'Noidue di Rossi Anna',
+      email: 'privacy@noidue.app',
+      address: 'Via Roma 1, Firenze',
+      complete: true,
+    });
+  });
+
+  it('shows a visible placeholder, never an empty line, while the owner is unknown', () => {
+    expect(legalIdentity({ LEGAL_NAME: '  ', LEGAL_EMAIL: undefined })).toEqual({
+      name: '[titolare da indicare]',
+      email: '[email da indicare]',
+      address: null,
+      complete: false,
+    });
+  });
+});
+
+describe('Informativa sulla privacy', () => {
+  const all = text(privacySections(id));
+
+  it('names the owner and the contact for every request', () => {
+    expect(all).toContain('Noidue di Rossi Anna, Via Roma 1, Firenze');
+    expect(all).toContain('privacy@noidue.app');
+  });
+
+  it('tells what the app really keeps, and for how long', () => {
+    expect(all).toContain('restano solo sul tuo telefono');
+    expect(all).toContain('per 30 giorni');
+    expect(all).toContain('Le notifiche già inviate si cancellano dopo 30 giorni');
+  });
+
+  it('covers the rights, the export and the deletion in the app', () => {
+    for (const part of [
+      'Scarica i vostri ricordi',
+      'Elimina il mio account',
+      'consenso esplicito',
+      'Garante per la protezione dei dati personali',
+      'art. 6',
+      'art. 9',
+    ])
+      expect(all).toContain(part);
+  });
+
+  it('promises no advertising and no data sold', () => {
+    expect(all).toContain('Nessuna pubblicità');
+    expect(all).toContain('nessun dato venduto');
+  });
+});
+
+describe('Termini di servizio', () => {
+  const all = text(termsSections(id));
+
+  it('sets the age, the law and the contact', () => {
+    expect(all).toContain('almeno 18 anni');
+    expect(all).toContain('legge italiana');
+    expect(all).toContain('privacy@noidue.app');
+    expect(all).toContain('Noidue di Rossi Anna');
+  });
+});
+
+describe('legal pages', () => {
+  it('are served where the app opens them (mobile/src/lib/legal.ts)', () => {
+    for (const page of ['privacy', 'termini']) {
+      const file = path.join(process.cwd(), 'src', 'app', page, 'page.tsx');
+      expect(existsSync(file)).toBe(true);
+      expect(readFileSync(file, 'utf8')).toContain('lang="it"');
+    }
+  });
+});

@@ -1,0 +1,125 @@
+# Noidue — guide du porteur de projet
+
+Ce guide explique, sans jargon, comment essayer Noidue sur votre ordinateur et
+sur deux téléphones. Pour la mise en ligne et les stores, voir [STORES.md](STORES.md).
+
+## 1. Ce qui est construit (la « boucle du soir »)
+
+- **Inizio** : connexion (Apple, Google, ou accès de test), création de l'espace
+  du couple, invitation par code ou par WhatsApp, projets de vie, confidentialité,
+  écran « Benvenuti ».
+- **Oggi** : salutation, météo de nous (humeurs), flamme, carte de la question,
+  « Ti penso » et petits gestes doux.
+- **Domanda** : la question du soir, la réponse **scellée**, le voile tant que
+  l'autre n'a pas répondu, la révélation simultanée, puis l'archive par thème.
+- **Verrou** (proposé à la fin de l'accueil, réglable dans Impostazioni) :
+  Face ID ou l'empreinte, et un code à 4 chiffres propre au téléphone (le seul
+  moyen si le téléphone n'a pas de biométrie, et dans l'aperçu web). À
+  l'ouverture et au retour après plus de 5 minutes. 5 codes faux : une minute
+  de pause ; 10 : on se reconnecte. « Codice dimenticato? » : on se reconnecte,
+  puis on choisit un nouveau code. Le désactiver demande le code.
+- **Notifications** : la question du soir, « X a répondu », rappel, humeur,
+  « Ti penso » (petit cœur animé + vibration quand l'app est ouverte).
+  Toucher une notification ouvre le bon écran.
+- Chat, Giochi et Noi affichent « In arrivo, presto. » (prochaine tranche).
+
+**Règle d'or, vérifiée par des tests automatiques et dans le navigateur :** la réponse de
+l'autre ne quitte jamais le serveur tant que vous n'avez pas scellé la vôtre.
+
+## 2. Voir l'app sur votre ordinateur (le plus simple)
+
+Il faut installer une fois : **Node.js** (version « LTS », sur nodejs.org) et **Git**
+(sur git-scm.com). Puis, dans un terminal :
+
+```bash
+git clone https://github.com/ahmadunagueye07-pixel/Noidue.git
+```
+
+```bash
+cd Noidue
+```
+
+```bash
+git checkout claude/noidue-mobile
+```
+
+(cette ligne n'est plus utile une fois la Pull Request fusionnée)
+
+```bash
+corepack enable
+```
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm noidue:local
+```
+
+La première fois, la commande s'arrête et vous demande l'adresse de votre base
+Neon : ouvrez https://console.neon.tech, votre projet, bouton **Connect**,
+copiez la chaîne `postgresql://…` et collez-la dans le fichier `frontend/.env`,
+entre les guillemets de `DATABASE_URL=""`. Relancez `pnpm noidue:local`.
+
+Ouvrez ensuite **http://localhost:8081** dans votre navigateur. Touchez
+**« Accesso di prova »** et tapez un prénom. Pour jouer le partenaire, ouvrez
+une **fenêtre de navigation privée** à la même adresse, avec un autre prénom.
+
+Pour voir la question du soir tout de suite, choisissez une heure du rituel
+déjà passée. Pour tout arrêter : **Ctrl + C** dans le terminal.
+
+### Sur deux téléphones (même Wi-Fi que l'ordinateur)
+
+1. Installez **Expo Go** sur les deux téléphones (App Store / Play Store).
+2. Trouvez l'adresse IP de l'ordinateur sur le Wi-Fi (ex. `192.168.1.20`).
+3. Lancez le serveur avec `pnpm noidue:local`, puis dans un 2e terminal :
+   ```bash
+   cd mobile && EXPO_PUBLIC_API_URL=http://192.168.1.20:3000 npx expo start --port 8082
+   ```
+4. Scannez le QR code avec chaque téléphone, puis « Accesso di prova ».
+
+> L'accès de test n'existe **que** sur votre ordinateur : il est coupé
+> automatiquement sur le serveur en ligne, par sécurité.
+
+Limites d'Expo Go : la connexion Apple ou Google, Face ID et les notifications
+push ne marchent que dans une vraie build de l'app (voir [STORES.md](STORES.md)).
+Dans Expo Go, le bouton Google n'apparaît pas.
+
+## 3. Mettre Noidue en ligne et sur les stores
+
+Tout est expliqué pas à pas dans **[STORES.md](STORES.md)** : les comptes à créer
+(Apple, Google Play, Expo, Google Cloud, Firebase, Vercel, Upstash, domaine),
+leur prix, l'ordre conseillé, et **où va chaque clé**.
+
+### Liens d'invitation qui ouvrent directement l'app
+
+Le lien `noidue://invito/CODE` marche déjà. Pour que `https://noidue.app/invito/CODE`
+ouvre l'app au lieu du site, il faudra ajouter `associatedDomains` (iOS) et
+`intentFilters` (Android) une fois le domaine en ligne. En attendant, la page web
+affiche le code et les liens vers les stores.
+
+## 4. Limites connues de cette tranche
+
+L'état des lieux complet et la suite sont dans
+**[FEUILLE-DE-ROUTE.md](FEUILLE-DE-ROUTE.md)**.
+
+- Chat, Giochi et Noi ne sont pas encore construits.
+- Les textes italiens doivent être relus par une personne de langue maternelle
+  italienne.
+- La banque de questions doit être complétée (objectif : 360).
+- Hors ligne : une réponse ou une humeur est gardée sur le téléphone puis envoyée
+  au retour du réseau. Il faut quand même être en ligne pour lire celle de l'autre.
+- Le verrou protège l'ouverture de l'app, pas les notifications (leur texte ne
+  contient jamais de réponse). L'aperçu du sélecteur d'apps est remplacé par une
+  page crème, au mieux : une feuille laissée ouverte peut y rester visible, et
+  Android peut prendre l'aperçu avant que la page crème n'apparaisse.
+
+## 5. Commandes utiles
+
+| Quoi | Commande |
+|---|---|
+| Tous les tests | `pnpm test` |
+| Vérifier le code | `pnpm lint && pnpm typecheck` |
+| Test de bout en bout à deux (serveur lancé avec `NOIDUE_DEV_LOGIN=1`) | `pnpm smoke:noidue` |
+| Version web de l'app (pour essayer dans un navigateur) | `cd mobile && npx expo start --web` |

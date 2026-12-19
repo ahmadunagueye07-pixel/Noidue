@@ -9,30 +9,41 @@ datasource db {
 }
 
 model User {
-  id                String    @id @default(cuid())
-  email             String    @unique
+  id                   String    @id @default(cuid())
+  email                String    @unique
   // Nullable: OAuth-only users (e.g. signed up with Google) never set a
   // password. Email/password signup still requires it; the auth route
   // enforces presence at runtime.
-  passwordHash      String?
-  emailVerifiedAt   DateTime?
-  tokenVersion      Int       @default(0)
-  withdrawalPinHash String? // bcrypt hash of withdrawal PIN; null = no PIN set
+  passwordHash         String?
+  emailVerifiedAt      DateTime?
+  tokenVersion         Int       @default(0)
+  withdrawalPinHash    String? // bcrypt hash of withdrawal PIN; null = no PIN set
   // Optional display name — populated from OAuth profile on first sign-in.
   // Email/password users can fill it later via /api/auth/me PATCH (future).
-  name              String?
+  name                 String?
   // Optional avatar URL — populated from OAuth profile on first sign-in.
-  avatarUrl         String?
+  avatarUrl            String?
+  // Noidue — prénom affiché, jeton push Expo, verrou Face ID.
+  firstName            String?
+  pushToken            String?
+  lockEnabled          Boolean   @default(true)
+  // Noidue — avvisi (« Avvisi »), meteo del mattino (HH:MM, null = spento),
+  // ciclo condiviso (solo mentre è condiviso), token Apple per la revoca.
+  notificationsEnabled Boolean   @default(true)
+  morningMoodTime      String?
+  cycleLastStart       String? // YYYY-MM-DD, présent seulement pendant le partage
+  cycleLength          Int?
+  appleRefreshToken    String? // chiffré (NOIDUE_DATA_KEY)
   // App-wide role. USER is the default; ADMIN unlocks /admin back-office;
   // SUPERADMIN can promote/demote other admins. Bootstrap an initial
   // SUPERADMIN via `pnpm db:make-superadmin <email>` (see scripts).
-  role              String    @default("USER") // USER | ADMIN | SUPERADMIN
+  role                 String    @default("USER") // USER | ADMIN | SUPERADMIN
   // Account status. ACTIVE = login + refresh allowed; SUSPENDED = both
   // refused with 403 ACCOUNT_SUSPENDED. Mutated via /api/admin/users/[id]/status
   // (ADMIN can suspend; only SUPERADMIN can restore).
-  status            String    @default("ACTIVE") // ACTIVE | SUSPENDED
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  status               String    @default("ACTIVE") // ACTIVE | SUSPENDED
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   verificationCodes VerificationCode[]
   uploads           FileUpload[]
@@ -42,11 +53,12 @@ model User {
   withdrawals       Withdrawal[]
   oauthAccounts     OAuthAccount[]
   adminActions      AdminAction[]
+  coupleMember      CoupleMember?
 
   // Multi-tenancy is opt-in per project: by default no resource is org-scoped.
   // Apps that need it (marketplace, B2B SaaS, classifieds) wire owner relations
   // on their domain models.
-  ownedOrganizations Organization[]      @relation("OrgOwner")
+  ownedOrganizations Organization[]       @relation("OrgOwner")
   memberships        OrganizationMember[] @relation("OrgMembership")
 
   @@index([email])
@@ -95,14 +107,14 @@ model AdminAction {
 // used as a stable URL segment.
 // ───────────────────────────────────────────────────────────────────────
 model Organization {
-  id        String   @id @default(cuid())
-  slug      String   @unique
+  id        String               @id @default(cuid())
+  slug      String               @unique
   name      String
   ownerId   String
-  owner     User     @relation("OrgOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  owner     User                 @relation("OrgOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   members   OrganizationMember[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
 
   @@index([ownerId])
 }
@@ -273,21 +285,21 @@ model WebhookLog {
 // at the call site — the schema is currency-agnostic.
 // ───────────────────────────────────────────────────────────────────────
 model Order {
-  id              String    @id @default(cuid())
-  userId          String? // nullable — guest checkout supported
-  user            User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
-  amount          Int // gross amount, smallest unit
-  currency        String    @default("XOF") // ISO 4217
-  status          String    @default("PENDING") // PENDING | PAID | EXPIRED | FAILED | REFUNDED
-  customerEmail   String?
-  customerPhone   String?
-  customerName    String?
-  metadata        Json? // app-specific fields
+  id            String  @id @default(cuid())
+  userId        String? // nullable — guest checkout supported
+  user          User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  amount        Int // gross amount, smallest unit
+  currency      String  @default("XOF") // ISO 4217
+  status        String  @default("PENDING") // PENDING | PAID | EXPIRED | FAILED | REFUNDED
+  customerEmail String?
+  customerPhone String?
+  customerName  String?
+  metadata      Json? // app-specific fields
 
   // Stripe-grade idempotency. Required header on POST /api/orders; replay
   // with same value returns the original Order row instead of double-charging.
   // Nullable so existing rows pre-migration don't break the @unique constraint.
-  idempotencyKey  String?   @unique
+  idempotencyKey String? @unique
 
   // Provider reference
   provider         String // e.g. "bictorys"
@@ -311,12 +323,12 @@ model Order {
 }
 
 model Withdrawal {
-  id          String   @id @default(cuid())
+  id          String @id @default(cuid())
   userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user        User   @relation(fields: [userId], references: [id], onDelete: Restrict)
   amount      Int // requested amount, smallest unit
-  currency    String   @default("XOF")
-  status      String   @default("PENDING") // PENDING | PROCESSING | COMPLETED | FAILED | CANCELLED
+  currency    String @default("XOF")
+  status      String @default("PENDING") // PENDING | PROCESSING | COMPLETED | FAILED | CANCELLED
   destination Json // { method: "WAVE" | "ORANGE_MONEY" | ..., phone: "+221...", accountName?: "..." }
 
   // Provider reference
@@ -331,4 +343,157 @@ model Withdrawal {
   @@index([userId, requestedAt])
   @@index([status, requestedAt])
   @@index([provider, providerPayoutId])
+}
+
+// ───────────────────────────────────────────────────────────────────────
+// Noidue — domaine couple
+// ───────────────────────────────────────────────────────────────────────
+
+model Couple {
+  id                   String    @id @default(cuid())
+  inviteCode           String    @unique
+  inviteExpiresAt      DateTime
+  startedAt            String? // YYYY-MM-DD, jour du couple où les deux sont reliés
+  timezone             String    @default("Europe/Rome")
+  ritualTime           String    @default("20:30")
+  trialEndsAt          DateTime?
+  premiumUntil         DateTime?
+  createdAt            DateTime  @default(now())
+  // La vostra storia : data d'inizio (YYYY-MM-DD) e città.
+  since                String?
+  city                 String?
+  // Cambio d'orario : il giorno del cambio vale ancora l'orario precedente
+  // se la domanda era già arrivata (vedi ritual-time.ts).
+  ritualTimePrev       String?
+  ritualTimeChangedDay String?
+  // Spazio chiuso da un partner : archiviato 30 giorni, riapribile solo da lui.
+  closedAt             DateTime?
+  formerMemberId       String?
+
+  members   CoupleMember[]
+  projects  LifeProject[]
+  questions DailyQuestion[]
+  answers   Answer[]
+  moods     Mood[]
+  days      DayRecord[]
+}
+
+model CoupleMember {
+  id       String   @id @default(cuid())
+  coupleId String
+  userId   String   @unique
+  joinedAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([coupleId])
+}
+
+model LifeProject {
+  id          String   @id @default(cuid())
+  coupleId    String
+  type        String // MATRIMONIO | VIAGGIO | CASA | BEBE | STUDI | NUOVA_VITA | ALTRO
+  title       String
+  targetLabel String?
+  firstStep   String?
+  targetDate  String? // YYYY-MM-DD esatta, per il conto alla rovescia
+  goalCents   Int? // null = progetto senza fondo
+  savedCents  Int      @default(0)
+  discuss     Boolean  @default(false) // « Ne parliamo » : domanda della sera
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  couple Couple        @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  steps  ProjectStep[]
+
+  @@index([coupleId])
+}
+
+model ProjectStep {
+  id        String    @id @default(cuid())
+  projectId String
+  position  Int
+  title     String
+  ownerId   String? // null = insieme
+  dueLabel  String? // « 12 ott », « gennaio »…
+  doneAt    DateTime?
+  doneById  String?
+  createdAt DateTime  @default(now())
+
+  project LifeProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, position])
+}
+
+model DailyQuestion {
+  id         String   @id @default(cuid())
+  coupleId   String
+  day        String // YYYY-MM-DD dans le fuseau du couple
+  questionId String
+  createdAt  DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleId, day])
+  @@index([coupleId, questionId])
+}
+
+model Answer {
+  id       String   @id @default(cuid())
+  coupleId String
+  day      String
+  userId   String
+  text     String
+  clientId String   @unique
+  sealedAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleId, day, userId])
+  @@index([coupleId, day])
+}
+
+model Mood {
+  id        String   @id @default(cuid())
+  coupleId  String
+  userId    String
+  day       String
+  value     String // SERENO | FELICE | STANCO | PIOVOSO | TEMPESTOSO
+  clientId  String
+  updatedAt DateTime @updatedAt
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleId, userId, day])
+  @@index([coupleId, day])
+}
+
+model DayRecord {
+  coupleId        String
+  day             String
+  presentUserIds  String[]
+  answeredUserIds String[]
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@id([coupleId, day])
+}
+
+model PushJob {
+  id          String    @id @default(cuid())
+  userId      String
+  kind        String
+  title       String
+  body        String
+  data        Json      @default("{}")
+  dedupeKey   String    @unique
+  status      String    @default("PENDING") // PENDING | SENDING | SENT | SKIPPED | DEAD
+  attempts    Int       @default(0)
+  lastError   String?
+  scheduledAt DateTime  @default(now())
+  sentAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([status, scheduledAt])
 }

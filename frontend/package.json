@@ -19,11 +19,12 @@
     "db:make-superadmin": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/make-superadmin.ts",
     "seed:dev": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/seed-dev.ts",
     "smoke:auth": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/smoke-auth.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "smoke:noidue": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/noidue-two-partners.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
-    "@sentry/nextjs": "^10.52.0",
+    "@sentry/nextjs": "^10.78.1",
     "@upstash/redis": "^1.34.3",
     "@vercel/otel": "^2.1.2",
     "arctic": "^3.7.0",
@@ -32,13 +33,13 @@
     "clsx": "^2.1.1",
     "heic-convert": "^2.1.0",
     "jose": "^6.2.3",
-    "next": "^16.2.6",
+    "next": "^16.5.1",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "resend": "^6.12.2",
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.6.0",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.0",
@@ -48,7 +49,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "autoprefixer": "^10.4.20",
-    "eslint-config-next": "^16.2.6",
+    "eslint-config-next": "^16.5.1",
     "fast-glob": "^3.3.3",
     "postcss": "^8.5.0",
     "prisma": "^5.22.0",
