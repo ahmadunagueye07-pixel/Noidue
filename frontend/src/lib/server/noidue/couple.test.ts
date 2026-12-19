@@ -210,13 +210,13 @@ describeDb('couple', () => {
     expect(cleared).toMatchObject({ since: null, city: null });
   });
 
-  it('projects are replaced as a whole; Altro needs a title', async () => {
+  it('a save removes the projects it names; Altro needs a title', async () => {
     const g = await makeUser('Giulia');
     await createCouple(g, NOW);
     await expect(saveOnboardingProjects(g, [{ type: 'ALTRO', title: '' }])).rejects.toMatchObject({
       code: 'INVALID_INPUT',
     });
-    await saveOnboardingProjects(g, [
+    const first = await saveOnboardingProjects(g, [
       {
         type: 'MATRIMONIO',
         title: 'Matrimonio',
@@ -225,7 +225,13 @@ describeDb('couple', () => {
       },
       { type: 'VIAGGIO', title: 'Viaggio' },
     ]);
-    const s = await saveOnboardingProjects(g, [{ type: 'CASA', title: 'Casa' }]);
+    const kept = await saveOnboardingProjects(g, [{ type: 'CASA', title: 'Casa' }]);
+    expect(kept.projects.map((p) => p.type).sort()).toEqual(['CASA', 'MATRIMONIO', 'VIAGGIO']);
+    const s = await saveOnboardingProjects(
+      g,
+      [{ type: 'CASA', title: 'Casa' }],
+      first.projects.map((p) => p.id),
+    );
     expect(s.projects.map((p) => p.type)).toEqual(['CASA']);
   });
 });

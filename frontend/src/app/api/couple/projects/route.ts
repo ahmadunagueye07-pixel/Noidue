@@ -1,4 +1,5 @@
-// PUT  /api/couple/projects — projets choisis au passo 3 d'Inizio (par type).
+// PUT  /api/couple/projects — projets choisis au passo 3 d'Inizio (par type) ;
+//      ne supprime que les ids listés dans `remove`.
 // POST /api/couple/projects — « Aggiungi » dans Noi : un projet de plus.
 export const runtime = 'nodejs';
 
@@ -20,6 +21,8 @@ const Onboarding = z.object({
       }),
     )
     .max(7),
+  // Ids this form created earlier and then switched off: the only deletions.
+  remove: z.array(z.string().max(64)).max(PROJECT_LIMITS.projects).optional(),
 });
 
 const NewProject = z.object({
@@ -33,7 +36,7 @@ const NewProject = z.object({
 export const PUT = coupleRoute(async (req, userId) => {
   const body = await readBody(req, Onboarding);
   if (!body) return apiError('INVALID_INPUT', 400);
-  return NextResponse.json(await saveOnboardingProjects(userId, body.projects));
+  return NextResponse.json(await saveOnboardingProjects(userId, body.projects, body.remove));
 });
 
 export const POST = coupleRoute(async (req, userId) => {

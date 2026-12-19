@@ -20,6 +20,7 @@ import type { Mood } from '../../api/types';
 import { Heart, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import {
+  CountdownCard,
   FlameCard,
   GentleActions,
   isPartnerLow,
@@ -32,6 +33,7 @@ import {
 } from '../../components/oggi';
 import { WaitingPartner } from '../../components/waiting';
 import { Monogram, Notice } from '../../components/ui';
+import { nearestCountdowns } from '../../lib/countdown';
 import { formatItalianDate, greeting } from '../../lib/dates';
 import { messageFor } from '../../lib/errors.it';
 import { useCouple, useSession } from '../../state/session';
@@ -148,6 +150,10 @@ export default function Oggi() {
           onWrite={sendTiPenso}
           onGame={() => router.push('/(tabs)/giochi')}
           onSweet={() => setSweetOpen(true)}
+        />
+        <CountdownCard
+          tiles={couple ? nearestCountdowns(couple, t.day, 3) : []}
+          onOpen={() => router.push('/(tabs)/noi')}
         />
       </>
     );

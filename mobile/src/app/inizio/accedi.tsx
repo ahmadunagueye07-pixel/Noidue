@@ -1,36 +1,19 @@
 // Passo 1 · Accedi — Apple ou Google, sans mot de passe.
-import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ApiError } from '../../api/client';
-import { googleAvailable, googleIdToken } from '../../auth/google';
-import { AppleLogo, GoogleLogo, LockSimple, WifiSlash } from '../../components/icons';
+import { LockSimple } from '../../components/icons';
 import { StepHeader } from '../../components/inizio';
-import { Arch, Field, Notice, PrimaryButton, SocialButton, TextButton } from '../../components/ui';
-import { DEV_LOGIN } from '../../lib/config';
+import { LegalLine, SignInButtons } from '../../components/sign-in';
+import { Arch } from '../../components/ui';
 import { messageFor } from '../../lib/errors.it';
-import { openLegal } from '../../lib/legal';
 import { prefs } from '../../lib/storage';
-import { useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
-
-type Busy = 'google' | 'apple' | 'dev' | null;
 
 export default function Accedi() {
   const insets = useSafeAreaInsets();
-  const { signIn } = useSession();
-  const [busy, setBusy] = useState<Busy>(null);
-  const [error, setError] = useState<{ code: string; retry: () => void } | null>(null);
-  const [appleAvailable, setAppleAvailable] = useState(false);
-  const [devOpen, setDevOpen] = useState(false);
-  const [devName, setDevName] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (Platform.OS === 'ios') void AppleAuthentication.isAvailableAsync().then(setAppleAvailable);
-  }, []);
 
   // The lock signed this phone out (too many wrong codes, or a forgotten one): say why, once.
   useEffect(() => {
@@ -42,52 +25,11 @@ export default function Accedi() {
     })().catch(() => undefined);
   }, []);
 
-  async function finish(path: string, body: unknown, which: Busy) {
-    setBusy(which);
-    setError(null);
-    try {
-      await signIn(path, body);
-      const pending = await prefs.get<string | null>('pendingInvite', null);
-      router.replace(pending ? '/inizio/codice' : '/');
-    } catch (err) {
-      const code = err instanceof ApiError ? err.code : 'UNKNOWN';
-      setError({ code, retry: () => void finish(path, body, which) });
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function google() {
-    setBusy('google');
-    setError(null);
-    const res = await googleIdToken();
-    setBusy(null);
-    if (res.kind === 'token') {
-      await finish('/api/mobile/auth/google', { idToken: res.idToken }, 'google');
-    } else if (res.kind === 'error') {
-      setError({ code: res.code, retry: () => void google() });
-    }
-  }
-
-  async function apple() {
-    try {
-      const cred = await AppleAuthentication.signInAsync({
-        requestedScopes: [
-          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-          AppleAuthentication.AppleAuthenticationScope.EMAIL,
-        ],
-      });
-      if (!cred.identityToken) return;
-      const firstName = cred.fullName?.givenName?.trim();
-      await finish(
-        '/api/mobile/auth/apple',
-        { idToken: cred.identityToken, ...(firstName ? { firstName } : {}) },
-        'apple',
-      );
-    } catch {
-      // Annulé par la personne : rien à dire.
-    }
-  }
+  // An invitation opened before signing in: back to it, it joins by itself.
+  const next = async () => {
+    const pending = await prefs.get<string | null>('pendingInvite', null).catch(() => null);
+    router.replace(pending && /^[A-Z0-9]{6}$/.test(pending) ? `/invito/${pending}` : '/');
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
@@ -104,80 +46,11 @@ export default function Accedi() {
         </View>
 
         <View style={{ gap: 12 }}>
-          {error ? (
-            <Notice
-              icon={error.code === 'OFFLINE' ? WifiSlash : undefined}
-              text={messageFor(error.code)}
-              action="Riprova"
-              onAction={error.retry}
-            />
-          ) : notice ? (
-            <Notice icon={LockSimple} text={messageFor(notice)} />
-          ) : null}
-          {googleAvailable ? (
-            <SocialButton
-              label="Continua con Google"
-              icon={GoogleLogo}
-              busy={busy === 'google'}
-              disabled={!!busy}
-              onPress={google}
-            />
-          ) : null}
-          {appleAvailable ? (
-            <SocialButton
-              label="Continua con Apple"
-              icon={AppleLogo}
-              busy={busy === 'apple'}
-              disabled={!!busy}
-              onPress={apple}
-            />
-          ) : null}
-
-          {DEV_LOGIN ? (
-            devOpen ? (
-              <View style={styles.dev}>
-                <Field
-                  label="Accesso di prova · il tuo nome"
-                  value={devName}
-                  onChangeText={setDevName}
-                  autoCapitalize="words"
-                  autoFocus
-                  maxLength={40}
-                  onSubmitEditing={() =>
-                    devName.trim() &&
-                    finish('/api/mobile/auth/dev', { firstName: devName.trim() }, 'dev')
-                  }
-                />
-                <PrimaryButton
-                  label="Entra"
-                  busy={busy === 'dev'}
-                  dimmed={!devName.trim()}
-                  onPress={() =>
-                    devName.trim() &&
-                    finish('/api/mobile/auth/dev', { firstName: devName.trim() }, 'dev')
-                  }
-                />
-              </View>
-            ) : (
-              <TextButton
-                label="Accesso di prova"
-                onPress={() => setDevOpen(true)}
-                style={{ alignSelf: 'center' }}
-              />
-            )
-          ) : null}
-
-          <Text style={styles.legal}>
-            Nessuna password da inventare né da ricordare.{'\n'}Continuando accetti i{' '}
-            <Text style={styles.link} accessibilityRole="link" onPress={() => openLegal('termini')}>
-              Termini
-            </Text>{' '}
-            e l'
-            <Text style={styles.link} accessibilityRole="link" onPress={() => openLegal('privacy')}>
-              Informativa privacy
-            </Text>
-            .
-          </Text>
+          <SignInButtons
+            onSignedIn={() => void next()}
+            notice={notice ? { icon: LockSimple, text: messageFor(notice) } : null}
+          />
+          <LegalLine lead="Nessuna password da inventare né da ricordare." />
         </View>
       </ScrollView>
     </View>
@@ -207,22 +80,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 24,
     color: colors.ink,
-  },
-  legal: {
-    marginTop: 4,
-    textAlign: 'center',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 20,
-    color: colors.soft,
-  },
-  link: { color: colors.bordeaux, textDecorationLine: 'underline' },
-  dev: {
-    gap: 12,
-    padding: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(201,168,106,.6)',
   },
 });

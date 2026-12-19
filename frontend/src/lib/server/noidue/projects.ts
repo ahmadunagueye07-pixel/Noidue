@@ -144,15 +144,18 @@ function stepsCreate(type: ProjectType, firstStep?: string | null) {
 
 /**
  * Passo 3 of Inizio. Upsert by type: a project already there keeps its steps
- * and fund; a new one starts with its first step and the template; a type no
- * longer chosen is removed.
+ * and fund; a new one starts with its first step and the template.
+ * Nothing is deleted unless named in `remove` — the ids this form created
+ * itself and then switched off — so a partner saving the same step at the
+ * same moment never erases the other's projects.
  */
 export async function saveOnboardingProjects(
   userId: string,
   projects: ProjectInput[],
+  remove: readonly string[] = [],
   now = new Date(),
 ): Promise<CoupleState> {
-  if (projects.length > PROJECT_TYPES.length) invalid();
+  if (projects.length > PROJECT_TYPES.length || remove.length > PROJECT_LIMITS.projects) invalid();
   const seen = new Set<string>();
   const clean = projects.map((p) => {
     if (!isType(p.type) || seen.has(p.type)) invalid();
@@ -166,23 +169,59 @@ export async function saveOnboardingProjects(
   });
   const { coupleId } = await membership(userId);
   await prisma.$transaction(async (tx) => {
+    if (remove.length)
+      await tx.lifeProject.deleteMany({
+        where: { coupleId, id: { in: [...remove] }, type: { notIn: [...seen] } },
+      });
     const existing = await tx.lifeProject.findMany({
       where: { coupleId },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      select: { id: true, type: true },
+      select: { id: true, type: true, firstStep: true },
     });
-    await tx.lifeProject.deleteMany({ where: { coupleId, type: { notIn: [...seen] } } });
+    const created = clean.filter((p) => !existing.some((e) => e.type === p.type)).length;
+    if (existing.length + created > PROJECT_LIMITS.projects) invalid();
     for (const p of clean) {
       const match = existing.find((e) => e.type === p.type);
       const data = { title: p.title, targetLabel: p.targetLabel, firstStep: p.firstStep };
-      if (match) await tx.lifeProject.update({ where: { id: match.id }, data });
-      else
+      if (match) {
+        await tx.lifeProject.update({ where: { id: match.id }, data });
+        await syncFirstStep(tx, match.id, match.firstStep, p.firstStep);
+      } else
         await tx.lifeProject.create({
           data: { coupleId, type: p.type, ...data, steps: stepsCreate(p.type, p.firstStep) },
         });
     }
   });
   return (await getCoupleState(userId, now))!;
+}
+
+/**
+ * The form's « Primo passo » changed: rename the step it created, as long
+ * as nobody ticked or edited it in Noi; a project born without one gets it
+ * on top. Clearing the field never deletes a step.
+ */
+async function syncFirstStep(
+  tx: Prisma.TransactionClient,
+  projectId: string,
+  before: string | null,
+  after: string | null,
+): Promise<void> {
+  if (!after || before === after) return;
+  const steps = await tx.projectStep.findMany({
+    where: { projectId },
+    orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+    select: { id: true, title: true, position: true, doneAt: true },
+  });
+  if (before) {
+    const own = steps.find((s) => s.title === before);
+    if (own && own.doneAt === null)
+      await tx.projectStep.update({ where: { id: own.id }, data: { title: after } });
+    return;
+  }
+  if (steps.length >= PROJECT_LIMITS.steps || steps.some((s) => s.title === after)) return;
+  await tx.projectStep.create({
+    data: { projectId, title: after, position: (steps[0]?.position ?? 0) - 1 },
+  });
 }
 
 /** « Aggiungi » in Noi. */

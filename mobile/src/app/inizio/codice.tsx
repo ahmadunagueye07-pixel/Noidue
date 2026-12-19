@@ -1,8 +1,8 @@
-// Passo 2 · « Hai già un codice? » — saisie en 6 cases, ou code reçu par lien.
+// Passo 2 · « Hai già un codice? » — saisie en 6 cases (un lien reçu passe par /invito).
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { Redirect, router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
@@ -12,7 +12,6 @@ import { CodeInput, StepHeader } from '../../components/inizio';
 import { H1, IconBubble, Lead, PrimaryButton, TextButton } from '../../components/ui';
 import { messageFor } from '../../lib/errors.it';
 import { normalizeCodeInput } from '../../lib/invite';
-import { prefs } from '../../lib/storage';
 import { useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
@@ -25,29 +24,18 @@ export default function Codice() {
 
   const join = useMutation({
     mutationFn: (c: string) => api.post<CoupleState>('/api/couple/join', { code: c }),
-    onSuccess: async (state) => {
-      await prefs.remove('pendingInvite');
+    onSuccess: (state) => {
       qc.setQueryData(['couple'], state);
       router.replace('/inizio/collega');
     },
-    onError: async (err) => {
-      await prefs.remove('pendingInvite');
-      setErrorCode(err instanceof ApiError ? err.code : 'UNKNOWN');
+    onError: (err, c) => {
+      const e = err instanceof ApiError ? err.code : 'UNKNOWN';
+      // One account, one space: explained on its own screen (maquette Marco).
+      if (e === 'ALREADY_IN_COUPLE')
+        router.replace({ pathname: '/inizio/gia-in-coppia', params: { codice: c } });
+      else setErrorCode(e);
     },
   });
-
-  // Code arrivé par lien d'invitation : on rejoint sans rien demander.
-  const tried = useRef(false);
-  useEffect(() => {
-    if (!signedIn || tried.current) return;
-    tried.current = true;
-    void prefs.get<string | null>('pendingInvite', null).then((p) => {
-      if (p && p.length === 6) {
-        setCode(p);
-        join.mutate(p);
-      }
-    });
-  }, [signedIn, join]);
 
   if (!signedIn) return <Redirect href="/inizio/accedi" />;
 

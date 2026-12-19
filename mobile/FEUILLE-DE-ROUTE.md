@@ -17,8 +17,8 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   est faite, et il ne reste aucune faille grave.
 - **Préparation des stores :** la connexion Google native et les réglages de
   construction (EAS) sont prêts. Le guide des comptes est dans [STORES.md](STORES.md).
-- **Écrans des maquettes :** 36 états sur 100 sont faits, 6 sont commencés et
-  58 restent à faire. Le détail est juste en dessous.
+- **Écrans des maquettes :** 55 états sur 100 sont faits, 2 sont commencés et
+  43 restent à faire. Le détail est juste en dessous.
 
 ### Les écrans, maquette par maquette
 
@@ -30,15 +30,15 @@ pour l'administration.
 | Maquette | États | ✅ | 🟡 | ⬜ | Ce qui manque | Tranche |
 |---|---|---|---|---|---|---|
 | 01 Inizio | 16 | 16 | 0 | 0 | — | 1 |
-| 02 Marco | 11 | 7 | 3 | 1 | l'écran « Giulia ti aspetta », le cas « déjà dans un autre espace », la confirmation des projets de Giulia et « Ne parliamo » | 2 |
-| 03 Oggi | 8 | 6 | 0 | 2 | le parcours de 7 soirs (ouvert, terminé) et les comptes à rebours | 2 et 3 |
+| 02 Marco | 11 | 11 | 0 | 0 | — | 2 |
+| 03 Oggi | 8 | 6 | 0 | 2 | le parcours de 7 soirs (ouvert, terminé) | 3 |
 | 04 Domanda | 7 | 7 | 0 | 0 | les réactions et la série affichée | 3 |
 | 05 Chat | 7 | 0 | 0 | 7 | tout | 4 |
 | 06 Giochi | 16 | 0 | 0 | 16 | tout (les pages Premium à la tranche 7) | 6 et 7 |
-| 07 Noi | 9 | 0 | 0 | 9 | tout (photo du jour et jardin secret à la tranche 5) | 2 et 5 |
-| 08 Impostazioni | 11 | 0 | 3 | 8 | les réglages, le compte et le code à 4 chiffres (le Face ID marche déjà, avec l'écran du téléphone) | 2 |
+| 07 Noi | 9 | 5 | 1 | 3 | la photo du jour, le jardin secret (fermé, ouvert) et la rangée de souvenirs de l'exemple | 5 |
+| 08 Impostazioni | 11 | 10 | 1 | 0 | la carte « 1 abbonamento per due » de l'écran principal | 7 |
 | 09 Admin | 15 | 0 | 0 | 15 | tout | 8 |
-| **Total** | **100** | **36** | **6** | **58** | | |
+| **Total** | **100** | **55** | **2** | **43** | | |
 
 ## 2. Les 27 fonctions du cahier (§11)
 
@@ -64,11 +64,11 @@ pour l'administration.
 | 16 | « Ti penso » | 🟡 fait dans Oggi, à ajouter dans Chat | 4 |
 | 17 | Souvenirs en photos et vidéos | ⬜ | 5 |
 | 18 | 10 jeux rangés par envie | ⬜ | 6 |
-| 19 | Projets de vie détaillés | 🟡 fait dans l'onboarding, à faire dans Noi | 2 |
-| 20 | Comptes à rebours | ⬜ | 2 |
-| 21 | Cycle et grossesse : le réglage de partage | ⬜ | 2 |
+| 19 | Projets de vie détaillés | ✅ (les photos des projets arrivent avec les souvenirs) | 2 et 5 |
+| 20 | Comptes à rebours | ✅ dans Oggi et dans Noi | 2 |
+| 21 | Cycle et grossesse : le réglage de partage | ✅ | 2 |
 | 22 | Jardins secrets verrouillés | ⬜ | 5 |
-| 23 | Épargne des projets | ⬜ | 2 |
+| 23 | Épargne des projets | ✅ | 2 |
 | 24 | Coach discret (contenus relus) | ⬜ | 4 |
 | 25 | Invitation par WhatsApp | ✅ | 1 |
 | 26 | Connexion Google / Apple | ✅ | 1 |
@@ -77,7 +77,7 @@ pour l'administration.
 | +2 | 360 questions en italien natif | 🟡 30 questions de démonstration | 3 |
 | +3 | Prix en euros, sous celui de Paired | ⬜ | 7 |
 
-**Bilan :** 7 fonctions faites, 6 commencées, 16 à faire, et 1 reportée en V2
+**Bilan :** 12 fonctions faites, 4 commencées, 13 à faire, et 1 reportée en V2
 comme le cahier le permet.
 
 ## 3. Ce que les stores exigent en plus

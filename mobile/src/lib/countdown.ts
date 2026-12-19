@@ -157,4 +157,15 @@ export function nearestCountdowns(
   return tiles.sort((a, b) => a.days - b.days || a.label.localeCompare(b.label)).slice(0, n);
 }
 
+/** A countdown tile: the big number, its unit, and what a screen reader says. */
+export function tileText(t: Pick<CountdownTile, 'days' | 'label'>): {
+  big: string;
+  unit: string | null;
+  a11y: string;
+} {
+  if (t.days <= 0) return { big: 'Oggi', unit: null, a11y: `${t.label}: oggi` };
+  if (t.days === 1) return { big: '1', unit: 'giorno', a11y: `${t.label}: domani` };
+  return { big: String(t.days), unit: 'giorni', a11y: `${t.label}: tra ${t.days} giorni` };
+}
+
 export { addDays };

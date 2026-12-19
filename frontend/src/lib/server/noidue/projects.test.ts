@@ -67,9 +67,12 @@ describeDb('life projects', () => {
     const casa = first.projects.find((p) => p.type === 'CASA')!;
     await updateStep(g, casa.id, casa.steps[0]!.id, { done: true }, NOW);
     await updateProject(g, casa.id, { goalCents: 900_000, savedCents: 315_000 });
-    const again = await saveOnboardingProjects(g, [
-      { type: 'CASA', title: 'Casa a Firenze', targetLabel: 'fine 2027' },
-    ]);
+    const viaggio = first.projects.find((p) => p.type === 'VIAGGIO')!;
+    const again = await saveOnboardingProjects(
+      g,
+      [{ type: 'CASA', title: 'Casa a Firenze', targetLabel: 'fine 2027' }],
+      [viaggio.id],
+    );
     expect(again.projects).toHaveLength(1);
     const kept = again.projects[0]!;
     expect(kept.id).toBe(casa.id);
@@ -77,6 +80,80 @@ describeDb('life projects', () => {
     expect(kept.steps).toHaveLength(6);
     expect(kept.steps[0]!.done).toBe(true);
     expect(kept).toMatchObject({ goalCents: 900_000, savedCents: 315_000 });
+  });
+
+  it('a save deletes only the projects it names: the partner’s survive', async () => {
+    const { g, m } = await pair();
+    // Both partners on the projects step at once: Marco never saw Giulia's list.
+    const giulia = await saveOnboardingProjects(g, [{ type: 'MATRIMONIO', title: 'Matrimonio' }]);
+    const marco = await saveOnboardingProjects(m, [{ type: 'CASA', title: 'Casa' }]);
+    expect(marco.projects.map((p) => p.type).sort()).toEqual(['CASA', 'MATRIMONIO']);
+
+    // Ids of another couple, or of a type chosen in the same save, are left alone.
+    const x = await makeUser('Luca');
+    const y = await makeUser('Sara');
+    const other = await createCouple(x, NOW);
+    await joinCouple(y, other.inviteCode, NOW);
+    const theirs = await addProject(x, { type: 'VIAGGIO', title: 'Viaggio' });
+    const matrimonio = giulia.projects[0]!;
+    const s = await saveOnboardingProjects(
+      g,
+      [
+        { type: 'MATRIMONIO', title: 'Matrimonio' },
+        { type: 'CASA', title: 'Casa' },
+      ],
+      [theirs.id, matrimonio.id, 'not-an-id'],
+    );
+    expect(s.projects.map((p) => p.type).sort()).toEqual(['CASA', 'MATRIMONIO']);
+    expect(await testDb.lifeProject.findUnique({ where: { id: theirs.id } })).not.toBeNull();
+  });
+
+  it('the onboarding save respects the 12-project limit, all or nothing', async () => {
+    const { g } = await pair();
+    for (let i = 0; i < 10; i++) await addProject(g, { type: 'VIAGGIO', title: `Viaggio ${i}` });
+    await expect(
+      saveOnboardingProjects(g, [
+        { type: 'MATRIMONIO', title: 'Matrimonio' },
+        { type: 'CASA', title: 'Casa' },
+        { type: 'BEBE', title: 'Bebè' },
+      ]),
+    ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+    expect(await testDb.lifeProject.count()).toBe(10);
+  });
+
+  it('a new first step renames the step it created, never a done or edited one', async () => {
+    const { g } = await pair();
+    let s = await saveOnboardingProjects(g, [
+      { type: 'BEBE', title: 'Bebè', firstStep: 'Parlarne a cena' },
+      { type: 'STUDI', title: 'Studio' },
+    ]);
+    const bebe = () => s.projects.find((p) => p.type === 'BEBE')!;
+    const studi = () => s.projects.find((p) => p.type === 'STUDI')!;
+    expect(bebe().steps[0]!.title).toBe('Parlarne a cena');
+
+    s = await saveOnboardingProjects(g, [
+      { type: 'BEBE', title: 'Bebè', firstStep: 'Parlarne domenica' },
+      { type: 'STUDI', title: 'Studio', firstStep: 'Scegliere il corso' },
+    ]);
+    expect(bebe().steps.map((x) => x.title)).toEqual(['Parlarne domenica', ...STEP_TEMPLATES.BEBE]);
+    // A project born without a first step gets it on top, once.
+    expect(studi().steps.map((x) => x.title)).toEqual(['Scegliere il corso']);
+    s = await saveOnboardingProjects(g, [
+      { type: 'BEBE', title: 'Bebè', firstStep: 'Parlarne domenica' },
+      { type: 'STUDI', title: 'Studio', firstStep: 'Scegliere il corso' },
+    ]);
+    expect(studi().steps).toHaveLength(1);
+
+    // Once done, the step is history: a later edit of the form leaves it alone.
+    await updateStep(g, bebe().id, bebe().steps[0]!.id, { done: true }, NOW);
+    s = await saveOnboardingProjects(g, [
+      { type: 'BEBE', title: 'Bebè', firstStep: 'Parlarne in vacanza' },
+      { type: 'STUDI', title: 'Studio' },
+    ]);
+    expect(bebe().steps[0]).toMatchObject({ title: 'Parlarne domenica', done: true });
+    expect(bebe().steps).toHaveLength(6);
+    // Clearing the first step never deletes a step.
+    expect(studi().steps.map((x) => x.title)).toEqual(['Scegliere il corso']);
   });
 
   it('adding to the fund is atomic', async () => {

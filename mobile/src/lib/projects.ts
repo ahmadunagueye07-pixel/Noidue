@@ -1,5 +1,7 @@
-// Passo 3 · I vostri progetti di vita : brouillons, validation, envoi.
+// Passo 3 · I vostri progetti di vita : brouillons, validation, envoi ;
+// et la liste « Ci sto / Ne parliamo » du partenaire invité (maquette Marco).
 import type { LifeProjectDTO, ProjectType } from '../api/types';
+import { longItalianDate } from './dates';
 
 export interface ProjectDef {
   type: ProjectType;
@@ -53,19 +55,6 @@ export function emptyDrafts(): Drafts {
   ) as Drafts;
 }
 
-export function fromState(projects: LifeProjectDTO[]): Drafts {
-  const d = emptyDrafts();
-  for (const p of projects) {
-    d[p.type] = {
-      on: true,
-      nome: p.type === 'ALTRO' ? p.title : '',
-      quando: p.targetLabel ?? '',
-      passo: p.firstStep ?? '',
-    };
-  }
-  return d;
-}
-
 export function checkProjects(d: Drafts): { ok: boolean; hint: string } {
   const chosen = PROJECTS.filter((p) => d[p.type].on);
   if (!chosen.length) return { ok: false, hint: '' };
@@ -91,13 +80,66 @@ export function toPayload(d: Drafts) {
       type: p.type,
       title: p.type === 'ALTRO' ? v.nome.trim().slice(0, 60) : p.name,
       targetLabel: v.quando.trim().slice(0, 60),
-      firstStep: v.passo.trim().slice(0, 200),
+      // The server keeps step titles to 120 characters.
+      firstStep: v.passo.trim().slice(0, 120),
     };
   });
 }
 
-export function chosenNames(d: Drafts): string[] {
-  return PROJECTS.filter((p) => d[p.type].on).map(
-    (p) => (p.type === 'ALTRO' && d.ALTRO.nome.trim()) || p.name,
-  );
+/** The project each type of this form landed on: the only ones it may delete. */
+export type FormIds = Partial<Record<ProjectType, string>>;
+
+/** After a save: per type sent, the project the server kept (the oldest of that type). */
+export function formIds(projects: Pick<LifeProjectDTO, 'id' | 'type'>[], sent: ProjectType[]) {
+  const ids: FormIds = {};
+  for (const type of sent) {
+    const p = projects.find((x) => x.type === type);
+    if (p) ids[type] = p.id;
+  }
+  return ids;
+}
+
+/** Projects this form saved earlier and the person has now switched off. */
+export function removedIds(d: Drafts, mine: FormIds): string[] {
+  return PROJECTS.flatMap((p) => {
+    const id = mine[p.type];
+    return id && !d[p.type].on ? [id] : [];
+  });
+}
+
+/** « Giugno 2027 » under a project: as written, or its exact date. */
+export function projectWhen(p: Pick<LifeProjectDTO, 'targetLabel' | 'targetDate'>): string | null {
+  const label = p.targetLabel?.trim();
+  if (label) return label.charAt(0).toUpperCase() + label.slice(1);
+  return p.targetDate ? longItalianDate(p.targetDate) : null;
+}
+
+function joinNames(names: string[]): string {
+  return names.length < 2
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+}
+
+/**
+ * Under Marco's list. A doubt becomes the next evening question (tonight's
+ * may already be set), never a no.
+ */
+export function talkLine(titles: string[]): string {
+  const names = titles.map((t) => t.split(' — ')[0]!.trim());
+  if (!names.length)
+    return 'Quello che non ti convince diventa una domanda per la sera, non un no.';
+  if (names.length === 1)
+    return `La prossima domanda della sera sarà su ${names[0]}, per parlarne con calma.`;
+  return `Le prossime domande della sera saranno su ${joinNames(names)}, una alla volta.`;
+}
+
+const TUTTI: Record<number, string> = { 2: 'Tutti e due', 3: 'Tutti e tre' };
+
+/** « Il vostro inizio · Progetti » for the invited partner. */
+export function projectsLine(total: number, talk: number): string {
+  if (total <= 0) return 'Più avanti, in Noi';
+  if (talk <= 0)
+    return total === 1 ? 'Uno, insieme' : `${TUTTI[total] ?? `Tutti e ${total}`}, insieme`;
+  const together = total - talk;
+  return together > 0 ? `${together} insieme · ${talk} da parlarne` : `${talk} da parlarne`;
 }

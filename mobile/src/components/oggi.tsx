@@ -4,11 +4,15 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Icon } from 'phosphor-react-native';
 import { LOW_MOODS, MOOD_LABEL } from '../api/hooks';
-import type { Mood, MoodBlock, TodayDTO } from '../api/types';
+import type { Mood, MoodBlock, ProjectType, TodayDTO } from '../api/types';
 import { MOODS } from '../api/types';
+import { tileText, type CountdownTile } from '../lib/countdown';
 import { colors } from '../theme/colors';
 import {
+  AirplaneTilt,
   ArrowsClockwise,
+  BabyCarriage,
+  Champagne,
   ChatCircle,
   Cloud,
   CloudLightning,
@@ -16,9 +20,14 @@ import {
   CloudSun,
   Feather,
   Flame,
+  GraduationCap,
+  Heart,
+  HouseLine,
   PaperPlaneTilt,
+  Plant,
   PuzzlePiece,
   Rainbow,
+  Sparkle,
   Sun,
   SunDim,
 } from './icons';
@@ -307,6 +316,60 @@ export function GentleActions({
             </View>
             <Text style={styles.actionText}>{label}</Text>
           </Pressable>
+        ))}
+      </View>
+    </>
+  );
+}
+
+// ── Conti alla rovescia (fonction 20) : les trois dates les plus proches ──
+
+const COUNT_ICONS: Record<ProjectType | 'ANNIVERSARIO', Icon> = {
+  MATRIMONIO: Champagne,
+  VIAGGIO: AirplaneTilt,
+  CASA: HouseLine,
+  BEBE: BabyCarriage,
+  STUDI: GraduationCap,
+  NUOVA_VITA: Plant,
+  ALTRO: Sparkle,
+  ANNIVERSARIO: Heart,
+};
+
+/** Hidden when there is nothing to count; a touch opens Noi. */
+export function CountdownCard({ tiles, onOpen }: { tiles: CountdownTile[]; onOpen: () => void }) {
+  if (!tiles.length) return null;
+  return (
+    <>
+      <Text style={[styles.labelSoft, { marginTop: 22 }]}>Conti alla rovescia</Text>
+      <View style={styles.actions}>
+        {tiles.map((t) => {
+          const I = COUNT_ICONS[t.icon];
+          const text = tileText(t);
+          return (
+            <Pressable
+              key={t.key}
+              accessibilityRole="button"
+              accessibilityLabel={text.a11y}
+              accessibilityHint="Apre Noi"
+              onPress={onOpen}
+              style={({ pressed }) => [
+                styles.count,
+                pressed && { backgroundColor: 'rgba(196,102,59,.08)' },
+              ]}
+            >
+              <I size={20} color={colors.bordeaux} />
+              <Text style={styles.countBig}>{text.big}</Text>
+              {text.unit ? <Text style={styles.countUnit}>{text.unit}</Text> : null}
+              <Text style={styles.countLabel} numberOfLines={2}>
+                {t.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+        {/* Always three columns, as in the mockup, even with one or two dates:
+            the spacers share the tiles' box, so each column gets the same width. */}
+        {Array.from({ length: Math.max(0, 3 - tiles.length) }, (_, i) => (
+          <View key={`empty-${i}`} style={[styles.count, styles.countGhost]} />
         ))}
       </View>
     </>
@@ -608,6 +671,39 @@ const styles = StyleSheet.create({
     color: colors.cream,
   },
   actions: { marginTop: 10, flexDirection: 'row', gap: 10 },
+  count: {
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: 'rgba(201,168,106,.35)',
+    alignItems: 'flex-start',
+    ...CARD_SHADOW,
+  },
+  countGhost: {
+    backgroundColor: 'transparent',
+    borderColor: 'transparent',
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  countBig: {
+    marginTop: 10,
+    fontFamily: 'CormorantGaramond_600SemiBold',
+    fontSize: 34,
+    lineHeight: 36,
+    color: colors.bordeaux,
+  },
+  countUnit: { marginTop: 2, fontFamily: 'Nunito_700Bold', fontSize: 12, color: colors.soft },
+  countLabel: {
+    marginTop: 8,
+    fontFamily: 'Nunito_800ExtraBold',
+    fontSize: 14,
+    lineHeight: 18,
+    color: colors.ink,
+  },
   action: {
     flex: 1,
     minHeight: 100,

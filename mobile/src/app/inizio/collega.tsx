@@ -104,7 +104,9 @@ export default function Collega() {
       </View>
     );
   } else if (c.status === 'COMPLETE') {
-    content = <Joined me={myName} partner={c.partner?.firstName ?? ''} />;
+    content = (
+      <Joined me={myName} partner={c.partner?.firstName ?? ''} joiner={c.me.role === 'JOINER'} />
+    );
   } else if (c.inviteExpired) {
     content = (
       <>
@@ -167,7 +169,12 @@ export default function Collega() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
-      <StepHeader step={2} back={c?.status !== 'COMPLETE'} />
+      {/* The invited partner's « siete collegati » stands alone (maquette Marco). */}
+      <StepHeader
+        step={2}
+        back={c?.status !== 'COMPLETE'}
+        hidden={c?.status === 'COMPLETE' && c.me.role === 'JOINER'}
+      />
       <View style={[styles.body, { paddingBottom: insets.bottom + 28 }]}>{content}</View>
       {c ? (
         <InviteSheet
@@ -242,7 +249,8 @@ function Waiting(props: {
   );
 }
 
-function Joined({ me, partner }: { me: string; partner: string }) {
+function Joined({ me, partner, joiner }: { me: string; partner: string; joiner: boolean }) {
+  const title = me && partner ? `${me} e ${partner}, siete collegati.` : 'Siete collegati.';
   return (
     <>
       <View style={[styles.center, { paddingBottom: 24 }]}>
@@ -256,18 +264,25 @@ function Joined({ me, partner }: { me: string; partner: string }) {
             </Defs>
             <Ellipse cx={130} cy={100} rx={130} ry={100} fill="url(#glow)" />
           </Svg>
-          <Initial letter={me.charAt(0) || 'N'} variant="me" />
+          {/* Each keeps their colour: the one who opened the space in terracotta. */}
+          <Initial letter={me.charAt(0) || 'N'} variant={joiner ? 'joiner' : 'me'} />
           <View style={{ marginLeft: -14 }}>
-            <Initial letter={partner.charAt(0) || 'D'} variant="partner" />
+            <Initial letter={partner.charAt(0) || 'D'} variant={joiner ? 'creator' : 'partner'} />
           </View>
         </View>
-        <H1
-          center
-          style={{ marginTop: 26, maxWidth: 300 }}
-        >{`${me} e ${partner}, siete collegati.`}</H1>
-        <Lead center>Il vostro spazio è pronto. Ora, i vostri progetti.</Lead>
+        <H1 center style={{ marginTop: 26, maxWidth: 300 }}>
+          {title}
+        </H1>
+        <Lead center>
+          {joiner
+            ? `${partner || 'Il tuo partner'} ha già preparato il vostro spazio. Mancano solo due cose.`
+            : 'Il vostro spazio è pronto. Ora, i vostri progetti.'}
+        </Lead>
       </View>
-      <PrimaryButton label="Continua" onPress={() => router.push('/inizio/progetti')} />
+      <PrimaryButton
+        label="Continua"
+        onPress={() => router.push(joiner ? '/inizio/progetti?nuovo=1' : '/inizio/progetti')}
+      />
     </>
   );
 }

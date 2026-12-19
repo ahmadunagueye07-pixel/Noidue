@@ -1,4 +1,6 @@
 // Passo 4 · Privacy e via — trois promesses, Face ID, avis du soir, résumé.
+// Pour le partenaire invité (passo 3 di 3) : l'heure est celle choisie par
+// l'autre, et le résumé dit ce qui est « insieme » ou « da parlarne ».
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -14,6 +16,7 @@ import { messageFor } from '../../lib/errors.it';
 import { useLock } from '../../lock/LockGate';
 import { kindIcon } from '../../lock/LockScreen';
 import { registerPush } from '../../lib/push';
+import { projectsLine } from '../../lib/projects';
 import { prefs } from '../../lib/storage';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
@@ -44,18 +47,24 @@ export default function Privacy() {
   const myName = couple?.me.firstName ?? me?.firstName ?? '';
   const partner = couple?.partner?.firstName || partnerName.trim() || 'il tuo partner';
   const joined = couple?.status === 'COMPLETE';
+  const joiner = couple?.me.role === 'JOINER';
   const names = couple?.projects.map((p) => p.title) ?? [];
+  const talk = couple?.projects.filter((p) => p.discuss).length ?? 0;
 
   async function start() {
     setBusy(true);
     setErr(null);
     try {
-      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const state = await api.patch<CoupleState>('/api/couple/settings', {
-        ritualTime: ritual,
-        ...(timezone ? { timezone } : {}),
-      });
-      qc.setQueryData(['couple'], state);
+      // The time and time zone are the couple's, set by who opened the space:
+      // the invited partner changes them together, in Impostazioni.
+      if (!joiner) {
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const state = await api.patch<CoupleState>('/api/couple/settings', {
+          ritualTime: ritual,
+          ...(timezone ? { timezone } : {}),
+        });
+        qc.setQueryData(['couple'], state);
+      }
       // Turning the lock on opens the code setup; « Annulla » there comes back
       // here, with the lock off, so the choice stays the person's.
       if (!(await lock.setEnabled(faceId)) && faceId) {
@@ -74,7 +83,7 @@ export default function Privacy() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
-      <StepHeader step={4} />
+      <StepHeader step={joiner ? 3 : 4} of={joiner ? 3 : 4} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <H1>Tutto resta tra voi due.</H1>
         <View style={{ marginTop: 14 }}>
@@ -86,21 +95,32 @@ export default function Privacy() {
           <Pledge
             icon={kindIcon(lock.kind)}
             title={lock.copy.title}
-            text="Chat, risposte e giardini segreti restano chiusi, anche se il telefono passa di mano."
+            text={
+              joiner
+                ? 'Chat e risposte restano chiuse, anche se il telefono passa di mano.'
+                : 'Chat, risposte e giardini segreti restano chiusi, anche se il telefono passa di mano.'
+            }
             toggle={{ on: faceId, set: setFaceId }}
           />
           <Pledge
             icon={BellSimple}
             title={`Un avviso alle ${ritual}`}
-            text={`Solo per la domanda della sera e per ${partner}. Mai pubblicità.`}
+            text={
+              joiner
+                ? `L'ora l'ha scelta ${partner}: potete cambiarla insieme, in Impostazioni.`
+                : `Solo per la domanda della sera e per ${partner}. Mai pubblicità.`
+            }
             toggle={{ on: notif, set: setNotif, label: 'Avvisi' }}
+            last={joiner}
           />
-          <Pledge
-            icon={EyeSlash}
-            title="Niente viene condiviso"
-            text="Nessuna pubblicità, nessun dato venduto. Mai."
-            last
-          />
+          {joiner ? null : (
+            <Pledge
+              icon={EyeSlash}
+              title="Niente viene condiviso"
+              text="Nessuna pubblicità, nessun dato venduto. Mai."
+              last
+            />
+          )}
         </View>
 
         <View style={styles.summary}>
@@ -109,54 +129,62 @@ export default function Privacy() {
             label="Coppia"
             value={joined ? `${myName} & ${partner}` : `${myName} · ${partner} in arrivo`}
           />
-          <Row label="Progetti" value={names.length ? names.join(', ') : 'Più avanti, in Noi'} />
-          <View style={[styles.row, { minHeight: 48, borderBottomWidth: 0 }]}>
-            <Text style={styles.rowLabel}>Domanda della sera</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-              <Text style={styles.rowValue}>{ritual}</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded: ritualOpen }}
-                onPress={() => setRitualOpen((o) => !o)}
-                style={styles.change}
-              >
-                <Text style={styles.changeText}>Cambia</Text>
-              </Pressable>
-            </View>
-          </View>
-          {ritualOpen ? (
-            <View style={styles.options}>
-              {RITUALS.map((t) => {
-                const a = t === ritual;
-                return (
+          {joiner ? (
+            <Row label="Progetti" value={projectsLine(names.length, talk)} last />
+          ) : (
+            <Row label="Progetti" value={names.length ? names.join(', ') : 'Più avanti, in Noi'} />
+          )}
+          {joiner ? null : (
+            <>
+              <View style={[styles.row, { minHeight: 48, borderBottomWidth: 0 }]}>
+                <Text style={styles.rowLabel}>Domanda della sera</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                  <Text style={styles.rowValue}>{ritual}</Text>
                   <Pressable
-                    key={t}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: a }}
-                    onPress={() => {
-                      setRitual(t);
-                      setRitualOpen(false);
-                    }}
-                    style={[styles.option, a ? styles.optionOn : styles.optionOff]}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: ritualOpen }}
+                    onPress={() => setRitualOpen((o) => !o)}
+                    style={styles.change}
                   >
-                    <Text
-                      style={[styles.optionText, { color: a ? colors.cream : colors.bordeaux }]}
-                    >
-                      {t}
-                    </Text>
+                    <Text style={styles.changeText}>Cambia</Text>
                   </Pressable>
-                );
-              })}
-            </View>
-          ) : null}
-          <View style={styles.success}>
-            <CheckCircle size={22} color={colors.sage} />
-            <Text style={styles.successText}>
-              {names.length
-                ? 'I vostri progetti sono già in Noi, con tappe e conti alla rovescia.'
-                : 'I vostri progetti vi aspettano in Noi, quando vorrete.'}
-            </Text>
-          </View>
+                </View>
+              </View>
+              {ritualOpen ? (
+                <View style={styles.options}>
+                  {RITUALS.map((t) => {
+                    const a = t === ritual;
+                    return (
+                      <Pressable
+                        key={t}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: a }}
+                        onPress={() => {
+                          setRitual(t);
+                          setRitualOpen(false);
+                        }}
+                        style={[styles.option, a ? styles.optionOn : styles.optionOff]}
+                      >
+                        <Text
+                          style={[styles.optionText, { color: a ? colors.cream : colors.bordeaux }]}
+                        >
+                          {t}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+              <View style={styles.success}>
+                <CheckCircle size={22} color={colors.sage} />
+                <Text style={styles.successText}>
+                  {names.length
+                    ? 'I vostri progetti sono già in Noi, con tappe e conti alla rovescia.'
+                    : 'I vostri progetti vi aspettano in Noi, quando vorrete.'}
+                </Text>
+              </View>
+            </>
+          )}
         </View>
       </ScrollView>
       <View
@@ -201,9 +229,9 @@ function Pledge(props: {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, last }: { label: string; value: string; last?: boolean }) {
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, last && { borderBottomWidth: 0 }]}>
       <Text style={styles.rowLabel}>{label}</Text>
       <Text style={[styles.rowValue, { flexShrink: 1, textAlign: 'right' }]}>{value}</Text>
     </View>

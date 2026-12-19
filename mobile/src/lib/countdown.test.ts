@@ -3,6 +3,7 @@ import type { LifeProjectDTO } from '../api/types';
 import {
   countdownLabel,
   nearestCountdowns,
+  tileText,
   nextAnniversary,
   parseQuando,
   togetherLabel,
@@ -141,5 +142,25 @@ describe('nearestCountdowns', () => {
   });
   it('nothing to count: empty', () => {
     expect(nearestCountdowns({ since: null, projects: [] }, TODAY)).toEqual([]);
+  });
+});
+
+describe('tileText', () => {
+  it('says the days left, tomorrow and today the Italian way', () => {
+    expect(tileText({ days: 186, label: 'Matrimonio' })).toEqual({
+      big: '186',
+      unit: 'giorni',
+      a11y: 'Matrimonio: tra 186 giorni',
+    });
+    expect(tileText({ days: 1, label: 'Lisbona' })).toEqual({
+      big: '1',
+      unit: 'giorno',
+      a11y: 'Lisbona: domani',
+    });
+    expect(tileText({ days: 0, label: 'Anniversario' })).toEqual({
+      big: 'Oggi',
+      unit: null,
+      a11y: 'Anniversario: oggi',
+    });
   });
 });

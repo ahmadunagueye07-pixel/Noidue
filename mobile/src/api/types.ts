@@ -87,6 +87,13 @@ export interface CoupleState {
   projects: LifeProjectDTO[];
 }
 
+/** GET /api/invite/:code — all an invitation shows before signing in. */
+export interface InvitePreview {
+  /** null when the space is full: nothing is revealed. */
+  inviter: string | null;
+  status: 'OPEN' | 'EXPIRED' | 'FULL';
+}
+
 /** GET / PATCH /api/me/profile. */
 export interface Profile {
   firstName: string | null;

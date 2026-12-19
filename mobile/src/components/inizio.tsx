@@ -1,6 +1,6 @@
 // Composants de l'onboarding (maquette Inizio).
 import { router, useCanGoBack } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   Image,
@@ -10,29 +10,49 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import type { Icon } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { codeCells, inviteMessage, normalizeCodeInput, whatsappUrls } from '../lib/invite';
 import { colors } from '../theme/colors';
 import { CaretLeft, WhatsappLogo, X } from './icons';
-import { Eyebrow, Field, PrimaryButton } from './ui';
+import { Eyebrow, Field, H1, IconBubble, Lead, PrimaryButton } from './ui';
 
 // ── « Passo N di 4 » + barre dorée ─────────────────────────────────────────
+// Le partenaire invité n'a que 3 passi : Giulia a déjà tout préparé.
 
-export function StepHeader({ step, back = true }: { step: 1 | 2 | 3 | 4; back?: boolean }) {
+export function StepHeader({
+  step,
+  of = 4,
+  back = true,
+  hidden = false,
+}: {
+  step: 1 | 2 | 3 | 4;
+  of?: 3 | 4;
+  back?: boolean;
+  /** Garde la place sans rien montrer (« siete collegati »). */
+  hidden?: boolean;
+}) {
   const insets = useSafeAreaInsets();
   const canGoBack = useCanGoBack();
-  const showBack = back && canGoBack;
-  const w = useRef(new Animated.Value(step * 25)).current;
+  const showBack = back && canGoBack && !hidden;
+  const pct = Math.min(100, (step / of) * 100);
+  const w = useRef(new Animated.Value(pct)).current;
   useEffect(() => {
-    Animated.timing(w, { toValue: step * 25, duration: 340, useNativeDriver: false }).start();
-  }, [step, w]);
+    Animated.timing(w, { toValue: pct, duration: 340, useNativeDriver: false }).start();
+  }, [pct, w]);
   return (
-    <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16 }}>
+    <View
+      style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, opacity: hidden ? 0 : 1 }}
+      pointerEvents={hidden ? 'none' : 'auto'}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+    >
       <View style={st.headRow}>
         <Pressable
           accessibilityRole="button"
@@ -43,7 +63,7 @@ export function StepHeader({ step, back = true }: { step: 1 | 2 | 3 | 4; back?: 
         >
           <CaretLeft size={22} color={colors.bordeaux} />
         </Pressable>
-        <Text style={st.stepLabel}>{`Passo ${step} di 4`}</Text>
+        <Text style={st.stepLabel}>{`Passo ${step} di ${of}`}</Text>
         <View style={{ width: 48 }} />
       </View>
       <View style={st.bar}>
@@ -56,6 +76,50 @@ export function StepHeader({ step, back = true }: { step: 1 | 2 | 3 | 4; back?: 
       </View>
     </View>
   );
+}
+
+// ── État calme : pastille, titre, texte, actions en bas ───────────────────
+// (invitation expirée, espace complet, déjà dans un autre espace…)
+
+export function StateView({
+  icon,
+  title,
+  lead,
+  note,
+  children,
+}: {
+  icon: Icon;
+  title: string;
+  lead: string;
+  note?: string | undefined;
+  children: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <ScrollView
+      contentContainerStyle={[st.stateBody, { paddingBottom: insets.bottom + 28 }]}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={{ flex: 1 }}>
+        <IconBubble icon={icon} size={56} bg="rgba(233,195,192,.4)" />
+        <H1 style={{ marginTop: 20 }}>{title}</H1>
+        <Lead>{lead}</Lead>
+        {note ? <Text style={st.stateNote}>{note}</Text> : null}
+      </View>
+      <View style={{ gap: 4, marginTop: 24 }}>{children}</View>
+    </ScrollView>
+  );
+}
+
+/** WhatsApp avec un message prêt ; la version web si l'app manque. */
+export async function openWhatsApp(text: string): Promise<void> {
+  const { app, web } = whatsappUrls(text);
+  try {
+    if (Platform.OS !== 'web' && (await Linking.canOpenURL(app))) await Linking.openURL(app);
+    else await Linking.openURL(web);
+  } catch {
+    await Linking.openURL(web).catch(() => undefined);
+  }
 }
 
 // ── Toast bordeaux ─────────────────────────────────────────────────────────
@@ -175,13 +239,7 @@ export function InviteSheet({
   const text = inviteMessage(partner, url);
   const send = async () => {
     Keyboard.dismiss();
-    const { app, web } = whatsappUrls(text);
-    try {
-      if (Platform.OS !== 'web' && (await Linking.canOpenURL(app))) await Linking.openURL(app);
-      else await Linking.openURL(web);
-    } catch {
-      await Linking.openURL(web).catch(() => undefined);
-    }
+    await openWhatsApp(text);
     onSent();
   };
   return (
@@ -244,13 +302,20 @@ export function Initial({
   variant,
 }: {
   letter: string;
-  variant: 'me' | 'partner' | 'waiting';
+  /** me / partner : vue de qui a créé l'espace ; joiner / creator : vue de l'invité. */
+  variant: 'me' | 'partner' | 'waiting' | 'joiner' | 'creator';
 }) {
   return (
     <View
       style={[
         st.initial,
         variant === 'me' && { backgroundColor: colors.terracottaText },
+        variant === 'joiner' && { backgroundColor: colors.bordeaux },
+        variant === 'creator' && {
+          backgroundColor: colors.terracottaText,
+          borderWidth: 3,
+          borderColor: colors.cream,
+        },
         variant === 'partner' && {
           backgroundColor: colors.bordeaux,
           borderWidth: 3,
@@ -297,6 +362,14 @@ const st = StyleSheet.create({
     overflow: 'hidden',
   },
   barFill: { height: '100%', borderRadius: 2, backgroundColor: colors.gold },
+  stateBody: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 20 },
+  stateNote: {
+    marginTop: 12,
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 14,
+    lineHeight: 21,
+    color: colors.soft,
+  },
   toast: {
     position: 'absolute',
     top: 122,
