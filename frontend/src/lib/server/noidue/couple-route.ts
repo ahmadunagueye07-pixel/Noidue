@@ -4,6 +4,7 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { COUPLE_ERROR_STATUS, CoupleError } from './couple';
+import { GAME_ERROR_STATUS, GameError } from './games';
 import { apiError } from './http';
 import { MoodDayError, MoodInputError, TiPensoError } from './mood';
 import { RITUAL_ERROR_STATUS, RitualError } from './ritual';
@@ -31,6 +32,7 @@ export function coupleRoute<P extends object = Record<string, never>>(
         if (err instanceof MoodInputError) return apiError(err.code, 400);
         if (err instanceof MoodDayError) return apiError(err.code, 400);
         if (err instanceof TiPensoError) return apiError(err.code, 429);
+        if (err instanceof GameError) return apiError(err.code, GAME_ERROR_STATUS[err.code]);
         throw err;
       }
     });

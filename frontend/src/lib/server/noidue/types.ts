@@ -168,3 +168,52 @@ export interface NoidueExport {
   moods: { day: string; mine: string | null; partner: string | null }[];
   projects: LifeProjectDTO[];
 }
+
+// ── Giochi ─────────────────────────────────────────────────────────────────
+
+export interface GameDTO {
+  id: string;
+  name: string;
+  icon: string;
+  tint: 'rose' | 'sage';
+  min: number;
+  tags: string[];
+  premium: boolean;
+  /** `null` for a Premium game the couple has not unlocked. */
+  rule: string | null;
+}
+
+export interface GiochiDTO {
+  day: string;
+  premium: boolean;
+  /** No game played yet: the first suggestion is « Quanto mi conosci ». */
+  firstTime: boolean;
+  playedToday: string[];
+  hasCasaProject: boolean;
+  games: GameDTO[];
+  sfida: {
+    title: string;
+    text: string;
+    week: string;
+    /** Evenings ticked this week, oldest first. */
+    days: string[];
+    target: number;
+  };
+  /** « Ricordi a sorpresa » : a past day both answered, picked for today. */
+  ricordo: {
+    day: string;
+    numero: number;
+    tema: string;
+    testo: string;
+    mine: string;
+    partner: string;
+  } | null;
+}
+
+export interface CasaDTO {
+  id: string;
+  rounds: { title: string; short: string; q: string; opts: string[] }[];
+  /** `partner` only once I have chosen for that round (golden rule). */
+  picks: { mine: number | null; partnerPicked: boolean; partner?: number }[];
+  finished: boolean;
+}

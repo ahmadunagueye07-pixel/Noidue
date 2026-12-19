@@ -370,14 +370,17 @@ model Couple {
   closedAt             DateTime?
   formerMemberId       String?
 
-  members   CoupleMember[]
-  projects  LifeProject[]
-  questions DailyQuestion[]
-  answers   Answer[]
-  moods     Mood[]
-  days      DayRecord[]
-  journeys  Journey[]
-  reactions Reaction[]
+  members      CoupleMember[]
+  projects     LifeProject[]
+  questions    DailyQuestion[]
+  answers      Answer[]
+  moods        Mood[]
+  days         DayRecord[]
+  journeys     Journey[]
+  reactions    Reaction[]
+  gamePlays    GamePlay[]
+  sfidaMarks   SfidaMark[]
+  gameSessions GameSession[]
 }
 
 model CoupleMember {
@@ -528,4 +531,56 @@ model Reaction {
   couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
 
   @@id([coupleId, day, userId])
+}
+
+// Giochi : un jeu joué ce jour-là par le couple (« Giocato oggi »).
+model GamePlay {
+  coupleId  String
+  day       String
+  gameId    String
+  createdAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@id([coupleId, day, gameId])
+}
+
+// Sfida della settimana : un soir coché ensemble (lundi → dimanche).
+model SfidaMark {
+  coupleId  String
+  day       String
+  week      String // le lundi de la semaine, YYYY-MM-DD
+  createdAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@id([coupleId, day])
+  @@index([coupleId, week])
+}
+
+// Une partie à deux (Casa dei sogni) : chaque choix reste scellé tant que
+// l'autre n'a pas choisi pour la même manche (règle d'or, comme Domanda).
+model GameSession {
+  id         String    @id @default(cuid())
+  coupleId   String
+  gameId     String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  couple Couple     @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  picks  GamePick[]
+
+  @@index([coupleId, gameId, startedAt])
+}
+
+model GamePick {
+  sessionId String
+  userId    String
+  round     Int
+  choice    Int
+  createdAt DateTime @default(now())
+
+  session GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, userId, round])
 }
