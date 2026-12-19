@@ -82,7 +82,7 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | 26 | Connexion Google / Apple | ✅ | 1 |
 | 27 | Verrouillage Face ID / code | ✅ | 2 |
 | +1 | Stabilité : zéro erreur 503 | 🟡 tests OK, test de charge à faire | 9 |
-| +2 | 360 questions en italien natif | 🟡 30 questions de démonstration | 3 |
+| +2 | 360 questions en italien natif | 🟡 360 écrites (répartition du §12), relecture native à faire : `docs/domande-da-rivedere.md` | 3 |
 | +3 | Prix en euros, sous celui de Paired | ⬜ | 7 |
 
 **Bilan :** 19 fonctions faites, 2 commencées, 5 à faire pour la V1, et 4
@@ -129,7 +129,7 @@ Giochi et Admin. Le Chat est gardé pour la V2.
 - *Critère de sortie :* la suppression efface tout et le confirme. Les projets
   types (Matrimonio en 9 étapes, Bebè en 5) sont conformes aux maquettes.
 
-**Tranche 3 — Domanda complète** — 🟡 écrans terminés, catalogue à écrire
+**Tranche 3 — Domanda complète** — 🟡 terminée, sauf la relecture native des 360 questions
 - Les réactions aux réponses, la série affichée, les parcours de 7 jours.
 - Le catalogue de 360 questions classées par registre, avec les 30 premiers
   jours figés : un brouillon que j'écris, marqué « à relire par un natif ».

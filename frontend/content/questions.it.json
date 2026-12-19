@@ -298,5 +298,3305 @@
     "livello": 2,
     "testo": "Cosa ti aiuta a fare pace più in fretta, dopo una giornata storta?",
     "daRivedere": true
+  },
+  {
+    "id": "q031",
+    "numero": 31,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 31,
+    "livello": 1,
+    "testo": "Qual è un piccolo rito della mattina che ti mette di buon umore?",
+    "daRivedere": true
+  },
+  {
+    "id": "q032",
+    "numero": 32,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 32,
+    "livello": 1,
+    "testo": "Quale città ti piacerebbe vedere con me almeno una volta?",
+    "daRivedere": true
+  },
+  {
+    "id": "q033",
+    "numero": 33,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 33,
+    "livello": 1,
+    "testo": "Qual è stato il nostro primo vero appuntamento, secondo te?",
+    "daRivedere": true
+  },
+  {
+    "id": "q034",
+    "numero": 34,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 34,
+    "livello": 2,
+    "testo": "Qual è il mio gesto di tenerezza che preferisci?",
+    "daRivedere": true
+  },
+  {
+    "id": "q035",
+    "numero": 35,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 35,
+    "livello": 1,
+    "testo": "Qual è il piatto della domenica di casa tua che non dimentichi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q036",
+    "numero": 36,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 36,
+    "livello": 2,
+    "testo": "Cosa ti aiuta a calmarti quando la rabbia sale?",
+    "daRivedere": true
+  },
+  {
+    "id": "q037",
+    "numero": 37,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 37,
+    "livello": 1,
+    "testo": "Qual è stato il tuo primo stipendio, e come l'hai speso?",
+    "daRivedere": true
+  },
+  {
+    "id": "q038",
+    "numero": 38,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 38,
+    "livello": 1,
+    "testo": "Come immagini una nostra domenica qualsiasi tra dieci anni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q039",
+    "numero": 39,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 39,
+    "livello": 1,
+    "testo": "Cosa ti ha fatto ridere oggi, anche solo per un attimo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q040",
+    "numero": 40,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 40,
+    "livello": 2,
+    "testo": "Qual è il tuo abbraccio preferito: da dietro, lungo o improvviso?",
+    "daRivedere": true
+  },
+  {
+    "id": "q041",
+    "numero": 41,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 41,
+    "livello": 2,
+    "testo": "Qual è il modo più dolce per dirti che ho bisogno di spazio?",
+    "daRivedere": true
+  },
+  {
+    "id": "q042",
+    "numero": 42,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 42,
+    "livello": 1,
+    "testo": "Cosa ti hanno insegnato i tuoi nonni che porti ancora con te?",
+    "daRivedere": true
+  },
+  {
+    "id": "q043",
+    "numero": 43,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 43,
+    "livello": 1,
+    "testo": "Cosa indossavo il giorno in cui ci siamo conosciuti, se te lo ricordi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q044",
+    "numero": 44,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 44,
+    "livello": 1,
+    "testo": "Qual è una spesa che rifaresti mille volte?",
+    "daRivedere": true
+  },
+  {
+    "id": "q045",
+    "numero": 45,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 45,
+    "livello": 1,
+    "testo": "Qual è un sogno che tieni nel cassetto da tanto tempo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q046",
+    "numero": 46,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 46,
+    "livello": 1,
+    "testo": "Qual è il tuo angolo preferito della nostra casa, e perché?",
+    "daRivedere": true
+  },
+  {
+    "id": "q047",
+    "numero": 47,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 47,
+    "livello": 2,
+    "testo": "Qual è il momento della giornata in cui hai più voglia di me?",
+    "daRivedere": true
+  },
+  {
+    "id": "q048",
+    "numero": 48,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 48,
+    "livello": 2,
+    "testo": "Ripensando a una discussione, cosa hai capito di me?",
+    "daRivedere": true
+  },
+  {
+    "id": "q049",
+    "numero": 49,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 49,
+    "livello": 1,
+    "testo": "Qual è un difetto di famiglia che ti fa sorridere?",
+    "daRivedere": true
+  },
+  {
+    "id": "q050",
+    "numero": 50,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 50,
+    "livello": 1,
+    "testo": "Qual è il messaggio che ti ha fatto capire che ci tenevo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q051",
+    "numero": 51,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 51,
+    "livello": 1,
+    "testo": "Come ti piacerebbe gestire una cassa comune per le piccole cose?",
+    "daRivedere": true
+  },
+  {
+    "id": "q052",
+    "numero": 52,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 52,
+    "livello": 1,
+    "testo": "Se potessimo vivere un anno all'estero, dove andremmo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q053",
+    "numero": 53,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 53,
+    "livello": 1,
+    "testo": "C'è una cosa che faccio in cucina che ti piace guardare?",
+    "daRivedere": true
+  },
+  {
+    "id": "q054",
+    "numero": 54,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 54,
+    "livello": 2,
+    "testo": "Quando senti che ti trovo irresistibile?",
+    "daRivedere": true
+  },
+  {
+    "id": "q055",
+    "numero": 55,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 55,
+    "livello": 2,
+    "testo": "Quale mia frase ti arriva dritta al cuore, dopo un momento difficile?",
+    "daRivedere": true
+  },
+  {
+    "id": "q056",
+    "numero": 56,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 56,
+    "livello": 1,
+    "testo": "Quale parente ti somiglia di più, secondo te?",
+    "daRivedere": true
+  },
+  {
+    "id": "q057",
+    "numero": 57,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 57,
+    "livello": 1,
+    "testo": "Quale nostro viaggio è andato storto ma è diventato un bel ricordo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q058",
+    "numero": 58,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 58,
+    "livello": 1,
+    "testo": "Cosa vorresti che i nostri amici dicessero di noi tra vent'anni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q059",
+    "numero": 59,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 59,
+    "livello": 1,
+    "testo": "Qual è il pasto della settimana che aspetti di più?",
+    "daRivedere": true
+  },
+  {
+    "id": "q060",
+    "numero": 60,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 60,
+    "livello": 1,
+    "testo": "Qual è un regalo che costa poco ma che vale tanto, per te?",
+    "daRivedere": true
+  },
+  {
+    "id": "q061",
+    "numero": 61,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 61,
+    "livello": 2,
+    "testo": "Qual è un bacio nostro che ricordi ancora?",
+    "daRivedere": true
+  },
+  {
+    "id": "q062",
+    "numero": 62,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 62,
+    "livello": 2,
+    "testo": "Come vorresti che ci parlassimo quando siamo stanchi tutti e due?",
+    "daRivedere": true
+  },
+  {
+    "id": "q063",
+    "numero": 63,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 63,
+    "livello": 1,
+    "testo": "Come si festeggiavano i compleanni a casa tua?",
+    "daRivedere": true
+  },
+  {
+    "id": "q064",
+    "numero": 64,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 64,
+    "livello": 1,
+    "testo": "Qual è una cosa che vorresti imparare nei prossimi dieci anni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q065",
+    "numero": 65,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 65,
+    "livello": 1,
+    "testo": "Qual è la prima cena che ti ho preparato, e com'era davvero?",
+    "daRivedere": true
+  },
+  {
+    "id": "q066",
+    "numero": 66,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 66,
+    "livello": 1,
+    "testo": "Cosa ti aiuta a staccare quando torni a casa la sera?",
+    "daRivedere": true
+  },
+  {
+    "id": "q067",
+    "numero": 67,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 67,
+    "livello": 2,
+    "testo": "Quale piccolo gesto mio accende subito qualcosa in te?",
+    "daRivedere": true
+  },
+  {
+    "id": "q068",
+    "numero": 68,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 68,
+    "livello": 2,
+    "testo": "Quale piccolo segnale potremmo usare per dirci «facciamo una pausa»?",
+    "daRivedere": true
+  },
+  {
+    "id": "q069",
+    "numero": 69,
+    "tema": "Futuro",
+    "registro": "Denaro",
+    "ordine": 69,
+    "livello": 1,
+    "testo": "Per quale esperienza risparmieresti volentieri un anno intero?",
+    "daRivedere": true
+  },
+  {
+    "id": "q070",
+    "numero": 70,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 70,
+    "livello": 1,
+    "testo": "Qual è un detto di famiglia che ripeti senza accorgertene?",
+    "daRivedere": true
+  },
+  {
+    "id": "q071",
+    "numero": 71,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 71,
+    "livello": 1,
+    "testo": "Come ti immagini la nostra casa ideale, in tre parole?",
+    "daRivedere": true
+  },
+  {
+    "id": "q072",
+    "numero": 72,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 72,
+    "livello": 1,
+    "testo": "Qual è una cosa che ho detto di recente e che ti è rimasta in mente?",
+    "daRivedere": true
+  },
+  {
+    "id": "q073",
+    "numero": 73,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 73,
+    "livello": 1,
+    "testo": "Quando hai capito per la prima volta che eravamo una coppia?",
+    "daRivedere": true
+  },
+  {
+    "id": "q074",
+    "numero": 74,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 74,
+    "livello": 1,
+    "testo": "Qual è il prossimo piccolo traguardo che vorresti festeggiare insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q075",
+    "numero": 75,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 75,
+    "livello": 2,
+    "testo": "Qual è la cosa più romantica che vorresti che organizzassimo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q076",
+    "numero": 76,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 76,
+    "livello": 2,
+    "testo": "Come posso ascoltarti meglio quando sei in pensiero?",
+    "daRivedere": true
+  },
+  {
+    "id": "q077",
+    "numero": 77,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 77,
+    "livello": 1,
+    "testo": "Se stasera potessimo fare una sola cosa insieme, cosa sceglieresti?",
+    "daRivedere": true
+  },
+  {
+    "id": "q078",
+    "numero": 78,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 78,
+    "livello": 1,
+    "testo": "Cosa ti piace della mia famiglia?",
+    "daRivedere": true
+  },
+  {
+    "id": "q079",
+    "numero": 79,
+    "tema": "Futuro",
+    "registro": "Denaro",
+    "ordine": 79,
+    "livello": 1,
+    "testo": "Cosa ti hanno insegnato a casa sul valore dei soldi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q080",
+    "numero": 80,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 80,
+    "livello": 1,
+    "testo": "Qual è una foto di noi che ami particolarmente?",
+    "daRivedere": true
+  },
+  {
+    "id": "q081",
+    "numero": 81,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 81,
+    "livello": 1,
+    "testo": "Se avessimo un mese libero, cosa faremmo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q082",
+    "numero": 82,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 82,
+    "livello": 1,
+    "testo": "Qual è il momento della settimana in cui ti senti più in pace?",
+    "daRivedere": true
+  },
+  {
+    "id": "q083",
+    "numero": 83,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 83,
+    "livello": 2,
+    "testo": "Preferisci le sorprese romantiche o i piani fatti insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q084",
+    "numero": 84,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 84,
+    "livello": 2,
+    "testo": "C'è una cosa che vorresti chiedermi ma che rimandi da un po'?",
+    "daRivedere": true
+  },
+  {
+    "id": "q085",
+    "numero": 85,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 85,
+    "livello": 1,
+    "testo": "Qual è una ricetta di famiglia che vorresti imparare?",
+    "daRivedere": true
+  },
+  {
+    "id": "q086",
+    "numero": 86,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 86,
+    "livello": 1,
+    "testo": "Qual è il ricordo più buffo che abbiamo insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q087",
+    "numero": 87,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 87,
+    "livello": 1,
+    "testo": "Qual è il piccolo vizio che non toglieresti mai dal budget?",
+    "daRivedere": true
+  },
+  {
+    "id": "q088",
+    "numero": 88,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 88,
+    "livello": 1,
+    "testo": "Quale tradizione nuova vorresti inventare per noi due?",
+    "daRivedere": true
+  },
+  {
+    "id": "q089",
+    "numero": 89,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 89,
+    "livello": 1,
+    "testo": "C'è un'abitudine nostra che ti fa sentire a casa ovunque siamo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q090",
+    "numero": 90,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 90,
+    "livello": 2,
+    "testo": "Qual è il complimento che ti piacerebbe sentire più spesso da me?",
+    "daRivedere": true
+  },
+  {
+    "id": "q091",
+    "numero": 91,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 91,
+    "livello": 2,
+    "testo": "Ripensando a una lite che abbiamo superato, cosa ti dà orgoglio di noi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q092",
+    "numero": 92,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 92,
+    "livello": 1,
+    "testo": "Come immagini le feste con le nostre due famiglie insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q093",
+    "numero": 93,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 93,
+    "livello": 1,
+    "testo": "Cosa ti piacerebbe cambiare nel tuo lavoro nei prossimi anni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q094",
+    "numero": 94,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 94,
+    "livello": 1,
+    "testo": "Ricordi una sera in cui abbiamo parlato fino a tardi? Di cosa?",
+    "daRivedere": true
+  },
+  {
+    "id": "q095",
+    "numero": 95,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 95,
+    "livello": 1,
+    "testo": "Qual è la piccola fatica di oggi che vorresti raccontarmi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q096",
+    "numero": 96,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 96,
+    "livello": 1,
+    "testo": "Se vincessimo una piccola somma, quale sarebbe la prima cosa da fare?",
+    "daRivedere": true
+  },
+  {
+    "id": "q097",
+    "numero": 97,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 97,
+    "livello": 2,
+    "testo": "Quale mio profumo ti piace di più?",
+    "daRivedere": true
+  },
+  {
+    "id": "q098",
+    "numero": 98,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 98,
+    "livello": 2,
+    "testo": "Qual è il modo in cui ti piace fare pace?",
+    "daRivedere": true
+  },
+  {
+    "id": "q099",
+    "numero": 99,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 99,
+    "livello": 1,
+    "testo": "Qual è la cosa più bella che ha fatto per te un fratello, una sorella o un cugino?",
+    "daRivedere": true
+  },
+  {
+    "id": "q100",
+    "numero": 100,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 100,
+    "livello": 1,
+    "testo": "Qual è un viaggio che faremmo solo con lo zaino?",
+    "daRivedere": true
+  },
+  {
+    "id": "q101",
+    "numero": 101,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 101,
+    "livello": 1,
+    "testo": "Cosa ti piacerebbe trovare sul tavolo della colazione, una mattina qualsiasi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q102",
+    "numero": 102,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 102,
+    "livello": 1,
+    "testo": "Qual è il regalo più bello che ti ho fatto, anche piccolo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q103",
+    "numero": 103,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 103,
+    "livello": 2,
+    "testo": "Cosa rende una serata davvero nostra, solo per noi due?",
+    "daRivedere": true
+  },
+  {
+    "id": "q104",
+    "numero": 104,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 104,
+    "livello": 2,
+    "testo": "Come possiamo dirci un no senza ferirci?",
+    "daRivedere": true
+  },
+  {
+    "id": "q105",
+    "numero": 105,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 105,
+    "livello": 1,
+    "testo": "Come immagini la nostra vacanza ideale con un budget piccolo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q106",
+    "numero": 106,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 106,
+    "livello": 1,
+    "testo": "Quale valore della tua famiglia vorresti tramandare?",
+    "daRivedere": true
+  },
+  {
+    "id": "q107",
+    "numero": 107,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 107,
+    "livello": 1,
+    "testo": "Come ti immagini i nostri sessant'anni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q108",
+    "numero": 108,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 108,
+    "livello": 1,
+    "testo": "Qual è il complimento più bello che hai ricevuto questa settimana, da chiunque?",
+    "daRivedere": true
+  },
+  {
+    "id": "q109",
+    "numero": 109,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 109,
+    "livello": 1,
+    "testo": "Qual è un posto in cui torneresti solo perché c'eravamo noi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q110",
+    "numero": 110,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 110,
+    "livello": 2,
+    "testo": "Qual è una fantasia romantica che non mi hai mai raccontato?",
+    "daRivedere": true
+  },
+  {
+    "id": "q111",
+    "numero": 111,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 111,
+    "livello": 2,
+    "testo": "Quale parola vorresti che usassimo di più quando non siamo d'accordo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q112",
+    "numero": 112,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 112,
+    "livello": 1,
+    "testo": "Qual è un'avventura che ti fa un po' paura ma che vorresti provare con me?",
+    "daRivedere": true
+  },
+  {
+    "id": "q113",
+    "numero": 113,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 113,
+    "livello": 1,
+    "testo": "Cosa vorresti fare diversamente dai tuoi genitori, con affetto?",
+    "daRivedere": true
+  },
+  {
+    "id": "q114",
+    "numero": 114,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 114,
+    "livello": 1,
+    "testo": "C'è una cosa che vorresti fare con me nel prossimo fine settimana?",
+    "daRivedere": true
+  },
+  {
+    "id": "q115",
+    "numero": 115,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 115,
+    "livello": 1,
+    "testo": "Qual è una cosa che compreresti di seconda mano senza problemi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q116",
+    "numero": 116,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 116,
+    "livello": 1,
+    "testo": "Cosa ricordi del primo incontro con la mia famiglia?",
+    "daRivedere": true
+  },
+  {
+    "id": "q117",
+    "numero": 117,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 117,
+    "livello": 1,
+    "testo": "Se potessimo aprire un piccolo posto insieme, cosa sarebbe?",
+    "daRivedere": true
+  },
+  {
+    "id": "q118",
+    "numero": 118,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 118,
+    "livello": 2,
+    "testo": "Quale parte di me ti piace guardare quando non me ne accorgo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q119",
+    "numero": 119,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 119,
+    "livello": 2,
+    "testo": "Cosa ti serve da me nei giorni in cui tutto va storto?",
+    "daRivedere": true
+  },
+  {
+    "id": "q120",
+    "numero": 120,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 120,
+    "livello": 1,
+    "testo": "Qual è il tuo modo preferito di passare una domenica di pioggia insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q121",
+    "numero": 121,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 121,
+    "livello": 1,
+    "testo": "Qual è un ricordo con tua madre che ti fa sorridere?",
+    "daRivedere": true
+  },
+  {
+    "id": "q122",
+    "numero": 122,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 122,
+    "livello": 1,
+    "testo": "Preferisci spendere in oggetti o in esperienze, e perché?",
+    "daRivedere": true
+  },
+  {
+    "id": "q123",
+    "numero": 123,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 123,
+    "livello": 1,
+    "testo": "Cosa vorresti che non cambiasse mai tra noi, anche tra molti anni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q124",
+    "numero": 124,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 124,
+    "livello": 1,
+    "testo": "In quale momento hai provato più orgoglio per me?",
+    "daRivedere": true
+  },
+  {
+    "id": "q125",
+    "numero": 125,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 125,
+    "livello": 2,
+    "testo": "Qual è il posto più insolito in cui vorresti un bacio da me?",
+    "daRivedere": true
+  },
+  {
+    "id": "q126",
+    "numero": 126,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 126,
+    "livello": 2,
+    "testo": "Qual è un tema su cui vorresti che decidessimo con più calma?",
+    "daRivedere": true
+  },
+  {
+    "id": "q127",
+    "numero": 127,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 127,
+    "livello": 1,
+    "testo": "In quale piccola cosa di casa senti che ti voglio bene?",
+    "daRivedere": true
+  },
+  {
+    "id": "q128",
+    "numero": 128,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 128,
+    "livello": 1,
+    "testo": "Qual è un ricordo con tuo padre che ti fa sorridere?",
+    "daRivedere": true
+  },
+  {
+    "id": "q129",
+    "numero": 129,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 129,
+    "livello": 1,
+    "testo": "Qual è il primo regalo che faresti alla nostra casa futura?",
+    "daRivedere": true
+  },
+  {
+    "id": "q130",
+    "numero": 130,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 130,
+    "livello": 1,
+    "testo": "Ricordi la prima volta che abbiamo riso fino alle lacrime?",
+    "daRivedere": true
+  },
+  {
+    "id": "q131",
+    "numero": 131,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 131,
+    "livello": 1,
+    "testo": "Qual è la canzone che hai canticchiato più spesso in questi giorni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q132",
+    "numero": 132,
+    "tema": "Futuro",
+    "registro": "Denaro",
+    "ordine": 132,
+    "livello": 1,
+    "testo": "Qual è il prossimo acquisto per la casa che ti farebbe piacere?",
+    "daRivedere": true
+  },
+  {
+    "id": "q133",
+    "numero": 133,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 133,
+    "livello": 2,
+    "testo": "Cosa ti aiuta a lasciarti andare quando siamo da soli?",
+    "daRivedere": true
+  },
+  {
+    "id": "q134",
+    "numero": 134,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 134,
+    "livello": 2,
+    "testo": "Cosa hai imparato sul fare pace dalle coppie che ammiri?",
+    "daRivedere": true
+  },
+  {
+    "id": "q135",
+    "numero": 135,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 135,
+    "livello": 1,
+    "testo": "Quali amici consideri ormai parte della nostra famiglia?",
+    "daRivedere": true
+  },
+  {
+    "id": "q136",
+    "numero": 136,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 136,
+    "livello": 1,
+    "testo": "In quale angolo d'Italia ti piacerebbe passare la vecchiaia?",
+    "daRivedere": true
+  },
+  {
+    "id": "q137",
+    "numero": 137,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 137,
+    "livello": 1,
+    "testo": "Se oggi fosse durato un'ora in più, come l'avresti usata?",
+    "daRivedere": true
+  },
+  {
+    "id": "q138",
+    "numero": 138,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 138,
+    "livello": 1,
+    "testo": "Qual è il primo film che abbiamo visto insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q139",
+    "numero": 139,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 139,
+    "livello": 2,
+    "testo": "Per una serata solo nostra, preferisci un ritmo lento o pieno di sorprese?",
+    "daRivedere": true
+  },
+  {
+    "id": "q140",
+    "numero": 140,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 140,
+    "livello": 2,
+    "testo": "Come vorresti che ci scusassimo, quando serve?",
+    "daRivedere": true
+  },
+  {
+    "id": "q141",
+    "numero": 141,
+    "tema": "Futuro",
+    "registro": "Denaro",
+    "ordine": 141,
+    "livello": 1,
+    "testo": "Come vorresti che festeggiassimo quando raggiungiamo un obiettivo di risparmio?",
+    "daRivedere": true
+  },
+  {
+    "id": "q142",
+    "numero": 142,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 142,
+    "livello": 1,
+    "testo": "Qual è il Ferragosto in famiglia che ricordi meglio?",
+    "daRivedere": true
+  },
+  {
+    "id": "q143",
+    "numero": 143,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 143,
+    "livello": 1,
+    "testo": "Qual è un'abilità che vorresti che imparassimo insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q144",
+    "numero": 144,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 144,
+    "livello": 1,
+    "testo": "Qual è un profumo che associ alla nostra vita insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q145",
+    "numero": 145,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 145,
+    "livello": 2,
+    "testo": "C'è una cosa che vorresti provare insieme, per curiosità?",
+    "daRivedere": true
+  },
+  {
+    "id": "q146",
+    "numero": 146,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 146,
+    "livello": 2,
+    "testo": "Ricordi un momento in cui il perdono tra noi è arrivato facile?",
+    "daRivedere": true
+  },
+  {
+    "id": "q147",
+    "numero": 147,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 147,
+    "livello": 1,
+    "testo": "C'è una giornata difficile in cui ci siamo sostenuti a vicenda?",
+    "daRivedere": true
+  },
+  {
+    "id": "q148",
+    "numero": 148,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 148,
+    "livello": 1,
+    "testo": "Come vorresti festeggiare il nostro prossimo anniversario?",
+    "daRivedere": true
+  },
+  {
+    "id": "q149",
+    "numero": 149,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 149,
+    "livello": 1,
+    "testo": "Chi in famiglia ti ha capito meglio, durante l'infanzia?",
+    "daRivedere": true
+  },
+  {
+    "id": "q150",
+    "numero": 150,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 150,
+    "livello": 1,
+    "testo": "Qual è una spesa che ti mette ansia, e come posso aiutarti?",
+    "daRivedere": true
+  },
+  {
+    "id": "q151",
+    "numero": 151,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 151,
+    "livello": 1,
+    "testo": "Cosa ti piace di più del nostro modo di salutarci la mattina?",
+    "daRivedere": true
+  },
+  {
+    "id": "q152",
+    "numero": 152,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 152,
+    "livello": 2,
+    "testo": "Qual è un momento, senza parole, in cui ci sentiamo una cosa sola?",
+    "daRivedere": true
+  },
+  {
+    "id": "q153",
+    "numero": 153,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 153,
+    "livello": 2,
+    "testo": "Cosa ti aiuterebbe a dirmi una cosa difficile?",
+    "daRivedere": true
+  },
+  {
+    "id": "q154",
+    "numero": 154,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 154,
+    "livello": 1,
+    "testo": "Qual è un progetto piccolo che potremmo iniziare questo mese?",
+    "daRivedere": true
+  },
+  {
+    "id": "q155",
+    "numero": 155,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 155,
+    "livello": 1,
+    "testo": "Qual è stato il nostro Natale più bello finora?",
+    "daRivedere": true
+  },
+  {
+    "id": "q156",
+    "numero": 156,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 156,
+    "livello": 1,
+    "testo": "Cosa ti piacerebbe che sapessero di noi le nostre famiglie?",
+    "daRivedere": true
+  },
+  {
+    "id": "q157",
+    "numero": 157,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 157,
+    "livello": 1,
+    "testo": "C'è una cosa che ti preoccupa in questi giorni e di cui non abbiamo ancora parlato?",
+    "daRivedere": true
+  },
+  {
+    "id": "q158",
+    "numero": 158,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 158,
+    "livello": 1,
+    "testo": "Cosa ti dà tranquillità quando pensi ai soldi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q159",
+    "numero": 159,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 159,
+    "livello": 1,
+    "testo": "Se il prossimo anno avesse un titolo, quale gli daresti?",
+    "daRivedere": true
+  },
+  {
+    "id": "q160",
+    "numero": 160,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 160,
+    "livello": 2,
+    "testo": "Che cosa ti piace sentirti dire a bassa voce?",
+    "daRivedere": true
+  },
+  {
+    "id": "q161",
+    "numero": 161,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 161,
+    "livello": 2,
+    "testo": "Quale abitudine nostra ci aiuta a non portarci a letto un malumore?",
+    "daRivedere": true
+  },
+  {
+    "id": "q162",
+    "numero": 162,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 162,
+    "livello": 1,
+    "testo": "Cosa ricordi del primo posto in cui abbiamo dormito insieme in vacanza?",
+    "daRivedere": true
+  },
+  {
+    "id": "q163",
+    "numero": 163,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 163,
+    "livello": 1,
+    "testo": "Qual è il piatto che vorresti che cucinassimo insieme questa settimana?",
+    "daRivedere": true
+  },
+  {
+    "id": "q164",
+    "numero": 164,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 164,
+    "livello": 1,
+    "testo": "Qual è una tradizione di Natale a cui non rinunceresti?",
+    "daRivedere": true
+  },
+  {
+    "id": "q165",
+    "numero": 165,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 165,
+    "livello": 1,
+    "testo": "Cosa vorresti avere più tempo di fare, tra cinque anni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q166",
+    "numero": 166,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 166,
+    "livello": 2,
+    "testo": "Qual è la nostra canzone da luci basse?",
+    "daRivedere": true
+  },
+  {
+    "id": "q167",
+    "numero": 167,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 167,
+    "livello": 2,
+    "testo": "Qual è il momento migliore per parlare di qualcosa di delicato?",
+    "daRivedere": true
+  },
+  {
+    "id": "q168",
+    "numero": 168,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 168,
+    "livello": 1,
+    "testo": "Qual è un lusso che ti piacerebbe concederci una volta all'anno?",
+    "daRivedere": true
+  },
+  {
+    "id": "q169",
+    "numero": 169,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 169,
+    "livello": 1,
+    "testo": "Cosa hai scoperto di te, ultimamente?",
+    "daRivedere": true
+  },
+  {
+    "id": "q170",
+    "numero": 170,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 170,
+    "livello": 1,
+    "testo": "Qual è un piatto che ti ricorda un momento nostro?",
+    "daRivedere": true
+  },
+  {
+    "id": "q171",
+    "numero": 171,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 171,
+    "livello": 1,
+    "testo": "Cosa provi quando siamo dai tuoi parenti per un pranzo lungo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q172",
+    "numero": 172,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 172,
+    "livello": 1,
+    "testo": "Quale animale ti piacerebbe avere in casa, un giorno?",
+    "daRivedere": true
+  },
+  {
+    "id": "q173",
+    "numero": 173,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 173,
+    "livello": 2,
+    "testo": "Preferisci essere tu a cercarmi o che io cerchi te?",
+    "daRivedere": true
+  },
+  {
+    "id": "q174",
+    "numero": 174,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 174,
+    "livello": 2,
+    "testo": "Come posso farti capire che sono dalla tua parte, anche quando non siamo d'accordo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q175",
+    "numero": 175,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 175,
+    "livello": 1,
+    "testo": "Qual è la piccola vittoria di questa settimana che merita un brindisi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q176",
+    "numero": 176,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 176,
+    "livello": 1,
+    "testo": "Qual è il primo soprannome che mi hai dato, o che ti ho dato?",
+    "daRivedere": true
+  },
+  {
+    "id": "q177",
+    "numero": 177,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 177,
+    "livello": 1,
+    "testo": "Come vorresti decidere insieme le spese più grandi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q178",
+    "numero": 178,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 178,
+    "livello": 1,
+    "testo": "Quale nonno o nonna avresti voluto che conoscessi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q179",
+    "numero": 179,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 179,
+    "livello": 1,
+    "testo": "Qual è un concerto o uno spettacolo che vorresti vedere con me?",
+    "daRivedere": true
+  },
+  {
+    "id": "q180",
+    "numero": 180,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 180,
+    "livello": 1,
+    "testo": "Se potessi cambiare una cosa della nostra routine serale, quale sarebbe?",
+    "daRivedere": true
+  },
+  {
+    "id": "q181",
+    "numero": 181,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 181,
+    "livello": 2,
+    "testo": "Cosa ti fa sentire al sicuro nell'intimità?",
+    "daRivedere": true
+  },
+  {
+    "id": "q182",
+    "numero": 182,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 182,
+    "livello": 2,
+    "testo": "Qual è una cosa su cui abbiamo cambiato idea insieme, con il tempo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q183",
+    "numero": 183,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 183,
+    "livello": 1,
+    "testo": "Come ti immagini la nostra cucina tra dieci anni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q184",
+    "numero": 184,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 184,
+    "livello": 1,
+    "testo": "Ricordi un temporale, un blackout o un imprevisto passato insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q185",
+    "numero": 185,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 185,
+    "livello": 1,
+    "testo": "Quale casa di famiglia porti nel cuore?",
+    "daRivedere": true
+  },
+  {
+    "id": "q186",
+    "numero": 186,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 186,
+    "livello": 1,
+    "testo": "Quale cena fuori vale ogni centesimo, secondo te?",
+    "daRivedere": true
+  },
+  {
+    "id": "q187",
+    "numero": 187,
+    "tema": "Comunicazione",
+    "registro": "Quotidiano",
+    "ordine": 187,
+    "livello": 1,
+    "testo": "Qual è il messaggio più bello che ti ho scritto, secondo te?",
+    "daRivedere": true
+  },
+  {
+    "id": "q188",
+    "numero": 188,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 188,
+    "livello": 2,
+    "testo": "Qual è un ricordo di tenerezza che ti scalda ancora?",
+    "daRivedere": true
+  },
+  {
+    "id": "q189",
+    "numero": 189,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 189,
+    "livello": 2,
+    "testo": "Cosa vorresti che ricordassi di te quando sei di cattivo umore?",
+    "daRivedere": true
+  },
+  {
+    "id": "q190",
+    "numero": 190,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 190,
+    "livello": 1,
+    "testo": "Qual è un cammino o una passeggiata lunga che vorresti fare con me?",
+    "daRivedere": true
+  },
+  {
+    "id": "q191",
+    "numero": 191,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 191,
+    "livello": 1,
+    "testo": "Qual è un ricordo d'infanzia che non mi hai mai raccontato?",
+    "daRivedere": true
+  },
+  {
+    "id": "q192",
+    "numero": 192,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 192,
+    "livello": 1,
+    "testo": "Cosa ti piacerebbe ricevere dalla mia famiglia, un giorno?",
+    "daRivedere": true
+  },
+  {
+    "id": "q193",
+    "numero": 193,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 193,
+    "livello": 1,
+    "testo": "Cosa ti piace fare quando hai la casa tutta per te?",
+    "daRivedere": true
+  },
+  {
+    "id": "q194",
+    "numero": 194,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 194,
+    "livello": 1,
+    "testo": "Se avessimo 100 € per un fine settimana, cosa faremmo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q195",
+    "numero": 195,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 195,
+    "livello": 2,
+    "testo": "Qual è il tuo risveglio ideale, nei giorni di festa?",
+    "daRivedere": true
+  },
+  {
+    "id": "q196",
+    "numero": 196,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 196,
+    "livello": 2,
+    "testo": "Quale gesto ti fa capire che una discussione è finita davvero?",
+    "daRivedere": true
+  },
+  {
+    "id": "q197",
+    "numero": 197,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 197,
+    "livello": 1,
+    "testo": "Se potessi scrivere una lettera a noi tra dieci anni, cosa ci scriveresti?",
+    "daRivedere": true
+  },
+  {
+    "id": "q198",
+    "numero": 198,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 198,
+    "livello": 2,
+    "testo": "Qual è un posto del nostro quartiere che senti un po' nostro?",
+    "daRivedere": true
+  },
+  {
+    "id": "q199",
+    "numero": 199,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 199,
+    "livello": 2,
+    "testo": "Qual è stato il compleanno più bello che abbiamo festeggiato insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q200",
+    "numero": 200,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 200,
+    "livello": 2,
+    "testo": "Qual è il gioco che si faceva a casa tua nelle sere d'inverno?",
+    "daRivedere": true
+  },
+  {
+    "id": "q201",
+    "numero": 201,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 201,
+    "livello": 2,
+    "testo": "Qual è una cosa che vorresti costruire con le tue mani?",
+    "daRivedere": true
+  },
+  {
+    "id": "q202",
+    "numero": 202,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 202,
+    "livello": 3,
+    "testo": "Quale piccolo rituale vorresti per le nostre sere da soli?",
+    "daRivedere": true
+  },
+  {
+    "id": "q203",
+    "numero": 203,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 203,
+    "livello": 3,
+    "testo": "Come vorresti che dividessimo le cose di casa, perché non pesino su nessuno?",
+    "daRivedere": true
+  },
+  {
+    "id": "q204",
+    "numero": 204,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 204,
+    "livello": 2,
+    "testo": "Qual è un abbonamento o una spesa fissa che potremmo togliere senza rimpianti?",
+    "daRivedere": true
+  },
+  {
+    "id": "q205",
+    "numero": 205,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 205,
+    "livello": 2,
+    "testo": "In quale momento di oggi avresti voluto che fossi lì con te?",
+    "daRivedere": true
+  },
+  {
+    "id": "q206",
+    "numero": 206,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 206,
+    "livello": 2,
+    "testo": "Come vorresti che fossero le nostre vacanze con le famiglie?",
+    "daRivedere": true
+  },
+  {
+    "id": "q207",
+    "numero": 207,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 207,
+    "livello": 2,
+    "testo": "Ricordi la prima volta che ci siamo detti qualcosa di davvero importante?",
+    "daRivedere": true
+  },
+  {
+    "id": "q208",
+    "numero": 208,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 208,
+    "livello": 2,
+    "testo": "Dove ti piacerebbe festeggiare un compleanno importante?",
+    "daRivedere": true
+  },
+  {
+    "id": "q209",
+    "numero": 209,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 209,
+    "livello": 3,
+    "testo": "Cosa ti piace del modo in cui ti guardo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q210",
+    "numero": 210,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 210,
+    "livello": 3,
+    "testo": "Qual è il compromesso che abbiamo trovato e che ti piace di più?",
+    "daRivedere": true
+  },
+  {
+    "id": "q211",
+    "numero": 211,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 211,
+    "livello": 2,
+    "testo": "Qual è il film o la serie che vorresti vedere con me sul divano?",
+    "daRivedere": true
+  },
+  {
+    "id": "q212",
+    "numero": 212,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 212,
+    "livello": 2,
+    "testo": "Cosa vorresti regalare alle nostre famiglie, se potessimo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q213",
+    "numero": 213,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 213,
+    "livello": 2,
+    "testo": "Chi è la persona di famiglia che ti fa ridere di più?",
+    "daRivedere": true
+  },
+  {
+    "id": "q214",
+    "numero": 214,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 214,
+    "livello": 2,
+    "testo": "Quale lingua ti piacerebbe imparare, e per andare dove?",
+    "daRivedere": true
+  },
+  {
+    "id": "q215",
+    "numero": 215,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 215,
+    "livello": 2,
+    "testo": "Qual è un'estate nostra che rivivresti?",
+    "daRivedere": true
+  },
+  {
+    "id": "q216",
+    "numero": 216,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 216,
+    "livello": 3,
+    "testo": "Qual è la cosa più dolce che vorresti fare a letto, oltre a dormire?",
+    "daRivedere": true
+  },
+  {
+    "id": "q217",
+    "numero": 217,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 217,
+    "livello": 3,
+    "testo": "Cosa ti aiuta a lasciar andare una piccola offesa?",
+    "daRivedere": true
+  },
+  {
+    "id": "q218",
+    "numero": 218,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 218,
+    "livello": 2,
+    "testo": "Cosa ti coccola davvero, nelle sere di stanchezza?",
+    "daRivedere": true
+  },
+  {
+    "id": "q219",
+    "numero": 219,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 219,
+    "livello": 2,
+    "testo": "Qual è il prossimo rischio bello che vorresti correre?",
+    "daRivedere": true
+  },
+  {
+    "id": "q220",
+    "numero": 220,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 220,
+    "livello": 2,
+    "testo": "Qual è una storia di famiglia che raccontano sempre alle feste?",
+    "daRivedere": true
+  },
+  {
+    "id": "q221",
+    "numero": 221,
+    "tema": "Futuro",
+    "registro": "Denaro",
+    "ordine": 221,
+    "livello": 2,
+    "testo": "Qual è un acquisto che ti ha cambiato la vita in meglio?",
+    "daRivedere": true
+  },
+  {
+    "id": "q222",
+    "numero": 222,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 222,
+    "livello": 2,
+    "testo": "Ricordi un piccolo gesto mio che ti ha commosso?",
+    "daRivedere": true
+  },
+  {
+    "id": "q223",
+    "numero": 223,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 223,
+    "livello": 2,
+    "testo": "Qual è la cosa che faccio la sera che ti fa capire che la giornata è finita?",
+    "daRivedere": true
+  },
+  {
+    "id": "q224",
+    "numero": 224,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 224,
+    "livello": 3,
+    "testo": "C'è un desiderio che hai paura di chiedermi? Puoi dirlo anche a metà.",
+    "daRivedere": true
+  },
+  {
+    "id": "q225",
+    "numero": 225,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 225,
+    "livello": 3,
+    "testo": "Ripensando all'ultima volta che ci siamo capiti male, cosa avremmo potuto dirci?",
+    "daRivedere": true
+  },
+  {
+    "id": "q226",
+    "numero": 226,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 226,
+    "livello": 2,
+    "testo": "Come vorresti che fosse il nostro tempo libero tra cinque anni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q227",
+    "numero": 227,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 227,
+    "livello": 2,
+    "testo": "Cosa ti ha colpito dei miei genitori, la prima volta?",
+    "daRivedere": true
+  },
+  {
+    "id": "q228",
+    "numero": 228,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 228,
+    "livello": 2,
+    "testo": "Qual è la cosa più coraggiosa che abbiamo fatto insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q229",
+    "numero": 229,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 229,
+    "livello": 2,
+    "testo": "Quale piccolo gesto di oggi vorresti ricambiare?",
+    "daRivedere": true
+  },
+  {
+    "id": "q230",
+    "numero": 230,
+    "tema": "Futuro",
+    "registro": "Denaro",
+    "ordine": 230,
+    "livello": 2,
+    "testo": "Come immagini la nostra casa: in affitto, comprata, o chissà?",
+    "daRivedere": true
+  },
+  {
+    "id": "q231",
+    "numero": 231,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 231,
+    "livello": 3,
+    "testo": "Qual è la carezza che ti rilassa di più?",
+    "daRivedere": true
+  },
+  {
+    "id": "q232",
+    "numero": 232,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 232,
+    "livello": 3,
+    "testo": "Come possiamo proteggere il nostro tempo quando il lavoro invade tutto?",
+    "daRivedere": true
+  },
+  {
+    "id": "q233",
+    "numero": 233,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 233,
+    "livello": 2,
+    "testo": "Qual è un'esperienza che vorresti regalarmi un giorno?",
+    "daRivedere": true
+  },
+  {
+    "id": "q234",
+    "numero": 234,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 234,
+    "livello": 2,
+    "testo": "Qual è un paese d'origine della tua famiglia che vorresti visitare con me?",
+    "daRivedere": true
+  },
+  {
+    "id": "q235",
+    "numero": 235,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 235,
+    "livello": 2,
+    "testo": "Qual è il tuo caffè perfetto, e dove lo prenderesti con me?",
+    "daRivedere": true
+  },
+  {
+    "id": "q236",
+    "numero": 236,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 236,
+    "livello": 2,
+    "testo": "Qual è la prima canzone che abbiamo ballato insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q237",
+    "numero": 237,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 237,
+    "livello": 3,
+    "testo": "In quale momento vorresti che ti prendessi per mano, senza motivo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q238",
+    "numero": 238,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 238,
+    "livello": 3,
+    "testo": "Quale tua emozione vorresti che riconoscessi più in fretta?",
+    "daRivedere": true
+  },
+  {
+    "id": "q239",
+    "numero": 239,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 239,
+    "livello": 2,
+    "testo": "Se potessimo fermarci un anno dal lavoro, cosa faremmo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q240",
+    "numero": 240,
+    "tema": "Futuro",
+    "registro": "Denaro",
+    "ordine": 240,
+    "livello": 2,
+    "testo": "Qual è un obiettivo di risparmio che ti emozionerebbe raggiungere?",
+    "daRivedere": true
+  },
+  {
+    "id": "q241",
+    "numero": 241,
+    "tema": "Comunicazione",
+    "registro": "Quotidiano",
+    "ordine": 241,
+    "livello": 2,
+    "testo": "Cosa ti piacerebbe che ci dicessimo più spesso, in una giornata normale?",
+    "daRivedere": true
+  },
+  {
+    "id": "q242",
+    "numero": 242,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 242,
+    "livello": 2,
+    "testo": "Come vorresti passare la prossima Pasqua?",
+    "daRivedere": true
+  },
+  {
+    "id": "q243",
+    "numero": 243,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 243,
+    "livello": 2,
+    "testo": "Quale isola italiana vorresti esplorare con me?",
+    "daRivedere": true
+  },
+  {
+    "id": "q244",
+    "numero": 244,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 244,
+    "livello": 2,
+    "testo": "Ripensando alla nostra prima discussione, cosa ti fa sorridere oggi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q245",
+    "numero": 245,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 245,
+    "livello": 3,
+    "testo": "Cosa ti fa venire voglia di stare abbracciati più a lungo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q246",
+    "numero": 246,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 246,
+    "livello": 3,
+    "testo": "Cosa vorresti che facessi quando ti vedo in silenzio?",
+    "daRivedere": true
+  },
+  {
+    "id": "q247",
+    "numero": 247,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 247,
+    "livello": 2,
+    "testo": "Qual è una cosa che ti ho insegnato senza volerlo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q248",
+    "numero": 248,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 248,
+    "livello": 2,
+    "testo": "Cosa ti piacerebbe fare gratis, insieme, questo mese?",
+    "daRivedere": true
+  },
+  {
+    "id": "q249",
+    "numero": 249,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 249,
+    "livello": 2,
+    "testo": "Quale abitudine della mia famiglia ti ha sorpreso di più?",
+    "daRivedere": true
+  },
+  {
+    "id": "q250",
+    "numero": 250,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 250,
+    "livello": 2,
+    "testo": "A cosa vorresti aver detto di sì, ripensandoci tra vent'anni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q251",
+    "numero": 251,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 251,
+    "livello": 2,
+    "testo": "Qual è il primo viaggio in treno o in macchina che abbiamo fatto insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q252",
+    "numero": 252,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 252,
+    "livello": 3,
+    "testo": "Qual è la serata ideale solo per noi, dall'aperitivo alla buonanotte?",
+    "daRivedere": true
+  },
+  {
+    "id": "q253",
+    "numero": 253,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 253,
+    "livello": 3,
+    "testo": "Qual è una regola gentile che vorresti per le nostre discussioni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q254",
+    "numero": 254,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 254,
+    "livello": 2,
+    "testo": "Se domani fosse un giorno libero a sorpresa, come lo passeremmo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q255",
+    "numero": 255,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 255,
+    "livello": 2,
+    "testo": "Qual è un piccolo sogno che potremmo realizzare entro l'estate?",
+    "daRivedere": true
+  },
+  {
+    "id": "q256",
+    "numero": 256,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 256,
+    "livello": 2,
+    "testo": "Qual è il regalo di famiglia più prezioso che hai ricevuto?",
+    "daRivedere": true
+  },
+  {
+    "id": "q257",
+    "numero": 257,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 257,
+    "livello": 2,
+    "testo": "Qual è la cosa più preziosa che abbiamo e che non costa niente?",
+    "daRivedere": true
+  },
+  {
+    "id": "q258",
+    "numero": 258,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 258,
+    "livello": 3,
+    "testo": "Quanto conta per te la sorpresa nell'intimità, da 1 a 10, e perché?",
+    "daRivedere": true
+  },
+  {
+    "id": "q259",
+    "numero": 259,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 259,
+    "livello": 3,
+    "testo": "Cosa ti rassicura quando hai un dubbio su di noi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q260",
+    "numero": 260,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 260,
+    "livello": 2,
+    "testo": "Cosa ricordi della prima volta a casa mia?",
+    "daRivedere": true
+  },
+  {
+    "id": "q261",
+    "numero": 261,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 261,
+    "livello": 2,
+    "testo": "Qual è il suono di casa che ti mette tranquillità?",
+    "daRivedere": true
+  },
+  {
+    "id": "q262",
+    "numero": 262,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 262,
+    "livello": 2,
+    "testo": "Come immagini il nostro primo giorno nella prossima casa?",
+    "daRivedere": true
+  },
+  {
+    "id": "q263",
+    "numero": 263,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 263,
+    "livello": 2,
+    "testo": "Cosa vorresti che le nostre famiglie facessero insieme, almeno una volta?",
+    "daRivedere": true
+  },
+  {
+    "id": "q264",
+    "numero": 264,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 264,
+    "livello": 3,
+    "testo": "Qual è il bacio che ti manca di più, quando siamo lontani?",
+    "daRivedere": true
+  },
+  {
+    "id": "q265",
+    "numero": 265,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 265,
+    "livello": 3,
+    "testo": "Quando senti che le tue idee contano davvero nelle nostre decisioni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q266",
+    "numero": 266,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 266,
+    "livello": 2,
+    "testo": "Come vorresti che parlassimo di soldi una volta al mese, con leggerezza?",
+    "daRivedere": true
+  },
+  {
+    "id": "q267",
+    "numero": 267,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 267,
+    "livello": 2,
+    "testo": "C'è una cosa di oggi che vorresti lasciare fuori dalla porta stasera?",
+    "daRivedere": true
+  },
+  {
+    "id": "q268",
+    "numero": 268,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 268,
+    "livello": 2,
+    "testo": "Qual è un luogo della tua città che vorresti farmi vedere con i tuoi occhi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q269",
+    "numero": 269,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 269,
+    "livello": 2,
+    "testo": "Qual è una cosa che vorresti che facessimo per gli altri, insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q270",
+    "numero": 270,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 270,
+    "livello": 2,
+    "testo": "Chi ti ha insegnato a cucinare, o chi vorresti che te lo insegnasse?",
+    "daRivedere": true
+  },
+  {
+    "id": "q271",
+    "numero": 271,
+    "tema": "Comunicazione",
+    "registro": "Quotidiano",
+    "ordine": 271,
+    "livello": 2,
+    "testo": "Qual è il tuo momento preferito per parlare: a cena, a letto o in macchina?",
+    "daRivedere": true
+  },
+  {
+    "id": "q272",
+    "numero": 272,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 272,
+    "livello": 3,
+    "testo": "Cosa vorresti che ti scrivessi in un messaggio segreto, durante il giorno?",
+    "daRivedere": true
+  },
+  {
+    "id": "q273",
+    "numero": 273,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 273,
+    "livello": 3,
+    "testo": "Qual è un argomento che ci fa sempre ridere, anche dopo un litigio?",
+    "daRivedere": true
+  },
+  {
+    "id": "q274",
+    "numero": 274,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 274,
+    "livello": 2,
+    "testo": "Se un giorno facessimo una grande festa per noi, in che stagione la vorresti?",
+    "daRivedere": true
+  },
+  {
+    "id": "q275",
+    "numero": 275,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 275,
+    "livello": 2,
+    "testo": "In quale momento hai sentito più forte il mio amore?",
+    "daRivedere": true
+  },
+  {
+    "id": "q276",
+    "numero": 276,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 276,
+    "livello": 2,
+    "testo": "Qual è il regalo che vorresti ricevere, se il prezzo non contasse?",
+    "daRivedere": true
+  },
+  {
+    "id": "q277",
+    "numero": 277,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 277,
+    "livello": 2,
+    "testo": "Qual è il pranzo più lungo che ricordi, e chi c'era?",
+    "daRivedere": true
+  },
+  {
+    "id": "q278",
+    "numero": 278,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 278,
+    "livello": 2,
+    "testo": "Cosa ti fa venire voglia di tornare a casa prima?",
+    "daRivedere": true
+  },
+  {
+    "id": "q279",
+    "numero": 279,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 279,
+    "livello": 3,
+    "testo": "Qual è la parola più bella che ti ho sussurrato?",
+    "daRivedere": true
+  },
+  {
+    "id": "q280",
+    "numero": 280,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 280,
+    "livello": 3,
+    "testo": "Cosa vorresti dirmi prima di dormire, nei giorni storti?",
+    "daRivedere": true
+  },
+  {
+    "id": "q281",
+    "numero": 281,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 281,
+    "livello": 2,
+    "testo": "Quale parte del mondo ti incuriosisce di più, e perché?",
+    "daRivedere": true
+  },
+  {
+    "id": "q282",
+    "numero": 282,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 282,
+    "livello": 2,
+    "testo": "Ricordi una sorpresa che ti ho fatto, riuscita o no?",
+    "daRivedere": true
+  },
+  {
+    "id": "q283",
+    "numero": 283,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 283,
+    "livello": 2,
+    "testo": "Quale spesa ti dà un senso di libertà?",
+    "daRivedere": true
+  },
+  {
+    "id": "q284",
+    "numero": 284,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 284,
+    "livello": 2,
+    "testo": "Qual è la cosa più gentile che ti è capitata oggi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q285",
+    "numero": 285,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 285,
+    "livello": 2,
+    "testo": "Qual è un gesto dei tuoi genitori che vorresti per noi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q286",
+    "numero": 286,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 286,
+    "livello": 2,
+    "testo": "Cosa ti piacerebbe imparare da me, nei prossimi anni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q287",
+    "numero": 287,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 287,
+    "livello": 3,
+    "testo": "Cosa ti fa venire voglia di me anche dopo una giornata lunga?",
+    "daRivedere": true
+  },
+  {
+    "id": "q288",
+    "numero": 288,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 288,
+    "livello": 3,
+    "testo": "Come possiamo aiutarci a vicenda quando le famiglie ci chiedono troppo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q289",
+    "numero": 289,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 289,
+    "livello": 2,
+    "testo": "Qual è il ricordo più bello delle tue estati d'infanzia?",
+    "daRivedere": true
+  },
+  {
+    "id": "q290",
+    "numero": 290,
+    "tema": "Comunicazione",
+    "registro": "Quotidiano",
+    "ordine": 290,
+    "livello": 2,
+    "testo": "Quale nostra frase o battuta ti fa sempre ridere?",
+    "daRivedere": true
+  },
+  {
+    "id": "q291",
+    "numero": 291,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 291,
+    "livello": 2,
+    "testo": "Qual è il tuo sogno più semplice, quello che costa poco?",
+    "daRivedere": true
+  },
+  {
+    "id": "q292",
+    "numero": 292,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 292,
+    "livello": 2,
+    "testo": "Cosa ti manca di più della casa della tua infanzia?",
+    "daRivedere": true
+  },
+  {
+    "id": "q293",
+    "numero": 293,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 293,
+    "livello": 2,
+    "testo": "Come vorresti che aiutassimo qualcuno, anche con poco?",
+    "daRivedere": true
+  },
+  {
+    "id": "q294",
+    "numero": 294,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 294,
+    "livello": 3,
+    "testo": "Quale dei tuoi sensi ti parla di più di me: vista, olfatto, tatto o udito?",
+    "daRivedere": true
+  },
+  {
+    "id": "q295",
+    "numero": 295,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 295,
+    "livello": 3,
+    "testo": "Quale piccola promessa ci farebbe litigare meno, secondo te?",
+    "daRivedere": true
+  },
+  {
+    "id": "q296",
+    "numero": 296,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 296,
+    "livello": 2,
+    "testo": "Qual è la prima cosa che hai pensato di me, sinceramente?",
+    "daRivedere": true
+  },
+  {
+    "id": "q297",
+    "numero": 297,
+    "tema": "Comunicazione",
+    "registro": "Quotidiano",
+    "ordine": 297,
+    "livello": 2,
+    "testo": "Cosa vorresti che ti chiedessi quando torni a casa, invece di «com'è andata»?",
+    "daRivedere": true
+  },
+  {
+    "id": "q298",
+    "numero": 298,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 298,
+    "livello": 2,
+    "testo": "Se potessimo costruire una casa da zero, quale stanza progetteresti per prima?",
+    "daRivedere": true
+  },
+  {
+    "id": "q299",
+    "numero": 299,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 299,
+    "livello": 2,
+    "testo": "Quale foto di famiglia vorresti appendere in casa nostra?",
+    "daRivedere": true
+  },
+  {
+    "id": "q300",
+    "numero": 300,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 300,
+    "livello": 3,
+    "testo": "Preferisci una notte in un piccolo hotel o in una casa nel bosco, solo noi due?",
+    "daRivedere": true
+  },
+  {
+    "id": "q301",
+    "numero": 301,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 301,
+    "livello": 3,
+    "testo": "Cosa hai scoperto di te attraverso le nostre discussioni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q302",
+    "numero": 302,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 302,
+    "livello": 2,
+    "testo": "Qual è il mercato o il negozio dove ti piace fare la spesa con me?",
+    "daRivedere": true
+  },
+  {
+    "id": "q303",
+    "numero": 303,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 303,
+    "livello": 2,
+    "testo": "Qual è il piccolo lusso che ti concederesti questa settimana?",
+    "daRivedere": true
+  },
+  {
+    "id": "q304",
+    "numero": 304,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 304,
+    "livello": 2,
+    "testo": "Come vorresti che ci ricordassero le persone a cui vogliamo bene?",
+    "daRivedere": true
+  },
+  {
+    "id": "q305",
+    "numero": 305,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 305,
+    "livello": 2,
+    "testo": "C'è un oggetto che conservi perché ti ricorda noi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q306",
+    "numero": 306,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 306,
+    "livello": 2,
+    "testo": "Come vorresti che fossero le nostre domeniche con i parenti?",
+    "daRivedere": true
+  },
+  {
+    "id": "q307",
+    "numero": 307,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 307,
+    "livello": 3,
+    "testo": "C'è un gesto mio di tanto tempo fa che vorresti tornasse?",
+    "daRivedere": true
+  },
+  {
+    "id": "q308",
+    "numero": 308,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 308,
+    "livello": 3,
+    "testo": "Come vorresti che reagissi quando sbagli qualcosa?",
+    "daRivedere": true
+  },
+  {
+    "id": "q309",
+    "numero": 309,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 309,
+    "livello": 2,
+    "testo": "C'è un oggetto o un angolo di casa che ti fa pensare a me?",
+    "daRivedere": true
+  },
+  {
+    "id": "q310",
+    "numero": 310,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 310,
+    "livello": 2,
+    "testo": "Qual è un'abitudine sana che vorresti che prendessimo insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q311",
+    "numero": 311,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 311,
+    "livello": 2,
+    "testo": "Cosa compreresti per la cucina dei nostri sogni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q312",
+    "numero": 312,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 312,
+    "livello": 2,
+    "testo": "Qual è stata la nostra cena più bella fuori casa?",
+    "daRivedere": true
+  },
+  {
+    "id": "q313",
+    "numero": 313,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 313,
+    "livello": 2,
+    "testo": "C'è una persona della tua famiglia a cui vorresti dire grazie, oggi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q314",
+    "numero": 314,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 314,
+    "livello": 3,
+    "testo": "Qual è il tuo modo preferito di dire «ti voglio» senza parole?",
+    "daRivedere": true
+  },
+  {
+    "id": "q315",
+    "numero": 315,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 315,
+    "livello": 3,
+    "testo": "Qual è una cosa che ti è difficile chiedere, e che vorresti rendere più facile?",
+    "daRivedere": true
+  },
+  {
+    "id": "q316",
+    "numero": 316,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 316,
+    "livello": 2,
+    "testo": "Qual è la stagione in cui ti senti più te, e perché?",
+    "daRivedere": true
+  },
+  {
+    "id": "q317",
+    "numero": 317,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 317,
+    "livello": 2,
+    "testo": "Quale libro ti piacerebbe leggere con me, un capitolo a sera?",
+    "daRivedere": true
+  },
+  {
+    "id": "q318",
+    "numero": 318,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 318,
+    "livello": 2,
+    "testo": "Ricordi un tramonto che abbiamo guardato insieme? Dov'era?",
+    "daRivedere": true
+  },
+  {
+    "id": "q319",
+    "numero": 319,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 319,
+    "livello": 2,
+    "testo": "Qual è un'esperienza costosa che non ti interessa per niente?",
+    "daRivedere": true
+  },
+  {
+    "id": "q320",
+    "numero": 320,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 320,
+    "livello": 2,
+    "testo": "Quale piatto della tua regione vorresti che imparassi a fare?",
+    "daRivedere": true
+  },
+  {
+    "id": "q321",
+    "numero": 321,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 321,
+    "livello": 2,
+    "testo": "Cosa ti piace del modo in cui facciamo la spesa insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q322",
+    "numero": 322,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 322,
+    "livello": 3,
+    "testo": "Cosa ti aiuta a essere completamente te, con me?",
+    "daRivedere": true
+  },
+  {
+    "id": "q323",
+    "numero": 323,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 323,
+    "livello": 3,
+    "testo": "Come possiamo dirci «mi è mancata la tua attenzione» con dolcezza?",
+    "daRivedere": true
+  },
+  {
+    "id": "q324",
+    "numero": 324,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 324,
+    "livello": 2,
+    "testo": "Cosa ti piacerebbe fare il primo giorno di pensione?",
+    "daRivedere": true
+  },
+  {
+    "id": "q325",
+    "numero": 325,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 325,
+    "livello": 2,
+    "testo": "Qual è un momento in cui ti ho fatto ridere quando ne avevi bisogno?",
+    "daRivedere": true
+  },
+  {
+    "id": "q326",
+    "numero": 326,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 326,
+    "livello": 2,
+    "testo": "Qual è il tuo momento preferito della giornata, quando siamo insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q327",
+    "numero": 327,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 327,
+    "livello": 2,
+    "testo": "Qual è il prossimo posto in cui vorresti svegliarti con me?",
+    "daRivedere": true
+  },
+  {
+    "id": "q328",
+    "numero": 328,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 328,
+    "livello": 2,
+    "testo": "Cosa ti fa sentire a casa quando sei dalla mia famiglia?",
+    "daRivedere": true
+  },
+  {
+    "id": "q329",
+    "numero": 329,
+    "tema": "Futuro",
+    "registro": "Denaro",
+    "ordine": 329,
+    "livello": 2,
+    "testo": "Come immagini il nostro primo grande acquisto insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q330",
+    "numero": 330,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 330,
+    "livello": 3,
+    "testo": "Quale mio vestito ti piace di più?",
+    "daRivedere": true
+  },
+  {
+    "id": "q331",
+    "numero": 331,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 331,
+    "livello": 3,
+    "testo": "Quale momento di tensione abbiamo trasformato in un ricordo buffo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q332",
+    "numero": 332,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 332,
+    "livello": 2,
+    "testo": "Cosa hai fatto oggi solo per te?",
+    "daRivedere": true
+  },
+  {
+    "id": "q333",
+    "numero": 333,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 333,
+    "livello": 2,
+    "testo": "Se potessi scegliere il prossimo capitolo della nostra storia, come si intitolerebbe?",
+    "daRivedere": true
+  },
+  {
+    "id": "q334",
+    "numero": 334,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 334,
+    "livello": 2,
+    "testo": "Qual è la vacanza in cui ci siamo conosciuti meglio?",
+    "daRivedere": true
+  },
+  {
+    "id": "q335",
+    "numero": 335,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 335,
+    "livello": 2,
+    "testo": "Qual è un ricordo di famiglia legato al mare o alla montagna?",
+    "daRivedere": true
+  },
+  {
+    "id": "q336",
+    "numero": 336,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 336,
+    "livello": 3,
+    "testo": "Quale momento della nostra intimità vorresti che durasse di più?",
+    "daRivedere": true
+  },
+  {
+    "id": "q337",
+    "numero": 337,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 337,
+    "livello": 3,
+    "testo": "Cosa ti aiuta a fidarti quando siamo lontani?",
+    "daRivedere": true
+  },
+  {
+    "id": "q338",
+    "numero": 338,
+    "tema": "Futuro",
+    "registro": "Denaro",
+    "ordine": 338,
+    "livello": 2,
+    "testo": "Qual è un modo semplice per risparmiare che potremmo provare insieme?",
+    "daRivedere": true
+  },
+  {
+    "id": "q339",
+    "numero": 339,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 339,
+    "livello": 2,
+    "testo": "Quale parola useresti per descrivere questa settimana?",
+    "daRivedere": true
+  },
+  {
+    "id": "q340",
+    "numero": 340,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 340,
+    "livello": 2,
+    "testo": "Qual è una festa italiana che vorresti vivere almeno una volta, dal vivo?",
+    "daRivedere": true
+  },
+  {
+    "id": "q341",
+    "numero": 341,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 341,
+    "livello": 2,
+    "testo": "Cosa ricordi del primo posto tutto nostro?",
+    "daRivedere": true
+  },
+  {
+    "id": "q342",
+    "numero": 342,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 342,
+    "livello": 2,
+    "testo": "Come immagini il primo Natale a casa nostra, con tutti invitati?",
+    "daRivedere": true
+  },
+  {
+    "id": "q343",
+    "numero": 343,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 343,
+    "livello": 3,
+    "testo": "Cosa vorresti che facessimo più spesso, solo per il piacere di stare vicini?",
+    "daRivedere": true
+  },
+  {
+    "id": "q344",
+    "numero": 344,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 344,
+    "livello": 3,
+    "testo": "Qual è il tuo modo di chiedere un abbraccio dopo un malinteso?",
+    "daRivedere": true
+  },
+  {
+    "id": "q345",
+    "numero": 345,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 345,
+    "livello": 2,
+    "testo": "Cosa ti mette a tuo agio quando siamo in mezzo agli altri?",
+    "daRivedere": true
+  },
+  {
+    "id": "q346",
+    "numero": 346,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 346,
+    "livello": 2,
+    "testo": "Cosa ti dà più fiducia nel nostro futuro?",
+    "daRivedere": true
+  },
+  {
+    "id": "q347",
+    "numero": 347,
+    "tema": "Futuro",
+    "registro": "Denaro",
+    "ordine": 347,
+    "livello": 2,
+    "testo": "Se aprissimo un salvadanaio per un sogno, quale sarebbe?",
+    "daRivedere": true
+  },
+  {
+    "id": "q348",
+    "numero": 348,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 348,
+    "livello": 2,
+    "testo": "Qual è un ricordo di noi che vorresti raccontare tra cinquant'anni?",
+    "daRivedere": true
+  },
+  {
+    "id": "q349",
+    "numero": 349,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 349,
+    "livello": 2,
+    "testo": "Quale lezione di famiglia vorresti lasciare andare, con dolcezza?",
+    "daRivedere": true
+  },
+  {
+    "id": "q350",
+    "numero": 350,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 350,
+    "livello": 3,
+    "testo": "Qual è la cosa più tenera che ho fatto quando stavi male?",
+    "daRivedere": true
+  },
+  {
+    "id": "q351",
+    "numero": 351,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 351,
+    "livello": 3,
+    "testo": "Come vorresti che parlassimo di soldi senza agitarci?",
+    "daRivedere": true
+  },
+  {
+    "id": "q352",
+    "numero": 352,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 352,
+    "livello": 2,
+    "testo": "Cosa ti mette di buon umore anche nei lunedì più grigi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q353",
+    "numero": 353,
+    "tema": "Sogni",
+    "registro": "Futuro",
+    "ordine": 353,
+    "livello": 2,
+    "testo": "Qual è un tuo sogno in cui vorresti che ti aiutassi di più?",
+    "daRivedere": true
+  },
+  {
+    "id": "q354",
+    "numero": 354,
+    "tema": "Quotidiano",
+    "registro": "Denaro",
+    "ordine": 354,
+    "livello": 2,
+    "testo": "Cosa vorresti insegnare sui soldi a chi verrà dopo di noi?",
+    "daRivedere": true
+  },
+  {
+    "id": "q355",
+    "numero": 355,
+    "tema": "Ricordi",
+    "registro": "Ricordi",
+    "ordine": 355,
+    "livello": 2,
+    "testo": "Qual è un giorno in cui il tuo amore per me è cresciuto ancora?",
+    "daRivedere": true
+  },
+  {
+    "id": "q356",
+    "numero": 356,
+    "tema": "Famiglia",
+    "registro": "Famiglia",
+    "ordine": 356,
+    "livello": 2,
+    "testo": "Qual è la frase che diceva sempre qualcuno a casa tua?",
+    "daRivedere": true
+  },
+  {
+    "id": "q357",
+    "numero": 357,
+    "tema": "Desideri",
+    "registro": "Intimità",
+    "ordine": 357,
+    "livello": 3,
+    "testo": "Se stasera potessimo spegnere tutto il resto, come vorresti che andasse?",
+    "daRivedere": true
+  },
+  {
+    "id": "q358",
+    "numero": 358,
+    "tema": "Comunicazione",
+    "registro": "Conflitti",
+    "ordine": 358,
+    "livello": 3,
+    "testo": "Cosa ti piacerebbe che dicessimo più spesso: «hai ragione», «scusa» o «grazie»?",
+    "daRivedere": true
+  },
+  {
+    "id": "q359",
+    "numero": 359,
+    "tema": "Quotidiano",
+    "registro": "Quotidiano",
+    "ordine": 359,
+    "livello": 2,
+    "testo": "C'è una cosa per cui vorresti che ti ringraziassi più spesso?",
+    "daRivedere": true
+  },
+  {
+    "id": "q360",
+    "numero": 360,
+    "tema": "Futuro",
+    "registro": "Futuro",
+    "ordine": 360,
+    "livello": 2,
+    "testo": "Come immagini la nostra estate perfetta, tra qualche anno?",
+    "daRivedere": true
   }
 ]
