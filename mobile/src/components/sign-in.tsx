@@ -8,7 +8,7 @@ import type { Icon } from 'phosphor-react-native';
 import { ApiError } from '../api/client';
 import { googleAvailable, googleIdToken } from '../auth/google';
 import { appleSignInBody } from '../lib/apple';
-import { DEV_LOGIN } from '../lib/config';
+import { DEV_LOGIN, DEV_LOGIN_CODE } from '../lib/config';
 import { messageFor } from '../lib/errors.it';
 import { openLegal } from '../lib/legal';
 import { useSession } from '../state/session';
@@ -36,6 +36,7 @@ export function SignInButtons({
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [devOpen, setDevOpen] = useState(false);
   const [devName, setDevName] = useState('');
+  const [devCode, setDevCode] = useState('');
 
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
@@ -89,8 +90,14 @@ export function SignInButtons({
     await finish('/api/mobile/auth/apple', body, 'apple');
   }
 
+  const devReady = !!devName.trim() && (!DEV_LOGIN_CODE || !!devCode.trim());
   const dev = () =>
-    devName.trim() && finish('/api/mobile/auth/dev', { firstName: devName.trim() }, 'dev');
+    devReady &&
+    finish(
+      '/api/mobile/auth/dev',
+      { firstName: devName.trim(), ...(DEV_LOGIN_CODE ? { code: devCode.trim() } : {}) },
+      'dev',
+    );
 
   const appleButton = appleAvailable ? (
     <SocialButton
@@ -119,8 +126,10 @@ export function SignInButtons({
         <Notice
           icon={error.code === 'OFFLINE' ? WifiSlash : undefined}
           text={error.code === 'OFFLINE' && offlineText ? offlineText : messageFor(error.code)}
-          action="Riprova"
-          onAction={error.retry}
+          // A wrong test code is fixed in the field, not by sending it again.
+          {...(error.code === 'TEST_CODE_INVALID'
+            ? {}
+            : { action: 'Riprova', onAction: error.retry })}
         />
       ) : notice ? (
         <Notice icon={notice.icon} text={notice.text} />
@@ -139,10 +148,21 @@ export function SignInButtons({
               maxLength={40}
               onSubmitEditing={() => void dev()}
             />
+            {DEV_LOGIN_CODE ? (
+              <Field
+                label="Codice di prova"
+                value={devCode}
+                onChangeText={setDevCode}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                maxLength={32}
+                onSubmitEditing={() => void dev()}
+              />
+            ) : null}
             <PrimaryButton
               label="Entra"
               busy={busy === 'dev'}
-              dimmed={!devName.trim()}
+              dimmed={!devReady}
               onPress={() => void dev()}
             />
           </View>

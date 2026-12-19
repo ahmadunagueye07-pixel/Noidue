@@ -17,6 +17,12 @@ describe('messageFor', () => {
     expect(messageFor('COUPLE_FULL')).toContain('Questo spazio è già al completo');
   });
 
+  it('le code du serveur de test, quand il est faux', () => {
+    expect(messageFor('TEST_CODE_INVALID')).toBe(
+      'Codice di prova non corretto. Controllalo e riprova.',
+    );
+  });
+
   it("l'espace fermé et l'élément disparu ont leur message", () => {
     expect(messageFor('COUPLE_CLOSED')).toBe('Il vostro spazio di coppia è chiuso.');
     expect(messageFor('NOT_FOUND')).toBe("Non c'è più: forse è appena stato eliminato.");

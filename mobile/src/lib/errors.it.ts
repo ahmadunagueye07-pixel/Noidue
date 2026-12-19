@@ -21,6 +21,7 @@ export const MESSAGES: Record<string, string> = {
   ALREADY_SEALED: 'La tua risposta è già custodita.',
   INVALID_DAY: 'Questa domanda è passata: ce ne sarà una nuova stasera.',
   INVALID_INPUT: 'Qualcosa non torna. Controlla e riprova.',
+  TEST_CODE_INVALID: 'Codice di prova non corretto. Controllalo e riprova.',
   TOO_FAST: 'Il tuo pensiero è appena arrivato. Aspetta un momento.',
   TOO_MANY_ATTEMPTS: 'Troppi tentativi. Riprova tra qualche minuto.',
   EMAIL_NOT_VERIFIED: 'Questo account non è verificato. Prova con un altro.',

@@ -130,6 +130,48 @@ describe('POST /api/mobile/auth/dev', () => {
     );
     expect((await res.json()).accessToken).toEqual(expect.any(String));
   });
+
+  describe('on the online test server (Vercel preview, its own database)', () => {
+    beforeEach(() => {
+      vi.stubEnv('NOIDUE_DEV_LOGIN', '1');
+      vi.stubEnv('NODE_ENV', 'production');
+      vi.stubEnv('VERCEL_ENV', 'preview');
+      vi.stubEnv('NOIDUE_DEV_LOGIN_CODE', 'ROSA-7Q4K-M2XD');
+    });
+
+    it('a missing or wrong test code is refused, and nobody is created', async () => {
+      for (const body of [
+        { firstName: 'Giulia' },
+        { firstName: 'Giulia', code: 'ROSA-7Q4K-M2XE' },
+        { firstName: 'Giulia', code: '' },
+      ]) {
+        const res = await dev(req('dev', body));
+        expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({ error: 'TEST_CODE_INVALID' });
+      }
+      expect(prismaMock.user.upsert).not.toHaveBeenCalled();
+    });
+
+    it('the right code signs in, typed in lower case with spaces', async () => {
+      prismaMock.user.upsert.mockResolvedValue(user as never);
+      const res = await dev(req('dev', { firstName: 'Giulia', code: 'rosa 7q4k m2xd' }));
+      expect(res.status).toBe(200);
+      expect(prismaMock.user.upsert).toHaveBeenCalledTimes(1);
+    });
+
+    it('without a test code configured, the test server stays shut', async () => {
+      vi.stubEnv('NOIDUE_DEV_LOGIN_CODE', '');
+      const res = await dev(req('dev', { firstName: 'Giulia', code: '' }));
+      expect(res.status).toBe(404);
+    });
+
+    it('a production deployment never opens it, even with the flag and the code', async () => {
+      vi.stubEnv('VERCEL_ENV', 'production');
+      const res = await dev(req('dev', { firstName: 'Giulia', code: 'ROSA-7Q4K-M2XD' }));
+      expect(res.status).toBe(404);
+      expect(prismaMock.user.upsert).not.toHaveBeenCalled();
+    });
+  });
 });
 
 describe('POST /api/mobile/auth/refresh', () => {
