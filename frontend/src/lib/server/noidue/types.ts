@@ -106,6 +106,30 @@ export interface TodayDTO {
   mood: MoodBlock | null;
   flame: FlameDTO | null;
   couple: { daysTogether: number };
+  journey: JourneyDTO;
+  /** Only once both answers are open (golden rule). */
+  reactions?: ReactionsDTO;
+}
+
+/** Il vostro percorso : this week's theme, one step per evening, shared by both. */
+export interface JourneyDTO {
+  theme: string;
+  title: string;
+  startDay: string;
+  /** Tonight's evening, 0 to 6 (6 = the riepilogo). */
+  dayIndex: number;
+  doneDays: number[];
+  steps: { t: string; d: string }[];
+  phrase: string | null;
+  next: { title: string; startDay: string; fromProject: boolean };
+}
+
+export type ReactionKind = 'CUORE' | 'ANCHIO' | 'SORRISO' | 'GRAZIE';
+
+/** `mine`: my reaction to the partner's answer; `partner`: theirs to mine. */
+export interface ReactionsDTO {
+  mine: ReactionKind | null;
+  partner: ReactionKind | null;
 }
 
 export interface ArchiveItem {
@@ -115,6 +139,7 @@ export interface ArchiveItem {
   testo: string;
   mine?: string;
   partner?: string;
+  reactions?: ReactionsDTO;
 }
 
 /** « Scarica i vostri ricordi » — the file the app shares (version 1). */
@@ -135,7 +160,11 @@ export interface NoidueExport {
     question: { tema: string; testo: string } | null;
     mine: string | null;
     partner?: string;
+    /** Only on days both answers are open. */
+    reactions?: ReactionsDTO;
   }[];
+  /** Il vostro percorso, week by week. */
+  journeys?: { title: string; startDay: string; evenings: number; phrase: string | null }[];
   moods: { day: string; mine: string | null; partner: string | null }[];
   projects: LifeProjectDTO[];
 }

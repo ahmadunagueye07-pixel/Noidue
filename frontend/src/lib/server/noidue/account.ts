@@ -13,6 +13,8 @@ import { getQuestion } from './content';
 import { CLOSED_KEEP_MS, clearCycleShare, CoupleError, withSerializableRetry } from './couple';
 import { projectsInclude, toProjectDTO } from './project-dto';
 import { enqueuePush } from './push';
+import { isJourneyTheme, journeyTitle } from './journey-content';
+import { isReactionKind } from './ritual';
 import type { NoidueExport } from './types';
 
 const log = createLogger();
@@ -204,6 +206,8 @@ export async function exportData(userId: string, now = new Date()): Promise<Noid
       questions: { orderBy: { day: 'asc' } },
       answers: { orderBy: { day: 'asc' } },
       moods: { orderBy: { day: 'asc' } },
+      journeys: { orderBy: { startDay: 'asc' } },
+      reactions: true,
     },
   });
   const other = c.members.find((m) => m.userId !== userId);
@@ -232,7 +236,13 @@ export async function exportData(userId: string, now = new Date()): Promise<Noid
   }
   for (const a of c.answers) {
     if (a.userId === userId || !mineByDay.has(a.day)) continue;
-    days.get(a.day)!.partner = a.text;
+    const d = days.get(a.day)!;
+    d.partner = a.text;
+    const kindOf = (id: string) => {
+      const k = c.reactions.find((r) => r.day === a.day && r.userId === id)?.kind;
+      return isReactionKind(k) ? k : null;
+    };
+    d.reactions = { mine: kindOf(userId), partner: kindOf(a.userId) };
   }
 
   const moods = new Map<string, NoidueExport['moods'][number]>();
@@ -253,6 +263,12 @@ export async function exportData(userId: string, now = new Date()): Promise<Noid
       ritualTime: c.ritualTime,
     },
     days: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)),
+    journeys: c.journeys.map((j) => ({
+      title: journeyTitle(isJourneyTheme(j.theme) ? j.theme : 'COMUNICAZIONE'),
+      startDay: j.startDay,
+      evenings: new Set(j.doneDays).size,
+      phrase: j.phrase,
+    })),
     moods: [...moods.values()],
     projects: c.projects.map(toProjectDTO),
   };

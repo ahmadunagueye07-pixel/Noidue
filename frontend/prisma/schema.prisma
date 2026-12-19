@@ -376,6 +376,8 @@ model Couple {
   answers   Answer[]
   moods     Mood[]
   days      DayRecord[]
+  journeys  Journey[]
+  reactions Reaction[]
 }
 
 model CoupleMember {
@@ -496,4 +498,34 @@ model PushJob {
   createdAt   DateTime  @default(now())
 
   @@index([status, scheduledAt])
+}
+
+// Il vostro percorso : un thème par semaine, une étape par soir, partagée par
+// les deux. `doneDays` : les soirs faits (0 = premier soir, 6 = le riepilogo).
+model Journey {
+  id        String   @id @default(cuid())
+  coupleId  String
+  theme     String
+  startDay  String // YYYY-MM-DD dans le fuseau du couple
+  doneDays  Int[]
+  phrase    String?
+  createdAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleId, startDay])
+}
+
+// Une réaction à la réponse du partenaire, une seule par personne et par jour,
+// possible seulement quand les deux réponses sont ouvertes (règle d'or).
+model Reaction {
+  coupleId  String
+  day       String
+  userId    String
+  kind      String
+  updatedAt DateTime @updatedAt
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@id([coupleId, day, userId])
 }

@@ -12,21 +12,30 @@ import { coupleDay, daysBetween, localTime, previousDay } from './day';
 import { markDay } from './day-record';
 import { flameFor, moodBlock } from './mood';
 import { enqueuePush } from './push';
+import { journeyFor } from './journey';
+import { RitualError } from './ritual-error';
 import { effectiveRitualTime, type RitualClock } from './ritual-time';
-import type { ArchiveItem, ProjectType, TodayDTO } from './types';
+import type { ArchiveItem, ProjectType, ReactionKind, ReactionsDTO, TodayDTO } from './types';
 
-export type RitualErrorCode = 'NOT_YET' | 'ALREADY_SEALED' | 'INVALID_DAY' | 'INVALID_INPUT';
-export const RITUAL_ERROR_STATUS: Record<RitualErrorCode, number> = {
-  NOT_YET: 409,
-  ALREADY_SEALED: 409,
-  INVALID_DAY: 400,
-  INVALID_INPUT: 400,
-};
+export { RITUAL_ERROR_STATUS, RitualError, type RitualErrorCode } from './ritual-error';
 
-export class RitualError extends Error {
-  constructor(public readonly code: RitualErrorCode) {
-    super(code);
-  }
+export const REACTION_KINDS: readonly ReactionKind[] = ['CUORE', 'ANCHIO', 'SORRISO', 'GRAZIE'];
+
+export function isReactionKind(v: unknown): v is ReactionKind {
+  return typeof v === 'string' && (REACTION_KINDS as readonly string[]).includes(v);
+}
+
+/** Reactions of one day, from the caller's side. Only once both answers are open. */
+function reactionsView(
+  rows: { userId: string; kind: string }[],
+  userId: string,
+  partnerId: string,
+): ReactionsDTO {
+  const of = (id: string) => {
+    const k = rows.find((r) => r.userId === id)?.kind;
+    return isReactionKind(k) ? k : null;
+  };
+  return { mine: of(userId), partner: of(partnerId) };
 }
 
 export function isEvening(couple: Pick<Couple, 'timezone'> & RitualClock, now: Date): boolean {
@@ -114,12 +123,17 @@ async function todayFor(ctx: CoupleContext, now: Date): Promise<TodayDTO> {
   const { couple, partnerId } = ctx;
   const day = coupleDay(now, couple.timezone);
   const evening = isEvening(couple, now);
-  const [question, answers, partner, mood, flame] = await Promise.all([
+  const [question, answers, partner, mood, flame, journey, reactions] = await Promise.all([
     questionFor(couple.id, day, evening),
     prisma.answer.findMany({ where: { coupleId: couple.id, day } }),
     prisma.user.findUnique({ where: { id: partnerId }, select: { firstName: true } }),
     moodBlock(ctx, day),
     flameFor(ctx, day),
+    journeyFor(couple.id, day),
+    prisma.reaction.findMany({
+      where: { coupleId: couple.id, day },
+      select: { userId: true, kind: true },
+    }),
   ]);
   const view = answersView(
     answers.find((a) => a.userId === ctx.userId),
@@ -130,7 +144,7 @@ async function todayFor(ctx: CoupleContext, now: Date): Promise<TodayDTO> {
     hasAnswered: view.partnerAnswered,
   };
   if (view.partnerText !== undefined) partnerDto.text = view.partnerText;
-  return {
+  const dto: TodayDTO = {
     day,
     phase: evening ? 'EVENING' : 'MORNING',
     ritualTime: effectiveRitualTime(couple, day),
@@ -142,7 +156,11 @@ async function todayFor(ctx: CoupleContext, now: Date): Promise<TodayDTO> {
     mood,
     flame,
     couple: { daysTogether: couple.startedAt ? daysBetween(couple.startedAt, day) + 1 : 1 },
+    journey,
   };
+  if (view.partnerText !== undefined)
+    dto.reactions = reactionsView(reactions, ctx.userId, partnerId);
+  return dto;
 }
 
 export interface SealInput {
@@ -217,8 +235,13 @@ export async function listArchive(
   userId: string,
   opts: { tema?: string; cursor?: string; limit?: number },
   now = new Date(),
-): Promise<{ items: ArchiveItem[]; nextCursor: string | null }> {
-  const { couple, partnerId } = await loadCoupleContext(userId);
+): Promise<{
+  items: ArchiveItem[];
+  nextCursor: string | null;
+  stats: { together: number; streak: number };
+}> {
+  const ctx = await loadCoupleContext(userId);
+  const { couple, partnerId } = ctx;
   const today = coupleDay(now, couple.timezone);
   const limit = Math.min(Math.max(opts.limit ?? 20, 1), 50);
   const rows = await prisma.dailyQuestion.findMany({
@@ -236,9 +259,18 @@ export async function listArchive(
   const numeroOf = new Map(numbered.map((r, i) => [r.day, i + 1]));
   const matching = rows.filter((r) => !opts.tema || getQuestion(r.questionId)?.tema === opts.tema);
   const page = matching.slice(0, limit);
-  const answers = await prisma.answer.findMany({
-    where: { coupleId: couple.id, day: { in: page.map((r) => r.day) } },
-  });
+  const days = page.map((r) => r.day);
+  const [answers, reactions, together, flame] = await Promise.all([
+    prisma.answer.findMany({ where: { coupleId: couple.id, day: { in: days } } }),
+    prisma.reaction.findMany({
+      where: { coupleId: couple.id, day: { in: days } },
+      select: { day: true, userId: true, kind: true },
+    }),
+    prisma.dayRecord.count({
+      where: { coupleId: couple.id, answeredUserIds: { hasEvery: [userId, partnerId] } },
+    }),
+    flameFor(ctx, today),
+  ]);
   const items = page.map((r): ArchiveItem => {
     const q = getQuestion(r.questionId);
     const view = answersView(
@@ -252,8 +284,65 @@ export async function listArchive(
       testo: q?.testo ?? '',
     };
     if (view.mine) item.mine = view.mine.text;
-    if (view.partnerText !== undefined) item.partner = view.partnerText;
+    if (view.partnerText !== undefined) {
+      item.partner = view.partnerText;
+      item.reactions = reactionsView(
+        reactions.filter((x) => x.day === r.day),
+        userId,
+        partnerId,
+      );
+    }
     return item;
   });
-  return { items, nextCursor: matching.length > limit ? page[page.length - 1]!.day : null };
+  return {
+    items,
+    nextCursor: matching.length > limit ? page[page.length - 1]!.day : null,
+    stats: { together, streak: flame.streak },
+  };
+}
+
+/**
+ * A reaction to the partner's answer of `day` (today or an archived day), or
+ * `null` to take it back. Only once both answers are sealed: before that,
+ * there is nothing to react to (golden rule).
+ */
+export async function setReaction(
+  userId: string,
+  input: { day: string; kind: ReactionKind | null },
+  now = new Date(),
+): Promise<ReactionsDTO> {
+  const { couple, partnerId } = await loadCoupleContext(userId);
+  const today = coupleDay(now, couple.timezone);
+  if (input.day > today) throw new RitualError('INVALID_DAY');
+  const sealed = await prisma.answer.count({
+    where: { coupleId: couple.id, day: input.day, userId: { in: [userId, partnerId] } },
+  });
+  if (sealed < 2) throw new RitualError('NOT_YET');
+  const key = { coupleId_day_userId: { coupleId: couple.id, day: input.day, userId } };
+  if (input.kind === null) {
+    await prisma.reaction.deleteMany({ where: { coupleId: couple.id, day: input.day, userId } });
+  } else {
+    const kind = input.kind;
+    const me = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true } });
+    await prisma.$transaction(async (tx) => {
+      await tx.reaction.upsert({
+        where: key,
+        create: { coupleId: couple.id, day: input.day, userId, kind },
+        update: { kind },
+      });
+      // Once per day: changing one's mind does not ring the partner again.
+      await enqueuePush(tx, {
+        userId: partnerId,
+        kind: 'partner_reacted',
+        dedupeKey: `reaction:${couple.id}:${input.day}:${userId}`,
+        nome: me?.firstName ?? null,
+        scheduledAt: now,
+      });
+    });
+  }
+  const rows = await prisma.reaction.findMany({
+    where: { coupleId: couple.id, day: input.day },
+    select: { userId: true, kind: true },
+  });
+  return reactionsView(rows, userId, partnerId);
 }
