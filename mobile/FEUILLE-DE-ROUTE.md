@@ -103,7 +103,8 @@ appels comme le cahier le permet.
 - **Jeux « Piccante » et « Torride » :** ils doivent rester suggestifs, jamais
   explicites, avec un classement d'âge adapté. Depuis 2025, Apple classe les
   apps en 4+, 9+, 13+, 16+ et 18+ ; le questionnaire de chaque store fixera le
-  nôtre. Le but : éviter le classement 18 ans (celui de Paired sur Google Play).
+  nôtre. Le but : éviter le classement 18 ans, celui de Paired (18+ sur
+  l'App Store italien, PEGI 18 sur Google Play).
 - **Un accès de démonstration pour les vérificateurs :** un compte déjà en
   couple, pour qu'ils puissent tout essayer.
 - **Les questionnaires de confidentialité** des deux stores (App Privacy chez
@@ -168,11 +169,20 @@ Giochi et Admin. Le Chat est gardé pour la V2.
   ferme sa page d'abonnement, il propose 29,99 €/an (−50 %), avec un compte à
   rebours « aujourd'hui seulement ». La cible du cahier (39,99 à 49,99 €/an)
   est donc plus chère que sa promotion. On ne vend pas Noidue sur le prix, mais
-  sur l'italien natif, le rituel du soir et la vie privée. Avant de fixer nos
-  prix, je vérifie le prix de Paired dans le store italien (le cahier indique
-  74,99 €/an).
+  sur l'italien natif, le rituel du soir et la vie privée.
+- **Les prix de Paired en Italie, vérifiés le 20 décembre 2026.** Sur l'App
+  Store italien : 14,99 €/mois, et quatre prix pour l'année (74,99 €, 59,99 €,
+  39,99 € et 29,99 €), selon les offres qu'il montre. Sur Google Play Italie,
+  ses achats vont de 1,09 € à 104,99 € (le détail n'y est pas public). Notre
+  mensuel (4,99 à 9,99 €) reste nettement moins cher. Notre annuel l'est face à
+  ses prix pleins (74,99 € et 59,99 €), pas face à ses promotions. Ma
+  recommandation, à décider ensemble : 7,99 €/mois et 39,99 €/an, toute
+  l'année, sans fausse promotion.
 - **« 1 abonnement pour 2 » :** Paired le propose aussi. On le garde, mais ce
-  n'est plus ce qui nous distingue.
+  n'est plus ce qui nous distingue. Il doit marcher du premier coup : sur
+  l'App Store italien, un avis reproche à Paired que le partenaire a payé pour
+  les deux, mais que l'autre compte reste en version gratuite. On le testera
+  sur deux téléphones (critère du §18 du cahier).
 - **L'essai est proposé après la première soirée à deux** (la première
   flamme), jamais avant. Paired, lui, montre sa page d'abonnement avant même
   la première question.
@@ -243,9 +253,11 @@ Giochi et Admin. Le Chat est gardé pour la V2.
 - **Concurrence : Paired** (analyse du 20 décembre 2026, d'après vos captures
   et votre vidéo). Ses fonctions sont déjà prévues dans nos tranches V1 :
   réactions et parcours (tranche 3), souvenirs (5), jeux (6), abonnement (7).
-  Ce qui nous distingue :
-  - un italien natif et neutre, alors que Paired garde des restes d'anglais et,
-    en français, n'accorde qu'au masculin ;
+  Il est encore peu présent en Italie : 172 notes seulement sur l'App Store
+  italien. Ce qui nous distingue :
+  - un italien natif et neutre, alors que Paired n'est pas traduit en italien
+    (sa fiche italienne liste le français, l'anglais et l'allemand), garde des
+    restes d'anglais et, en français, n'accorde qu'au masculin ;
   - un accueil en 4 étapes qui demande peu de données, quand Paired compte une
     quinzaine d'écrans (date de naissance, genre, photo…) ;
   - un seul rendez-vous par soir, et une vie privée protégée.
