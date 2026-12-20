@@ -8,9 +8,20 @@ vi.mock('@/lib/server/redis', () => ({ redis: null }));
 vi.mock('@/lib/server/prisma', () => ({ prisma: {} }));
 const runRitualTick = vi.fn(async () => ({ ritual: 2, reminder: 0 }));
 const runMorningTick = vi.fn(async () => ({ morning: 1 }));
-const drainPushJobs = vi.fn(async () => ({ sent: 3, failed: 0, dead: 0 }));
+const calls: string[] = [];
+const drainPushJobs = vi.fn(async () => {
+  calls.push('push');
+  return { sent: 3, failed: 0, dead: 0 };
+});
 const purgeOldPushJobs = vi.fn(async () => 4);
+const purgeExpiredUploads = vi.fn(async () => 5);
+const drainStoragePurges = vi.fn(async () => {
+  calls.push('files');
+  return 6;
+});
 vi.mock('@/lib/server/noidue/account', () => ({ purgeClosedCouples: vi.fn(async () => 0) }));
+vi.mock('@/lib/server/noidue/memories', () => ({ purgeExpiredUploads }));
+vi.mock('@/lib/server/noidue/storage-purge', () => ({ drainStoragePurges }));
 vi.mock('@/lib/server/noidue/push-delivery', () => ({
   runRitualTick,
   runMorningTick,
@@ -22,6 +33,7 @@ beforeEach(() => vi.stubEnv('CRON_SECRET', 'test-secret'));
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.clearAllMocks();
+  calls.length = 0;
 });
 
 const req = (name: string, auth?: string) =>
@@ -47,10 +59,14 @@ describe('Noidue crons', () => {
       morning: 1,
       sent: 3,
       forgotten: 4,
+      uploads: 5,
+      files: 6,
     });
     expect(runMorningTick).toHaveBeenCalled();
     expect(purgeOldPushJobs).toHaveBeenCalled();
     expect(drainPushJobs).toHaveBeenCalled();
+    // Notifications go out before the (slower) file deletions.
+    expect(calls).toEqual(['push', 'files']);
   });
 
   it('push-drain refuses a wrong secret and drains with the right one', async () => {

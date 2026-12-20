@@ -145,7 +145,9 @@ describeDb('ritual', () => {
     }
     expect(new Set(seen.slice(0, n)).size).toBe(n);
     expect(seen[n]).toBe(seen[0]);
-  });
+    // One evening per question of the catalogue (360+): about 5 s alone,
+    // more while other test files run.
+  }, 60_000);
 
   it('archive shows both answers only for days both answered, and filters by tema', async () => {
     const { g, m } = await couple();

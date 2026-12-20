@@ -167,6 +167,70 @@ export interface NoidueExport {
   journeys?: { title: string; startDay: string; evenings: number; phrase: string | null }[];
   moods: { day: string; mine: string | null; partner: string | null }[];
   projects: LifeProjectDTO[];
+  /** I vostri ricordi: links to the files are valid 7 days. */
+  memories?: MemoryDTO[];
+  /** Il tuo giardino segreto: only the person's own notes. */
+  garden?: { text: string; createdAt: string }[];
+}
+
+// ── Ricordi ────────────────────────────────────────────────────────────────
+
+export interface MediaDTO {
+  kind: 'PHOTO' | 'VIDEO';
+  /** Presigned, valid one hour (7 days in the export). */
+  url: string;
+  thumbUrl: string;
+  width: number | null;
+  height: number | null;
+  durationMs: number | null;
+}
+
+export interface MemoryDTO {
+  id: string;
+  kind: 'PHOTO' | 'VIDEO';
+  /** `YYYY-MM-DD`: the memory's date (the day, for a photo of the day). */
+  day: string;
+  /** A photo of the day. */
+  daily: boolean;
+  title: string | null;
+  place: string | null;
+  caption: string | null;
+  projectId: string | null;
+  /** Added by the person asking: they can edit or delete it. */
+  mine: boolean;
+  /** `HH:MM` when it was shared, in the couple's time zone. */
+  time: string;
+  createdAt: string;
+  media: MediaDTO;
+}
+
+/** An album entry: one memory, or the two photos of a day. */
+export type AlbumEntryDTO =
+  | { type: 'memory'; memory: MemoryDTO }
+  | { type: 'daily'; day: string; photos: MemoryDTO[] };
+
+export interface ProjectPhotosDTO {
+  count: number;
+  photos: { id: string; title: string | null; kind: 'PHOTO' | 'VIDEO'; thumbUrl: string }[];
+}
+
+export interface MemoriesDTO {
+  /** false: storage is not configured on this server (nothing to show or add). */
+  enabled: boolean;
+  today: string;
+  /** Foto del giorno: each partner's photo of today. */
+  daily: { mine: MemoryDTO | null; partner: MemoryDTO | null };
+  /** Newest first. */
+  items: AlbumEntryDTO[];
+  nextCursor: string | null;
+  /** First page only: the 3 latest memories of each project, by project id. */
+  projects: Record<string, ProjectPhotosDTO>;
+}
+
+export interface GardenNoteDTO {
+  id: string;
+  text: string;
+  createdAt: string;
 }
 
 // ── Giochi ─────────────────────────────────────────────────────────────────

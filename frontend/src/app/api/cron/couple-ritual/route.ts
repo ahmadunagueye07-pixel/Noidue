@@ -2,7 +2,8 @@
 // notification « La domanda di stasera » à l'heure du couple, relance de
 // 22:30, rien après 23:30 ; météo du matin à l'heure choisie (optionnelle) ;
 // effacement des espaces fermés depuis plus de 30 jours et des notifications
-// traitées depuis plus de 30 jours ; puis envoi immédiat de la file.
+// traitées depuis plus de 30 jours ; envoi immédiat de la file ; enfin les
+// fichiers à effacer (envois abandonnés, souvenirs, espaces supprimés).
 // Vercel Cron appelle en GET ; POST accepté pour les appels manuels.
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,12 +16,14 @@ import { withLease } from '@/lib/server/leader-lease';
 import { redis } from '@/lib/server/redis';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { purgeClosedCouples } from '@/lib/server/noidue/account';
+import { purgeExpiredUploads } from '@/lib/server/noidue/memories';
 import {
   drainPushJobs,
   purgeOldPushJobs,
   runMorningTick,
   runRitualTick,
 } from '@/lib/server/noidue/push-delivery';
+import { drainStoragePurges } from '@/lib/server/noidue/storage-purge';
 
 const LEASE_TTL_MS = 120_000;
 
@@ -38,14 +41,19 @@ async function handle(req: NextRequest): Promise<NextResponse> {
       sent: 0,
       failed: 0,
       dead: 0,
+      uploads: 0,
+      files: 0,
     };
     await withLease(redis ?? undefined, 'couple-ritual', LEASE_TTL_MS, async () => {
       const tick = await runRitualTick();
       const morning = await runMorningTick();
       const purged = await purgeClosedCouples();
       const forgotten = await purgeOldPushJobs();
+      const uploads = await purgeExpiredUploads();
       const drain = await drainPushJobs();
-      result = { ...tick, ...morning, purged, forgotten, ...drain };
+      // Last: deleting files can wait, notifications cannot.
+      const files = await drainStoragePurges();
+      result = { ...tick, ...morning, purged, forgotten, ...drain, uploads, files };
     });
     return NextResponse.json(result);
   });

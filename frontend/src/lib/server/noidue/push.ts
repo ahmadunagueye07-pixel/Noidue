@@ -17,7 +17,9 @@ export type PushKind =
   | 'partner_left'
   | 'space_closed'
   | 'journey_step'
-  | 'partner_reacted';
+  | 'partner_reacted'
+  | 'partner_photo'
+  | 'photo_saved';
 
 /** Italian copy, to be proofread by a native speaker. `{nome}` = sender's first name. */
 export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
@@ -58,6 +60,14 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
     title: '{nome} ha reagito alla tua risposta',
     body: 'Guarda la sua reazione.',
   },
+  partner_photo: {
+    title: '{nome} ha condiviso la foto del giorno',
+    body: 'Aggiungi la tua: finirà nei vostri ricordi.',
+  },
+  photo_saved: {
+    title: '{nome} ha aggiunto la sua foto del giorno',
+    body: 'Ora è nei vostri ricordi.',
+  },
 };
 
 /** Screen the app opens when the notification is tapped. */
@@ -75,6 +85,8 @@ const TARGET: Record<PushKind, 'domanda' | 'oggi' | 'noi'> = {
   space_closed: 'oggi',
   journey_step: 'oggi',
   partner_reacted: 'domanda',
+  partner_photo: 'noi',
+  photo_saved: 'noi',
 };
 
 export interface EnqueuePushInput {

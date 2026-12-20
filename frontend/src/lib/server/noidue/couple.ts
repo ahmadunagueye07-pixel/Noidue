@@ -270,6 +270,7 @@ function joinTx(userId: string, code: string, now: Date): Promise<string> {
           throw new CoupleError('ALREADY_IN_COUPLE');
         // Waiting space of the joiner: its life projects (typed during the
         // onboarding) move into the shared space before the shell is removed.
+        // No file to delete: photos and videos need a complete space.
         await tx.lifeProject.updateMany({
           where: { coupleId: mine.coupleId },
           data: { coupleId: target.id },

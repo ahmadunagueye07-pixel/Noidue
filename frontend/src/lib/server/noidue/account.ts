@@ -11,10 +11,13 @@ import { prisma } from '@/lib/server/prisma';
 import { revokeAppleToken } from './apple-revoke';
 import { getQuestion } from './content';
 import { CLOSED_KEEP_MS, clearCycleShare, CoupleError, withSerializableRetry } from './couple';
+import { exportGarden } from './garden';
+import { exportMemories } from './memories';
 import { projectsInclude, toProjectDTO } from './project-dto';
 import { enqueuePush } from './push';
 import { isJourneyTheme, journeyTitle } from './journey-content';
 import { isReactionKind } from './ritual';
+import { enqueueCouplePurge } from './storage-purge';
 import type { NoidueExport } from './types';
 
 const log = createLogger();
@@ -47,6 +50,8 @@ function leaveTx(userId: string, now: Date): Promise<void> {
       const partner = mine.couple.members.find((m) => m.userId !== userId);
       if (!partner) {
         await tx.couple.delete({ where: { id: mine.coupleId } });
+        // Its photos and videos follow (StoragePurge, drained after the response).
+        await enqueueCouplePurge(tx, mine.coupleId);
         // The partner left a moment ago: that news is moot now.
         await tx.pushJob.deleteMany({
           where: { userId, kind: 'partner_left', status: 'PENDING' },
@@ -74,12 +79,19 @@ function leaveTx(userId: string, now: Date): Promise<void> {
   );
 }
 
-/** Spaces closed more than 30 days ago, with everything in them. */
+/**
+ * Spaces closed more than 30 days ago, with everything in them — their files
+ * too. DELETE … RETURNING: only the spaces really erased lose their files (a
+ * space reopened a moment before keeps them).
+ */
 export async function purgeClosedCouples(now = new Date()): Promise<number> {
-  const r = await prisma.couple.deleteMany({
-    where: { closedAt: { lt: new Date(now.getTime() - CLOSED_KEEP_MS) } },
+  const cutoff = new Date(now.getTime() - CLOSED_KEEP_MS);
+  return prisma.$transaction(async (tx) => {
+    const gone = await tx.$queryRaw<{ id: string }[]>`
+      DELETE FROM "Couple" WHERE "closedAt" < ${cutoff} RETURNING "id"`;
+    for (const { id } of gone) await enqueueCouplePurge(tx, id);
+    return gone.length;
   });
-  return r.count;
 }
 
 /**
@@ -112,6 +124,7 @@ export async function deleteAccount(userId: string, now = new Date()): Promise<v
           scheduledAt: now,
         });
       await tx.couple.delete({ where: { id: mine.coupleId } });
+      await enqueueCouplePurge(tx, mine.coupleId);
     }
     // Spaces this user had left: whoever still waits there is told too.
     const left = await tx.couple.findMany({
@@ -127,7 +140,10 @@ export async function deleteAccount(userId: string, now = new Date()): Promise<v
           nome: user.firstName,
           scheduledAt: now,
         });
-    await tx.couple.deleteMany({ where: { formerMemberId: userId } });
+    // RETURNING: the files of exactly the spaces erased here are deleted.
+    const gone = await tx.$queryRaw<{ id: string }[]>`
+      DELETE FROM "Couple" WHERE "formerMemberId" = ${userId} RETURNING "id"`;
+    for (const { id } of gone) await enqueueCouplePurge(tx, id);
     await tx.pushJob.deleteMany({ where: { userId } });
   });
 
@@ -271,5 +287,8 @@ export async function exportData(userId: string, now = new Date()): Promise<Noid
     })),
     moods: [...moods.values()],
     projects: c.projects.map(toProjectDTO),
+    // Photos and videos as links valid 7 days; my secret garden, mine only.
+    memories: await exportMemories(c.id, userId, c.timezone, now),
+    garden: await exportGarden(c.id, userId),
   };
 }

@@ -5,7 +5,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { COUPLE_ERROR_STATUS, CoupleError } from './couple';
 import { GAME_ERROR_STATUS, GameError } from './games';
+import { GARDEN_ERROR_STATUS, GardenError } from './garden';
 import { apiError } from './http';
+import { MEDIA_ERROR_STATUS, MediaError } from './memories';
 import { MoodDayError, MoodInputError, TiPensoError } from './mood';
 import { RITUAL_ERROR_STATUS, RitualError } from './ritual';
 import { authUserId } from './route-auth';
@@ -33,6 +35,8 @@ export function coupleRoute<P extends object = Record<string, never>>(
         if (err instanceof MoodDayError) return apiError(err.code, 400);
         if (err instanceof TiPensoError) return apiError(err.code, 429);
         if (err instanceof GameError) return apiError(err.code, GAME_ERROR_STATUS[err.code]);
+        if (err instanceof MediaError) return apiError(err.code, MEDIA_ERROR_STATUS[err.code]);
+        if (err instanceof GardenError) return apiError(err.code, GARDEN_ERROR_STATUS[err.code]);
         throw err;
       }
     });

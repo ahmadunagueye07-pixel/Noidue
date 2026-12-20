@@ -54,6 +54,7 @@ model User {
   oauthAccounts     OAuthAccount[]
   adminActions      AdminAction[]
   coupleMember      CoupleMember?
+  gardenNotes       GardenNote[]
 
   // Multi-tenancy is opt-in per project: by default no resource is org-scoped.
   // Apps that need it (marketplace, B2B SaaS, classifieds) wire owner relations
@@ -381,6 +382,9 @@ model Couple {
   gamePlays    GamePlay[]
   sfidaMarks   SfidaMark[]
   gameSessions GameSession[]
+  memories     Memory[]
+  mediaUploads MediaUpload[]
+  gardenNotes  GardenNote[]
 }
 
 model CoupleMember {
@@ -409,8 +413,9 @@ model LifeProject {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @default(now()) @updatedAt
 
-  couple Couple        @relation(fields: [coupleId], references: [id], onDelete: Cascade)
-  steps  ProjectStep[]
+  couple   Couple        @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  steps    ProjectStep[]
+  memories Memory[]
 
   @@index([coupleId])
 }
@@ -583,4 +588,95 @@ model GamePick {
   session GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@id([sessionId, userId, round])
+}
+
+// ─── Souvenirs (tranche 5) ─────────────────────────────────────────────────
+
+enum MemoryKind {
+  PHOTO
+  VIDEO
+}
+
+// Un ricordo : une photo ou une courte vidéo du couple, dans le stockage privé
+// (mediaKey, thumbKey). La foto del giorno est un ricordo avec dailyDay : une
+// par partenaire et par jour du couple ; quand les deux l'ont partagée, la
+// première entre dans l'album (inAlbum) et porte la paire.
+model Memory {
+  id         String     @id // = id de l'envoi (MediaUpload), qui a fixé les clés
+  coupleId   String
+  authorId   String
+  kind       MemoryKind
+  day        String // YYYY-MM-DD, la date du souvenir
+  dailyDay   String? // YYYY-MM-DD pour une foto del giorno, sinon null
+  inAlbum    Boolean    @default(true)
+  title      String?
+  place      String?
+  caption    String?
+  projectId  String?
+  mediaKey   String
+  thumbKey   String
+  mime       String
+  bytes      Int // fichier + vignette, pour le quota
+  width      Int?
+  height     Int?
+  durationMs Int?
+  createdAt  DateTime   @default(now())
+
+  couple  Couple       @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  project LifeProject? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@unique([coupleId, authorId, dailyDay])
+  @@index([coupleId, inAlbum, day])
+  @@index([projectId])
+}
+
+// Un envoi en cours : les deux URL signées sont valables 15 minutes ; la
+// confirmation vérifie les fichiers puis crée le Memory du même id. Gardé un
+// jour après usage pour la limite d'envois par heure.
+model MediaUpload {
+  id         String     @id @default(cuid())
+  coupleId   String
+  userId     String
+  purpose    String // memory | daily
+  kind       MemoryKind
+  mime       String
+  bytes      Int
+  thumbBytes Int
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([coupleId])
+  @@index([expiresAt])
+}
+
+// Boîte d'envoi des suppressions dans le stockage : écrite dans la même
+// transaction que la suppression en base, vidée après la réponse et par le
+// cron du soir (le stockage n'est pas transactionnel).
+model StoragePurge {
+  id        String   @id @default(cuid())
+  prefix    String
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// Il tuo giardino segreto : des notes pour soi seul, chiffrées en base
+// (AES-256-GCM, NOIDUE_DATA_KEY), jamais visibles par le partenaire.
+model GardenNote {
+  id        String   @id @default(cuid())
+  coupleId  String
+  userId    String
+  text      String // chiffré : iv:tag:data
+  createdAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([coupleId, userId, createdAt])
+  @@index([userId])
 }
