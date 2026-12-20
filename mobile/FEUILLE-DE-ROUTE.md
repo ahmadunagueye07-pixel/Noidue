@@ -83,7 +83,7 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | 27 | Verrouillage Face ID / code | ✅ | 2 |
 | +1 | Stabilité : zéro erreur 503 | 🟡 tests OK, test de charge à faire | 9 |
 | +2 | 360 questions en italien natif | 🟡 360 écrites (répartition du §12), relecture native à faire : `docs/domande-da-rivedere.md` | 3 |
-| +3 | Prix en euros, sous celui de Paired | ⬜ à revoir : Paired fait des promotions plus basses (voir tranche 7) | 7 |
+| +3 | Prix en euros, sous celui de Paired | ⬜ prix décidés (7,99 €/mois, 39,99 €/an), à mettre en place | 7 |
 
 **Bilan :** 19 fonctions faites, 2 commencées, 5 à faire pour la V1, et 4
 gardées pour la V2 : le chat, les vocaux et le coach par votre décision, les
@@ -175,9 +175,12 @@ Giochi et Admin. Le Chat est gardé pour la V2.
   39,99 € et 29,99 €), selon les offres qu'il montre. Sur Google Play Italie,
   ses achats vont de 1,09 € à 104,99 € (le détail n'y est pas public). Notre
   mensuel (4,99 à 9,99 €) reste nettement moins cher. Notre annuel l'est face à
-  ses prix pleins (74,99 € et 59,99 €), pas face à ses promotions. Ma
-  recommandation, à décider ensemble : 7,99 €/mois et 39,99 €/an, toute
-  l'année, sans fausse promotion.
+  ses prix pleins (74,99 € et 59,99 €), pas face à ses promotions.
+- **Nos prix (votre décision du 20 décembre 2026) :** 7,99 €/mois et
+  39,99 €/an pour le couple, toute l'année, sans fausse promotion. C'est
+  environ moitié moins que les prix pleins de Paired. Comme le prévoit le
+  cahier, on ne les changera qu'après le lancement, d'après les vrais chiffres
+  (combien de couples s'abonnent après l'essai).
 - **« 1 abonnement pour 2 » :** Paired le propose aussi. On le garde, mais ce
   n'est plus ce qui nous distingue. Il doit marcher du premier coup : sur
   l'App Store italien, un avis reproche à Paired que le partenaire a payé pour
@@ -266,11 +269,12 @@ Giochi et Admin. Le Chat est gardé pour la V2.
 - **Gardé pour après la V1 :** une ligne « Perché questa domanda » sous les
   questions (du contenu à écrire et à faire relire), puis, après le lancement,
   une question facultative « Come ci hai conosciuto? ».
+- **Prix (votre décision du 20 décembre 2026) :** 7,99 €/mois et 39,99 €/an
+  pour le couple, toute l'année, sans fausse promotion (détail à la tranche 7).
 - **À décider avec vous à la tranche 7 :**
   - **RevenueCat**, que je recommande : il est gratuit jusqu'à 2 500 $ de
     revenus par mois, puis prend 1 %, et il fiabilise beaucoup les abonnements ;
   - **ou** une connexion directe aux stores, gratuite mais plus longue à construire.
-  - **Et les prix**, revus après l'analyse de Paired (voir la tranche 7).
 - **À décider à la tranche 5 :** l'hébergement des photos et vidéos, le moins
   cher possible, avec un accès strictement privé.
 
@@ -284,7 +288,7 @@ Giochi et Admin. Le Chat est gardé pour la V2.
   - les comptes Apple Developer et Google Play (voir [STORES.md](STORES.md)).
     Leur vérification prend plusieurs jours, vous pouvez donc les lancer dès
     maintenant ;
-  - votre choix pour les abonnements, et votre accord sur les prix ;
+  - votre choix pour les abonnements ;
   - votre statut d'entreprise, qui fixe la commission des stores (15 % pour
     une petite entreprise, à confirmer).
 - **Avant la bêta :** tout le reste de [STORES.md](STORES.md).
