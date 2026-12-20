@@ -4,7 +4,7 @@
 charges (§16) n'est pas complète, testée et auditée, sans aucun problème restant.
 Les critères de recette du §18 servent de liste de contrôle finale.
 
-## 1. Où on en est (19 décembre 2026)
+## 1. Où on en est (20 décembre 2026)
 
 - **Tranche 1, « la boucle du soir » :** terminée. Elle couvre Inizio, Oggi,
   Domanda, les notifications, le mode hors ligne et le verrou Face ID.
@@ -13,10 +13,17 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   supprimer), les pages légales, les projets détaillés, les comptes à rebours,
   le partage du cycle, l'écran verrouillé avec le code à 4 chiffres et les
   états de Marco.
+- **Tranche 3, « Domanda complète » :** terminée, sauf la relecture des 360
+  questions par un natif. Elle couvre les réactions aux réponses, la série et
+  les parcours de 7 soirs.
+- **Tranche 6, « Giochi » :** terminée, sauf l'achat de l'abonnement (tranche
+  7). Elle couvre les jeux rangés par envie, la sfida della settimana, la
+  partie à deux « Casa dei sogni » et la page Premium.
 - **Trois audits complets du code et une revue de sécurité :** 28 problèmes
   trouvés, 28 corrigés, chacun avec un test automatique. La revue de sécurité
-  n'a trouvé aucune faille.
-- **Tests :** 827 tests côté serveur et 200 côté application, tous verts, plus
+  n'a trouvé aucune faille. Les tranches 3 et 6 ont aussi été auditées, et ce
+  qui a été trouvé est corrigé.
+- **Tests :** 890 tests côté serveur et 226 côté application, tous verts, plus
   les parcours rejoués dans un navigateur (Marco, verrou, Noi, Impostazioni).
   Le test à deux partenaires passe : la règle d'or est respectée et les
   réponses s'ouvrent en moins d'une seconde (le cahier exige moins de 5 s).
@@ -24,9 +31,11 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   est faite, et il ne reste aucune faille grave.
 - **Préparation des stores :** la connexion Google native et les réglages de
   construction (EAS) sont prêts. Le guide des comptes est dans [STORES.md](STORES.md).
+- **Essai sur téléphone :** un serveur de test en ligne et une app Android de
+  test, à installer sur votre téléphone (voir [GUIDE.md](GUIDE.md)).
 - **Écrans des maquettes :** le Chat (7 états) est gardé pour la V2, votre
-  décision du 19 décembre. La V1 compte donc 93 états : 55 sont faits, 2 sont
-  commencés et 36 restent à faire. Le détail est juste en dessous.
+  décision du 19 décembre. La V1 compte donc 93 états : 69 sont faits, 3 sont
+  commencés et 21 restent à faire. Le détail est juste en dessous.
 
 ### Les écrans, maquette par maquette
 
