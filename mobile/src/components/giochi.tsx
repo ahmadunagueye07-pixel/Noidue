@@ -102,8 +102,8 @@ const PLANS = [
   {
     id: 'annuale',
     name: 'Annuale',
-    price: '44,99 €',
-    per: "all'anno · 3,75 € al mese",
+    price: '39,99 €',
+    per: "all'anno · 3,33 € al mese",
     then: "Poi, all'anno",
   },
 ] as const;
