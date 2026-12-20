@@ -83,7 +83,7 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | 27 | Verrouillage Face ID / code | ✅ | 2 |
 | +1 | Stabilité : zéro erreur 503 | 🟡 tests OK, test de charge à faire | 9 |
 | +2 | 360 questions en italien natif | 🟡 360 écrites (répartition du §12), relecture native à faire : `docs/domande-da-rivedere.md` | 3 |
-| +3 | Prix en euros, sous celui de Paired | ⬜ | 7 |
+| +3 | Prix en euros, sous celui de Paired | ⬜ à revoir : Paired fait des promotions plus basses (voir tranche 7) | 7 |
 
 **Bilan :** 19 fonctions faites, 2 commencées, 5 à faire pour la V1, et 4
 gardées pour la V2 : le chat, les vocaux et le coach par votre décision, les
@@ -101,7 +101,9 @@ appels comme le cahier le permet.
 - **Abonnement uniquement par les stores**, avec un bouton « Ripristina
   acquisti » (restaurer ses achats) et les conditions affichées avant l'achat.
 - **Jeux « Piccante » et « Torride » :** ils doivent rester suggestifs, jamais
-  explicites, avec un classement d'âge adapté (17+ chez Apple).
+  explicites, avec un classement d'âge adapté. Depuis 2025, Apple classe les
+  apps en 4+, 9+, 13+, 16+ et 18+ ; le questionnaire de chaque store fixera le
+  nôtre. Le but : éviter le classement 18 ans (celui de Paired sur Google Play).
 - **Un accès de démonstration pour les vérificateurs :** un compte déjà en
   couple, pour qu'ils puissent tout essayer.
 - **Les questionnaires de confidentialité** des deux stores (App Privacy chez
@@ -161,6 +163,34 @@ Giochi et Admin. Le Chat est gardé pour la V2.
   niveau Torride réservé au Premium. À la fin de l'abonnement, souvenirs,
   archive et projets restent consultables.
 - Les achats se testent en mode « bac à sable » des stores : rien n'est public.
+- **Le prix, revu après l'analyse de Paired (20 décembre 2026).** Dans vos
+  captures et votre vidéo, Paired demande 14,99 €/mois ou 59,99 €/an. Quand on
+  ferme sa page d'abonnement, il propose 29,99 €/an (−50 %), avec un compte à
+  rebours « aujourd'hui seulement ». La cible du cahier (39,99 à 49,99 €/an)
+  est donc plus chère que sa promotion. On ne vend pas Noidue sur le prix, mais
+  sur l'italien natif, le rituel du soir et la vie privée. Avant de fixer nos
+  prix, je vérifie le prix de Paired dans le store italien (le cahier indique
+  74,99 €/an).
+- **« 1 abonnement pour 2 » :** Paired le propose aussi. On le garde, mais ce
+  n'est plus ce qui nous distingue.
+- **L'essai est proposé après la première soirée à deux** (la première
+  flamme), jamais avant. Paired, lui, montre sa page d'abonnement avant même
+  la première question.
+- **Aucune fausse urgence, aucun chiffre invérifiable :** pas de compte à
+  rebours, pas de « aujourd'hui seulement », pas de nombre d'avis inventé.
+  C'est interdit en Europe (en Italie, l'autorité des consommateurs, l'AGCM,
+  sanctionne ces pratiques), et Apple refuse les apps qui trompent leurs
+  utilisateurs.
+- **Trois retouches, avec cette tranche** (votre accord du 20 décembre 2026) :
+  - à l'étape Privacy d'Inizio, un exemple de notification (« Marco ha
+    risposto — La sua risposta è sigillata. Tocca a te. ») juste avant la
+    demande du téléphone, pour qu'on sache à quoi on dit oui ;
+  - « Insieme da » proposé, sans obligation, à la fin d'Inizio : les comptes à
+    rebours sont remplis dès le premier soir. C'est un petit écart avec la
+    maquette Inizio ;
+  - une demande d'avis au bon moment, par exemple après 7 flammes, avec la
+    fenêtre officielle du téléphone et sans question avant (règles d'Apple et
+    de Google).
 
 **Tranche 8 — Administration** (maquette 09)
 - Un espace web réservé au porteur de projet, sur ordinateur et sur téléphone,
@@ -183,7 +213,10 @@ Giochi et Admin. Le Chat est gardé pour la V2.
 1. **Bêta fermée de 14 jours avec 10 couples**, via TestFlight et le test fermé
    de Google. Ce n'est pas public. C'est aussi ce que Google exige pour un compte
    personnel (12 testeurs pendant 14 jours).
-2. **Soumission aux stores**, seulement si la bêta est réussie.
+2. **Soumission aux stores**, seulement si la bêta est réussie. Pour la fiche :
+   une idée par image, des titres en italien et notre propre style. Jamais le
+   nom d'un concurrent, ni dans le texte ni dans les mots-clés : les stores le
+   refusent.
 
 ## 5. Comment chaque tranche est validée
 
@@ -207,10 +240,25 @@ Giochi et Admin. Le Chat est gardé pour la V2.
 - **Contenu :** je rédige des brouillons (questions, jeux, coach), toujours
   marqués « à relire par un natif ». Rien n'est présenté comme définitif sans
   votre relecteur.
+- **Concurrence : Paired** (analyse du 20 décembre 2026, d'après vos captures
+  et votre vidéo). Ses fonctions sont déjà prévues dans nos tranches V1 :
+  réactions et parcours (tranche 3), souvenirs (5), jeux (6), abonnement (7).
+  Ce qui nous distingue :
+  - un italien natif et neutre, alors que Paired garde des restes d'anglais et,
+    en français, n'accorde qu'au masculin ;
+  - un accueil en 4 étapes qui demande peu de données, quand Paired compte une
+    quinzaine d'écrans (date de naissance, genre, photo…) ;
+  - un seul rendez-vous par soir, et une vie privée protégée.
+- **On ne copie rien de Paired :** ni ses écrans, ni ses textes, ni ses
+  questions, ni ses illustrations, ni ses noms de packs.
+- **Gardé pour après la V1 :** une ligne « Perché questa domanda » sous les
+  questions (du contenu à écrire et à faire relire), puis, après le lancement,
+  une question facultative « Come ci hai conosciuto? ».
 - **À décider avec vous à la tranche 7 :**
   - **RevenueCat**, que je recommande : il est gratuit jusqu'à 2 500 $ de
     revenus par mois, puis prend 1 %, et il fiabilise beaucoup les abonnements ;
   - **ou** une connexion directe aux stores, gratuite mais plus longue à construire.
+  - **Et les prix**, revus après l'analyse de Paired (voir la tranche 7).
 - **À décider à la tranche 5 :** l'hébergement des photos et vidéos, le moins
   cher possible, avec un accès strictement privé.
 
@@ -224,7 +272,7 @@ Giochi et Admin. Le Chat est gardé pour la V2.
   - les comptes Apple Developer et Google Play (voir [STORES.md](STORES.md)).
     Leur vérification prend plusieurs jours, vous pouvez donc les lancer dès
     maintenant ;
-  - votre choix pour les abonnements ;
+  - votre choix pour les abonnements, et votre accord sur les prix ;
   - votre statut d'entreprise, qui fixe la commission des stores (15 % pour
     une petite entreprise, à confirmer).
 - **Avant la bêta :** tout le reste de [STORES.md](STORES.md).
