@@ -16,15 +16,20 @@ Les critères de recette du §18 servent de liste de contrôle finale.
 - **Tranche 3, « Domanda complète » :** terminée, sauf la relecture des 360
   questions par un natif. Elle couvre les réactions aux réponses, la série et
   les parcours de 7 soirs.
+- **Tranche 5, « Souvenirs » :** terminée. Elle couvre la photo du jour, les
+  souvenirs en photos et vidéos (album, détail, partage), les photos des
+  projets et le jardin secret de chacun. Reste l'essai réel du stockage depuis
+  ce poste.
 - **Tranche 6, « Giochi » :** terminée, sauf l'achat de l'abonnement (tranche
   7). Elle couvre les jeux rangés par envie, la sfida della settimana, la
   partie à deux « Casa dei sogni » et la page Premium.
 - **Trois audits complets du code et une revue de sécurité :** 28 problèmes
   trouvés, 28 corrigés, chacun avec un test automatique. La revue de sécurité
-  n'a trouvé aucune faille. Les tranches 3 et 6 ont aussi été auditées, et ce
-  qui a été trouvé est corrigé.
-- **Tests :** 890 tests côté serveur et 226 côté application, tous verts, plus
-  les parcours rejoués dans un navigateur (Marco, verrou, Noi, Impostazioni).
+  n'a trouvé aucune faille. Les tranches 3, 5 et 6 ont aussi été auditées, et
+  ce qui a été trouvé est corrigé.
+- **Tests :** 939 tests côté serveur et 277 côté application, tous verts, plus
+  les parcours rejoués dans un navigateur (Marco, verrou, Noi, Impostazioni,
+  souvenirs et jardin secret).
   Le test à deux partenaires passe : la règle d'or est respectée et les
   réponses s'ouvrent en moins d'une seconde (le cahier exige moins de 5 s).
 - **Vérifications automatiques de GitHub :** au vert. La mise à jour de sécurité
@@ -34,8 +39,8 @@ Les critères de recette du §18 servent de liste de contrôle finale.
 - **Essai sur téléphone :** un serveur de test en ligne et une app Android de
   test, à installer sur votre téléphone (voir [GUIDE.md](GUIDE.md)).
 - **Écrans des maquettes :** le Chat (7 états) est gardé pour la V2, votre
-  décision du 19 décembre. La V1 compte donc 93 états : 69 sont faits, 3 sont
-  commencés et 21 restent à faire. Le détail est juste en dessous.
+  décision du 19 décembre. La V1 compte donc 93 états : 73 sont faits, 2 sont
+  commencés et 18 restent à faire. Le détail est juste en dessous.
 
 ### Les écrans, maquette par maquette
 
@@ -52,10 +57,10 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | 04 Domanda | 7 | 7 | 0 | 0 | — (réactions et série ajoutées en tranche 3) | 3 |
 | 05 Chat | 7 | — | — | — | gardé pour la V2 (votre décision du 19 décembre) | V2 |
 | 06 Giochi | 16 | 12 | 1 | 3 | l'achat sur la page Premium et les 3 états des codes sconto | 7 |
-| 07 Noi | 9 | 5 | 1 | 3 | la photo du jour, le jardin secret (fermé, ouvert) et la rangée de souvenirs de l'exemple | 5 |
+| 07 Noi | 9 | 9 | 0 | 0 | — (photo du jour, jardin secret et souvenirs faits en tranche 5) | 5 |
 | 08 Impostazioni | 11 | 10 | 1 | 0 | la carte « 1 abbonamento per due » de l'écran principal | 7 |
 | 09 Admin | 15 | 0 | 0 | 15 | tout | 8 |
-| **Total V1** | **93** | **69** | **3** | **21** | sans les 7 états du Chat (V2) | |
+| **Total V1** | **93** | **73** | **2** | **18** | sans les 7 états du Chat (V2) | |
 
 ## 2. Les 27 fonctions du cahier (§11)
 
@@ -69,7 +74,7 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | 4 | Parcours thématiques de 7 jours | ✅ 8 thèmes, choisis d'après les projets | 3 |
 | 5 | Quiz « devinez sa réponse » | ✅ « Quanto mi conosci », jeu guidé | 6 |
 | 6 | Dessins à deux | ✅ « Disegna il tuo partner », jeu guidé | 6 |
-| 7 | Photo partagée du jour | ⬜ | 5 |
+| 7 | Photo partagée du jour | ✅ visible tout de suite, rangée dans les souvenirs quand les deux l'ont partagée | 5 |
 | 8 | Défi de la semaine | ✅ trois soirs à cocher ensemble | 6 |
 | 9 | Rappel du soir et archive des réponses | ✅ | 1 |
 | 10 | 1 abonnement pour deux, essai de 7 jours | ⬜ | 7 |
@@ -79,12 +84,12 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | 14 | Messages vocaux | ⬜ **V2** (avec le Chat) | — |
 | 15 | Appels audio et vidéo | ⬜ **V2** (voir § 6) | — |
 | 16 | « Ti penso » | ✅ dans Oggi et Domanda (dans le Chat en V2) | 1 |
-| 17 | Souvenirs en photos et vidéos | ⬜ | 5 |
+| 17 | Souvenirs en photos et vidéos | ✅ album, détail, partage, vidéos d'une minute, sans position GPS | 5 |
 | 18 | 10 jeux rangés par envie | ✅ (Torridi ouverts avec l'abonnement, tranche 7) | 6 |
-| 19 | Projets de vie détaillés | ✅ (les photos des projets arrivent avec les souvenirs) | 2 et 5 |
+| 19 | Projets de vie détaillés | ✅ avec les photos de chaque projet | 2 et 5 |
 | 20 | Comptes à rebours | ✅ dans Oggi et dans Noi | 2 |
 | 21 | Cycle et grossesse : le réglage de partage | ✅ | 2 |
-| 22 | Jardins secrets verrouillés | ⬜ | 5 |
+| 22 | Jardins secrets verrouillés | ✅ derrière Face ID ou le code, notes chiffrées | 5 |
 | 23 | Épargne des projets | ✅ | 2 |
 | 24 | Coach discret (contenus relus) | ⬜ **V2** (le cahier le place dans le Chat) | — |
 | 25 | Invitation par WhatsApp | ✅ | 1 |
@@ -94,7 +99,7 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | +2 | 360 questions en italien natif | 🟡 360 écrites (répartition du §12), relecture native à faire : `docs/domande-da-rivedere.md` | 3 |
 | +3 | Prix en euros, sous celui de Paired | ⬜ prix décidés (7,99 €/mois, 39,99 €/an), à mettre en place | 7 |
 
-**Bilan :** 19 fonctions faites, 2 commencées, 5 à faire pour la V1, et 4
+**Bilan :** 22 fonctions faites, 2 commencées, 2 à faire pour la V1, et 4
 gardées pour la V2 : le chat, les vocaux et le coach par votre décision, les
 appels comme le cahier le permet.
 
@@ -152,10 +157,25 @@ Giochi et Admin. Le Chat est gardé pour la V2.
 - En V2 : les messages, les vocaux, « Ti penso » dans le chat, la discussion
   liée à la question du soir et le coach discret (des contenus écrits et relus).
 
-**Tranche 5 — Souvenirs**
+**Tranche 5 — Souvenirs** — ✅ terminée (reste l'essai réel du stockage, voir plus bas)
 - Les photos et vidéos, la photo du jour partagée, les photos liées aux
   projets, et les jardins secrets verrouillés. Les fichiers ne sont lisibles que
   par les deux partenaires.
+- Fait : la photo du jour (vue tout de suite par l'autre, rangée dans les
+  souvenirs quand les deux l'ont partagée), l'album « I vostri ricordi » et
+  celui de chaque projet, le détail d'un souvenir (modifier, supprimer,
+  partager), les vidéos d'une minute, et le jardin secret de chacun, ouvert par
+  Face ID ou le code et refermé dès que l'app quitte l'écran.
+- Vie privée : chaque photo est redessinée sur le téléphone sans ses
+  métadonnées, la position GPS des vidéos est effacée avant l'envoi, les
+  fichiers sont dans un stockage privé (liens valables une heure), les notes du
+  jardin sont chiffrées. La page de confidentialité le dit.
+- Hébergement choisi : le stockage d'objets de Neon, déjà utilisé pour la base
+  (aucun fournisseur ni abonnement en plus). Sur Vercel, la production demande
+  les variables NOIDUE_STORAGE_*.
+- Reste à faire : l'essai réel du stockage (envoi, lecture, suppression) depuis
+  ce poste, et une nouvelle version de l'app à installer (EAS), car les photos
+  et vidéos ajoutent des modules natifs.
 
 **Tranche 6 — Giochi** — ✅ terminée (sauf l'achat, tranche 7)
 - Les 10 jeux rangés par envie (Dolce, Piccante, Torride), le quiz « devinez
@@ -284,8 +304,8 @@ Giochi et Admin. Le Chat est gardé pour la V2.
   - **RevenueCat**, que je recommande : il est gratuit jusqu'à 2 500 $ de
     revenus par mois, puis prend 1 %, et il fiabilise beaucoup les abonnements ;
   - **ou** une connexion directe aux stores, gratuite mais plus longue à construire.
-- **À décider à la tranche 5 :** l'hébergement des photos et vidéos, le moins
-  cher possible, avec un accès strictement privé.
+- **Décidé à la tranche 5 :** les photos et vidéos sont hébergées dans le
+  stockage d'objets de Neon, privé, sans fournisseur de plus.
 
 ## 7. Ce dont j'ai besoin de vous, et quand
 

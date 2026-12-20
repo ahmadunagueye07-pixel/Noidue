@@ -40,7 +40,7 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
     {
       title: 'In breve',
       paragraphs: [
-        'Noidue è lo spazio privato di una coppia: una domanda ogni sera, il meteo di noi due, i vostri progetti. Qui spieghiamo in parole semplici quali dati trattiamo, perché, per quanto tempo e quali sono i tuoi diritti.',
+        'Noidue è lo spazio privato di una coppia: una domanda ogni sera, il meteo di noi due, i vostri progetti e i vostri ricordi. Qui spieghiamo in parole semplici quali dati trattiamo, perché, per quanto tempo e quali sono i tuoi diritti.',
         'Nessuna pubblicità, nessuna profilazione, nessun dato venduto o ceduto ad altri. Mai.',
       ],
     },
@@ -58,6 +58,8 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
         "Account: il tuo nome, l'indirizzo email e l'identificativo dell'account Apple o Google con cui accedi. Noidue non usa password.",
         "Spazio di coppia: il collegamento con il tuo partner, il codice d'invito, l'ora della domanda della sera, il fuso orario e, se li indicate, la data del vostro inizio e la vostra città.",
         'Contenuti: le risposte alle domande della sera, il meteo che scegli ogni giorno, i gesti come «Ti penso» e i progetti di vita, con le loro tappe, date e somme messe da parte.',
+        "Foto e video: la foto del giorno e i ricordi che aggiungete, con il titolo, il luogo, la data e le due parole che scrivete. Prima dell'invio il telefono ridisegna ogni foto senza i suoi metadati e cancella dal video la posizione GPS: la posizione non arriva mai sul server. L'app apre la fotocamera o la galleria solo quando scegli tu cosa aggiungere.",
+        "Giardino segreto: le note che scrivi solo per te. Sono cifrate nel database, il tuo partner non le vede mai e nell'app si aprono solo con Face ID, l'impronta o il codice di Noidue.",
         "Ciclo: le date del ciclo restano solo sul tuo telefono. Se scegli di condividerle, il server conserva soltanto la data dell'ultimo inizio e la durata media, per mostrare al tuo partner il prossimo inizio; le cancella appena smetti di condividerle.",
         'Impostazioni e notifiche: le tue preferenze (avvisi, meteo del mattino, blocco), il codice che permette di inviare notifiche al tuo telefono e le notifiche in attesa di invio.',
         "Dati tecnici: l'indirizzo IP e i dati tecnici delle richieste, usati per la sicurezza (per esempio contro i tentativi ripetuti) e per correggere gli errori.",
@@ -77,6 +79,7 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
       title: 'Cosa non facciamo mai',
       paragraphs: [
         'Nella app, le vostre risposte le vedete soltanto voi due: la risposta del partner si apre solo dopo che hai dato la tua.',
+        "Le foto e i video non sono mai pubblici: l'app li mostra solo a voi due, con link privati che scadono dopo un'ora.",
         'Non leggiamo i vostri contenuti, se non quando serve a risolvere un problema tecnico che ci segnali o quando lo impone la legge. Non li usiamo per statistiche, né per pubblicità.',
       ],
     },
@@ -86,7 +89,7 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
         'Usiamo pochi fornitori tecnici, che trattano i dati solo per nostro conto, secondo le nostre istruzioni e con un contratto che li obbliga alla riservatezza:',
       ],
       list: [
-        'servizi cloud per il server e il database;',
+        "servizi cloud per il server, il database e l'archivio privato delle foto e dei video;",
         'Expo, Apple e Google, per recapitare le notifiche sul tuo telefono;',
         "Apple e Google, per l'accesso con il tuo account;",
         'un servizio di monitoraggio degli errori, quando è attivo.',
@@ -95,7 +98,7 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
     {
       title: "Trasferimenti fuori dall'Unione europea",
       paragraphs: [
-        'Alcuni fornitori hanno sede negli Stati Uniti. In questi casi il trasferimento avviene con le garanzie previste dal GDPR: la decisione di adeguatezza per i fornitori aderenti al Data Privacy Framework UE-USA, oppure le clausole contrattuali standard della Commissione europea.',
+        "Alcuni fornitori hanno sede negli Stati Uniti, e oggi il database e l'archivio delle foto e dei video si trovano negli Stati Uniti. In questi casi il trasferimento avviene con le garanzie previste dal GDPR: la decisione di adeguatezza per i fornitori aderenti al Data Privacy Framework UE-USA, oppure le clausole contrattuali standard della Commissione europea.",
       ],
     },
     {
@@ -105,7 +108,8 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
         'Finché usi Noidue.',
         'Se il tuo partner esce dallo spazio di coppia, o se ne esci tu, le vostre risposte restano archiviate per 30 giorni, nel caso in cui ci ripensiate. Poi lo spazio si cancella, con tutto ciò che contiene.',
         'Le notifiche già inviate si cancellano dopo 30 giorni.',
-        'Se elimini il tuo account, cancelliamo subito il tuo account e il vostro spazio di coppia, con risposte, meteo e progetti. Le copie di sicurezza tecniche si sovrascrivono entro 30 giorni.',
+        "Quando elimini un ricordo, una foto del giorno o una nota, si cancella subito, file compreso: se l'archivio non risponde, il file si cancella al più tardi la sera stessa.",
+        'Se elimini il tuo account, cancelliamo subito il tuo account e il vostro spazio di coppia, con risposte, meteo, progetti, foto, video e le note del tuo giardino. Le copie di sicurezza tecniche si sovrascrivono entro 30 giorni.',
         'I registri tecnici si cancellano automaticamente entro 90 giorni.',
       ],
     },
@@ -113,7 +117,7 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
       title: 'I tuoi diritti',
       paragraphs: ['In ogni momento puoi:'],
       list: [
-        'accedere ai tuoi dati e riceverne una copia: in Impostazioni, «Scarica i vostri ricordi» ti dà un file con risposte, meteo e progetti;',
+        'accedere ai tuoi dati e riceverne una copia: in Impostazioni, «Scarica i vostri ricordi» ti dà un file con risposte, meteo, progetti, le note del tuo giardino e i link per scaricare foto e video, validi 7 giorni;',
         'correggerli, o chiederci di correggerli;',
         'cancellarli: in Impostazioni, «Elimina il mio account» cancella tutto in un gesto;',
         'limitarne il trattamento o opporti al trattamento basato sul legittimo interesse;',
@@ -124,7 +128,7 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
     {
       title: 'Sicurezza',
       paragraphs: [
-        "Le comunicazioni tra l'app e il server sono cifrate. Sul telefono puoi chiudere Noidue con Face ID, l'impronta o un codice. L'accesso avviene con Apple o Google: non conserviamo password.",
+        "Le comunicazioni tra l'app e il server sono cifrate. Foto e video stanno in un archivio privato e le note del giardino sono cifrate. Sul telefono puoi chiudere Noidue con Face ID, l'impronta o un codice. L'accesso avviene con Apple o Google: non conserviamo password.",
       ],
     },
     {
@@ -166,8 +170,8 @@ export function termsSections(id: LegalIdentity): LegalSection[] {
     {
       title: 'I vostri contenuti',
       paragraphs: [
-        'Le risposte, il meteo e i progetti restano vostri. Ci autorizzate soltanto a conservarli e a mostrarli a voi due, per far funzionare Noidue.',
-        'Ognuno è responsabile di ciò che scrive: niente contenuti illegali, minacce o molestie.',
+        'Le risposte, il meteo, i progetti, le foto e i video restano vostri. Ci autorizzate soltanto a conservarli e a mostrarli a voi due, per far funzionare Noidue.',
+        'Ognuno è responsabile di ciò che scrive e condivide: niente contenuti illegali, minacce o molestie, e solo foto e video che hai il diritto di condividere.',
       ],
     },
     {

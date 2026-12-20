@@ -46,6 +46,18 @@ describe('Informativa sulla privacy', () => {
     expect(all).toContain('Le notifiche già inviate si cancellano dopo 30 giorni');
   });
 
+  it('tells about photos, videos, their location and the secret garden', () => {
+    for (const part of [
+      'Foto e video',
+      'la posizione non arriva mai sul server',
+      'Giardino segreto',
+      'il tuo partner non le vede mai',
+      "l'archivio delle foto e dei video si trovano negli Stati Uniti",
+      'link per scaricare foto e video, validi 7 giorni',
+    ])
+      expect(all).toContain(part);
+  });
+
   it('covers the rights, the export and the deletion in the app', () => {
     for (const part of [
       'Scarica i vostri ricordi',
