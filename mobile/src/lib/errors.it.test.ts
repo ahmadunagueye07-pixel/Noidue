@@ -35,6 +35,33 @@ describe('messageFor', () => {
     expect(messageFor('PIN_RESET')).toBe('Accedi di nuovo: poi potrai scegliere un nuovo codice.');
   });
 
+  it('souvenirs, photo du jour et jardin : un message doux pour chaque refus', () => {
+    for (const code of [
+      'STORAGE_NOT_CONFIGURED',
+      'STORAGE_UNAVAILABLE',
+      'MEDIA_QUOTA',
+      'MEDIA_RATE',
+      'UPLOAD_NOT_FOUND',
+      'UPLOAD_EXPIRED',
+      'UPLOAD_INCOMPLETE',
+      'UPLOAD_FAILED',
+      'MEDIA_INVALID',
+      'MEDIA_UNREADABLE',
+      'DAILY_EXISTS',
+      'VIDEO_TOO_LONG',
+      'VIDEO_TOO_BIG',
+      'VIDEO_FORMAT',
+      'CAMERA_PERMISSION',
+      'APP_ONLY',
+      'SHARE_FAILED',
+      'GARDEN_NOT_CONFIGURED',
+      'GARDEN_FULL',
+    ])
+      expect(MESSAGES[code], code).toBeTruthy();
+    expect(messageFor('DAILY_EXISTS')).toBe('Hai già condiviso la foto di oggi.');
+    expect(messageFor('VIDEO_TOO_LONG')).toBe('Un video può durare al massimo un minuto.');
+  });
+
   it('aucun mot anglais technique', () => {
     for (const text of Object.values(MESSAGES)) {
       for (const word of ['error', 'failed', 'network', 'token']) {

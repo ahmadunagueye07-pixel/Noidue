@@ -13,6 +13,7 @@ import { ApiError, createApi, type Api } from '../api/client';
 import type { CoupleState, MobileSession } from '../api/types';
 import { API_URL } from '../lib/config';
 import { clearExports } from '../lib/export';
+import { clearMediaCache } from '../lib/media-files';
 import { kv, prefs, tokenStorage } from '../lib/storage';
 import { clearPin } from '../lock/pin-store';
 import { createOfflineQueue, type OfflineQueue } from '../offline/queue';
@@ -99,10 +100,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
     });
     // Everything this phone keeps for the account: queue, drafts, settings,
-    // export files, the lock's code. Never carried over to another account.
+    // export files, the photos seen or sent, the lock's code. Never carried
+    // over to another account.
     const wipePhone = async () => {
       await wipeAccountData(prefs, queue);
       clearExports();
+      await clearMediaCache();
       await clearPin();
     };
     return { api, queue, queryClient, wipePhone };

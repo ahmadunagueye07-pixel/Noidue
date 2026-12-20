@@ -141,6 +141,10 @@ describeDb('memory routes', () => {
       (await getMemories(asUser(g, 'GET', `/api/couple/memories?cursor=${'a'.repeat(201)}`)))
         .status,
     ).toBe(400);
+    expect(
+      (await getMemories(asUser(g, 'GET', `/api/couple/memories?project=${'p'.repeat(65)}`)))
+        .status,
+    ).toBe(400);
     const bad = await postMemory(
       asUser(g, 'POST', '/api/couple/memories', { uploadId: 'x', day: '2025-01-01' }),
     );

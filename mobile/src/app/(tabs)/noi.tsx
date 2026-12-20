@@ -5,7 +5,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { LayoutAnimation, Platform, RefreshControl, ScrollView, Share, View } from 'react-native';
+import {
+  AppState,
+  LayoutAnimation,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  Share,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import {
@@ -25,7 +33,9 @@ import {
   type ProjectPatch,
 } from '../../api/couple-hooks';
 import { todayKey, useSetMood, useTiPenso, useToday } from '../../api/hooks';
-import type { LifeProjectDTO, Mood, ProjectStepDTO } from '../../api/types';
+import { gardenKey, memoriesKey, useMemories } from '../../api/memory-hooks';
+import type { AlbumEntryDTO, LifeProjectDTO, Mood, ProjectStepDTO } from '../../api/types';
+import { GardenModal } from '../../components/giardino';
 import { WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import {
@@ -46,13 +56,24 @@ import {
   StorySheet,
 } from '../../components/noi-sheets';
 import { SweetSheet } from '../../components/oggi';
+import {
+  DailyPhotos,
+  GardenCard,
+  MemoriesRow,
+  MemoriesSkeleton,
+  MemoriesTitle,
+  ProjectPhotos,
+} from '../../components/ricordi';
+import { DailyPhotoSheet, MemorySheet } from '../../components/ricordi-sheets';
 import { Notice } from '../../components/ui';
 import { WaitingPartner } from '../../components/waiting';
+import { scanLine } from '../../lib/biometrics';
 import { countdownLabel } from '../../lib/countdown';
 import { localDay } from '../../lib/dates';
 import { messageFor } from '../../lib/errors.it';
 import { formatEuro } from '../../lib/money';
 import { cycleView, financeView, gestureBox, projectProgress, storyLine } from '../../lib/noi';
+import { useLock } from '../../lock/LockGate';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
@@ -64,7 +85,11 @@ type Open =
   | { kind: 'cycle' }
   | { kind: 'share' }
   | { kind: 'sweet' }
+  | { kind: 'daily' }
+  | { kind: 'memory'; projectId: string | null }
   | null;
+
+type Garden = 'locked' | 'checking' | 'open';
 
 const MAX_PROJECTS = 12;
 const MAX_STEPS = 30;
@@ -79,6 +104,7 @@ export default function Noi() {
   const today = useToday();
   const myCycle = useMyCycle();
   const toast = useToast();
+  const lock = useLock();
 
   const setMood = useSetMood();
   const tiPenso = useTiPenso();
@@ -99,8 +125,16 @@ export default function Noi() {
   const [celebrate, setCelebrate] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [justPicked, setJustPicked] = useState(false);
+  const [garden, setGarden] = useState<Garden>('locked');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+  const gardenTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+      if (gardenTimer.current) clearTimeout(gardenTimer.current);
+    },
+    [],
+  );
 
   const c = couple.data;
   const t = today.data;
@@ -113,6 +147,9 @@ export default function Noi() {
   const opened = openId === undefined ? (projects[0]?.id ?? null) : openId;
   const err = couple.error ?? today.error;
   const offline = codeOf(err) === 'OFFLINE' && !!err;
+  const together = !!c && c.status !== 'WAITING' && !!partner;
+  const memories = useMemories(together);
+  const album = memories.data?.enabled ? memories.data : null;
 
   const fail = (e: unknown) => toast.show(messageFor(codeOf(e)));
   const close = () => setSheet(null);
@@ -126,7 +163,43 @@ export default function Noi() {
     await Promise.all([
       qc.invalidateQueries({ queryKey: todayKey }),
       qc.invalidateQueries({ queryKey: coupleKey }),
+      qc.invalidateQueries({ queryKey: memoriesKey }),
     ]);
+  };
+
+  // ── Ricordi ──
+  const openMemory = (id: string) => router.push({ pathname: '/ricordi/[id]', params: { id } });
+  const openEntry = (e: AlbumEntryDTO) => {
+    const first = e.type === 'memory' ? e.memory : e.photos[0];
+    if (first) openMemory(first.id);
+  };
+  const done = (message: string) => {
+    close();
+    success();
+    toast.show(message);
+  };
+
+  // ── Giardino segreto ──
+  // Face ID or the code every time; with the lock off, a tap turns it on first.
+  const openGarden = async () => {
+    if (garden !== 'locked') return;
+    setGarden('checking');
+    const ok = lock.enabled
+      ? await lock.verify('Apri il tuo giardino')
+      : await lock.setEnabled(true);
+    if (!ok) return setGarden('locked');
+    // The lock's own screen may still be closing: the garden comes right after,
+    // unless the app has left the screen meanwhile (then it stays locked).
+    if (gardenTimer.current) clearTimeout(gardenTimer.current);
+    gardenTimer.current = setTimeout(() => {
+      const away = AppState.currentState === 'background';
+      setGarden((g) => (g !== 'checking' ? g : away ? 'locked' : 'open'));
+    }, 350);
+  };
+  const lockGarden = (quiet: boolean) => {
+    setGarden('locked');
+    qc.removeQueries({ queryKey: gardenKey });
+    if (!quiet) toast.show('Giardino chiuso a chiave.');
   };
 
   // ── Météo ──
@@ -263,6 +336,16 @@ export default function Noi() {
               onAddStep={() => setSheet({ kind: 'step', projectId: p.id, step: null })}
               onFund={() => setSheet({ kind: 'fund', projectId: p.id })}
               onEdit={() => setSheet({ kind: 'project', project: p })}
+              photos={
+                album ? (
+                  <ProjectPhotos
+                    photos={album.projects[p.id]}
+                    onOpen={openMemory}
+                    onMore={() => router.push({ pathname: '/ricordi', params: { progetto: p.id } })}
+                    onAdd={() => setSheet({ kind: 'memory', projectId: p.id })}
+                  />
+                ) : null
+              }
             />
           ))}
         </View>
@@ -273,6 +356,49 @@ export default function Noi() {
           onCycleAction={cycleAction}
           onCycleEdit={mine ? () => setSheet({ kind: 'cycle' }) : null}
         />
+
+        <GardenCard
+          partnerName={partnerName}
+          lockOn={lock.enabled}
+          checking={garden === 'checking'}
+          checkingLine={scanLine(lock.kind, Platform.OS)}
+          onPress={() => void openGarden()}
+        />
+
+        <MemoriesTitle />
+        {album ? (
+          <>
+            <DailyPhotos
+              daily={album.daily}
+              partnerName={partnerName}
+              onAdd={() => setSheet({ kind: 'daily' })}
+              onOpen={(m) => openMemory(m.id)}
+            />
+            <MemoriesRow
+              items={album.items}
+              today={album.today}
+              onOpen={openEntry}
+              onAll={() => router.push('/ricordi')}
+              onAdd={() => setSheet({ kind: 'memory', projectId: null })}
+            />
+          </>
+        ) : memories.data ? (
+          <View style={{ marginTop: 12 }}>
+            <Notice text={messageFor('STORAGE_NOT_CONFIGURED')} />
+          </View>
+        ) : memories.error ? (
+          codeOf(memories.error) === 'OFFLINE' ? null : (
+            <View style={{ marginTop: 12 }}>
+              <Notice
+                text={messageFor(codeOf(memories.error))}
+                action="Riprova"
+                onAction={() => void memories.refetch()}
+              />
+            </View>
+          )
+        ) : (
+          <MemoriesSkeleton />
+        )}
       </>
     );
   }
@@ -477,6 +603,25 @@ export default function Noi() {
           );
         }}
       />
+
+      <DailyPhotoSheet
+        open={sheet?.kind === 'daily'}
+        onClose={close}
+        partnerName={partnerName}
+        partnerShared={!!album?.daily.partner}
+        onDone={done}
+      />
+
+      <MemorySheet
+        open={sheet?.kind === 'memory'}
+        onClose={close}
+        projects={projects}
+        projectId={sheet?.kind === 'memory' ? sheet.projectId : null}
+        today={album?.today ?? day}
+        onDone={done}
+      />
+
+      <GardenModal open={garden === 'open'} partnerName={partnerName} onLock={lockGarden} />
 
       <SweetSheet
         open={sheet?.kind === 'sweet'}

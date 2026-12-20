@@ -34,6 +34,8 @@ interface ButtonProps {
   onPress: () => void;
   icon?: Icon;
   busy?: boolean;
+  /** Ce que dit le bouton pendant l'attente (« Invio… 42% »). */
+  busyLabel?: string;
   /** Visuellement à 40 %, mais reste touchable (affiche l'indice). */
   dimmed?: boolean;
   disabled?: boolean;
@@ -46,6 +48,7 @@ export function PrimaryButton({
   onPress,
   icon: I,
   busy,
+  busyLabel,
   dimmed,
   disabled,
   style,
@@ -53,6 +56,7 @@ export function PrimaryButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={busy ? (busyLabel ?? 'Un attimo…') : label}
       accessibilityState={{ disabled: !!(disabled || dimmed), busy: !!busy }}
       disabled={disabled || busy}
       onPress={onPress}
@@ -66,7 +70,7 @@ export function PrimaryButton({
       {busy ? (
         <>
           <ActivityIndicator color={colors.cream} />
-          <Text style={s.primaryText}>Un attimo…</Text>
+          <Text style={s.primaryText}>{busyLabel ?? 'Un attimo…'}</Text>
         </>
       ) : (
         <>

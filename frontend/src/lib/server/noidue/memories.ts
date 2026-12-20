@@ -15,7 +15,13 @@ import { isJpeg, isVideoContainer } from './media-sniff';
 import { enqueuePush } from './push';
 import { memoryKeys, memoryPrefix, storage, type MediaStorage } from './storage';
 import { enqueuePurge } from './storage-purge';
-import type { AlbumEntryDTO, MemoriesDTO, MemoryDTO, ProjectPhotosDTO } from './types';
+import type {
+  AlbumEntryDTO,
+  MemoriesDTO,
+  MemoryDetailDTO,
+  MemoryDTO,
+  ProjectPhotosDTO,
+} from './types';
 
 export const MEDIA_LIMITS = {
   photoBytes: 15 * 1024 * 1024,
@@ -483,6 +489,7 @@ export async function toDTO(
     createdAt: m.createdAt.toISOString(),
     media: {
       kind: m.kind,
+      mime: m.mime,
       url,
       thumbUrl,
       width: m.width,
@@ -527,10 +534,16 @@ async function albumPage(
   ctx: CoupleContext,
   cursor: string | null,
   limit: number,
+  projectId: string | null,
 ): Promise<{ items: AlbumEntryDTO[]; nextCursor: string | null }> {
   const coupleId = ctx.couple.id;
   const rows = await prisma.memory.findMany({
-    where: { coupleId, inAlbum: true, ...(cursor ? olderThan(decodeCursor(cursor)) : {}) },
+    where: {
+      coupleId,
+      inAlbum: true,
+      ...(projectId ? { projectId } : {}),
+      ...(cursor ? olderThan(decodeCursor(cursor)) : {}),
+    },
     orderBy: ORDER,
     take: limit + 1,
   });
@@ -594,11 +607,16 @@ async function projectPhotos(
 
 /**
  * Noi and the album: today's photos of the day, a page of memories (newest
- * first) and, on the first page, the photos of each project.
+ * first) and, on the first page, the photos of each project. With
+ * `projectId`: that project's memories alone (no photo of the day there).
  */
 export async function listMemories(
   userId: string,
-  opts: { cursor?: string | null | undefined; limit?: number | undefined } = {},
+  opts: {
+    cursor?: string | null | undefined;
+    limit?: number | undefined;
+    projectId?: string | null | undefined;
+  } = {},
   now = new Date(),
 ): Promise<MemoriesDTO> {
   const ctx = await loadCoupleContext(userId);
@@ -615,9 +633,11 @@ export async function listMemories(
     };
   const limit = Math.min(Math.max(opts.limit ?? MEDIA_LIMITS.pageSize, 1), 60);
   const cursor = opts.cursor ?? null;
-  const dailyRows = cursor
-    ? []
-    : await prisma.memory.findMany({ where: { coupleId: ctx.couple.id, dailyDay: today } });
+  const projectId = opts.projectId ?? null;
+  const first = !cursor && !projectId;
+  const dailyRows = first
+    ? await prisma.memory.findMany({ where: { coupleId: ctx.couple.id, dailyDay: today } })
+    : [];
   const ttl = MEDIA_LIMITS.readTtlSeconds;
   const pick = async (authorId: string) => {
     const m = dailyRows.find((r) => r.authorId === authorId);
@@ -626,8 +646,8 @@ export async function listMemories(
   const [mine, partner, page, projects] = await Promise.all([
     pick(userId),
     pick(ctx.partnerId),
-    albumPage(st, ctx, cursor, limit),
-    cursor ? Promise.resolve({}) : projectPhotos(st, ctx.couple.id),
+    albumPage(st, ctx, cursor, limit, projectId),
+    first ? projectPhotos(st, ctx.couple.id) : Promise.resolve({}),
   ]);
   return { enabled: true, today, daily: { mine, partner }, ...page, projects };
 }
@@ -650,7 +670,7 @@ export async function getMemory(
   userId: string,
   id: string,
   now = new Date(),
-): Promise<{ memory: MemoryDTO; pair: MemoryDTO[] }> {
+): Promise<MemoryDetailDTO> {
   const st = needStorage();
   const ctx = await loadCoupleContext(userId);
   const today = coupleDay(now, ctx.couple.timezone);

@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { sweepSharedCopies } from '../lib/media-files';
 import { LockGate } from '../lock/LockGate';
 import { PushHandlers } from '../push/PushHandlers';
 import { SessionProvider, useSession } from '../state/session';
@@ -21,6 +22,9 @@ function Root() {
     if (go) void SplashScreen.hideAsync();
   }, [go]);
 
+  // Copies of memories made to share, left by the last session.
+  useEffect(() => sweepSharedCopies(), []);
+
   if (!go) return null;
   return (
     <LockGate>
@@ -31,8 +35,10 @@ function Root() {
           animation: 'fade',
         }}
       >
-        {/* Settings slide in over Noi and slide back, as a page you came from. */}
+        {/* Settings and memories slide in over Noi and slide back, as pages you came from. */}
         <Stack.Screen name="impostazioni" options={{ animation: 'default' }} />
+        <Stack.Screen name="ricordi/index" options={{ animation: 'default' }} />
+        <Stack.Screen name="ricordi/[id]" options={{ animation: 'default' }} />
       </Stack>
       <PushHandlers />
     </LockGate>

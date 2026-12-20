@@ -27,7 +27,7 @@ import { useCouple, useSession } from '../state/session';
 import { colors } from '../theme/colors';
 import { LockScreen, type SignOutReason } from './LockScreen';
 import { PinSetup } from './PinSetup';
-import { clearPin, hasPin, savePin } from './pin-store';
+import { clearPin, hasPin, resetFailures, savePin } from './pin-store';
 import { shouldLock } from './shouldLock';
 
 interface LockValue {
@@ -40,6 +40,12 @@ interface LockValue {
   setEnabled(v: boolean): Promise<boolean>;
   /** « Blocca subito ». */
   lockNow(): void;
+  /**
+   * Proves it is the owner before a private place opens (the garden): Face ID
+   * or the fingerprint first, then the code. False when they give up, or when
+   * the lock is off (the caller offers to turn it on).
+   */
+  verify(reason: string): Promise<boolean>;
   /** The sensor the phone will ask for; 'none': the code alone. */
   kind: BiometricKind;
   /** How this phone names it (« Blocco con Face ID »). */
@@ -49,7 +55,11 @@ interface LockValue {
 type Request =
   | { kind: 'unlock'; auto: boolean; id: number }
   | { kind: 'disable'; id: number }
+  | { kind: 'garden'; id: number }
   | { kind: 'setup'; id: number };
+
+/** The person closed the system prompt: nothing failed, nothing else to ask. */
+const GAVE_UP = new Set(['user_cancel', 'system_cancel', 'app_cancel']);
 
 const LockCtx = createContext<LockValue | null>(null);
 
@@ -85,6 +95,8 @@ export function LockGate({ children }: { children: ReactNode }) {
   const enabledRef = useRef(false);
   const requestRef = useRef<Request | null>(null);
   const resolver = useRef<((v: boolean) => void) | null>(null);
+  const verifier = useRef<((v: boolean) => void) | null>(null);
+  const kindRef = useRef<BiometricKind>('none');
   const background = useRef<number | null>(null);
   const prompting = useRef(false);
   const booted = useRef(false);
@@ -112,6 +124,13 @@ export function LockGate({ children }: { children: ReactNode }) {
     resolve?.(v);
   }, []);
 
+  /** Ends a « prove it is you » in progress (the garden). */
+  const endVerify = useCallback((v: boolean) => {
+    const resolve = verifier.current;
+    verifier.current = null;
+    resolve?.(v);
+  }, []);
+
   const signOutFor = useCallback(async (reason: SignOutReason) => {
     // Written first: the sign-in page may open before the sign-out is over.
     await prefs.set('signInNotice', reason).catch(() => undefined);
@@ -130,6 +149,7 @@ export function LockGate({ children }: { children: ReactNode }) {
       Keyboard.dismiss();
       // A « turn the lock off » in progress gives way: the lock stays on.
       settle(enabledRef.current);
+      endVerify(false);
       setRequest({ kind: 'unlock', auto, id: ++ids.current });
       // A lock without its code (a backup restored on another phone): the
       // code was the proof, so the account signs in again, then picks a new one.
@@ -140,18 +160,24 @@ export function LockGate({ children }: { children: ReactNode }) {
         () => undefined, // keychain unreadable for now: stay locked
       );
     },
-    [settle, setRequest, signOutFor],
+    [settle, endVerify, setRequest, signOutFor],
   );
 
-  useEffect(() => {
-    void readKind().then(setKind);
+  const updateKind = useCallback((k: BiometricKind) => {
+    kindRef.current = k;
+    setKind(k);
   }, []);
+
+  useEffect(() => {
+    void readKind().then(updateKind);
+  }, [updateKind]);
 
   useEffect(() => {
     if (!signedIn) {
       booted.current = true;
       background.current = null;
       settle(false);
+      endVerify(false);
       setRequest(null);
       markEnabled(false);
       setChecked(true);
@@ -179,7 +205,7 @@ export function LockGate({ children }: { children: ReactNode }) {
     return () => {
       alive = false;
     };
-  }, [signedIn, settle, setRequest, markEnabled, lockUp]);
+  }, [signedIn, settle, endVerify, setRequest, markEnabled, lockUp]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
@@ -192,7 +218,7 @@ export function LockGate({ children }: { children: ReactNode }) {
       }
       const at = background.current;
       background.current = null;
-      void readKind().then(setKind);
+      void readKind().then(updateKind);
       if (
         at != null &&
         enabledRef.current &&
@@ -203,7 +229,7 @@ export function LockGate({ children }: { children: ReactNode }) {
       setAway(false);
     });
     return () => sub.remove();
-  }, [lockUp]);
+  }, [lockUp, updateKind]);
 
   const authenticate = useCallback(async (reason: string) => {
     prompting.current = true;
@@ -232,7 +258,14 @@ export function LockGate({ children }: { children: ReactNode }) {
     [markEnabled, setRequest, settle],
   );
 
-  const cancel = useCallback(() => finish(enabledRef.current), [finish]);
+  const cancel = useCallback(() => {
+    if (requestRef.current?.kind === 'garden') {
+      setRequest(null);
+      endVerify(false);
+      return;
+    }
+    finish(enabledRef.current);
+  }, [finish, setRequest, endVerify]);
 
   const onSetupDone = useCallback(
     async (pin: string) => {
@@ -247,6 +280,11 @@ export function LockGate({ children }: { children: ReactNode }) {
 
   const onVerified = useCallback(async () => {
     const r = requestRef.current;
+    if (r?.kind === 'garden') {
+      setRequest(null);
+      endVerify(true);
+      return;
+    }
     if (r?.kind !== 'disable') {
       setRequest(null);
       return;
@@ -255,7 +293,7 @@ export function LockGate({ children }: { children: ReactNode }) {
     await clearPin().catch(() => undefined);
     void api.patch('/api/me/profile', { lockEnabled: false }).catch(() => undefined);
     finish(false);
-  }, [api, finish, setRequest]);
+  }, [api, finish, setRequest, endVerify]);
 
   const value = useMemo<LockValue>(
     () => ({
@@ -279,8 +317,28 @@ export function LockGate({ children }: { children: ReactNode }) {
       lockNow() {
         if (enabledRef.current) lockUp(false);
       },
+      async verify(reason) {
+        // Never while the lock, or another question, is already on screen.
+        if (!enabledRef.current || requestRef.current) return false;
+        endVerify(false);
+        if (kindRef.current !== 'none') {
+          const r = await authenticate(reason);
+          if (r.success) {
+            await resetFailures().catch(() => undefined);
+            return true;
+          }
+          if (GAVE_UP.has(r.error)) return false;
+          // Locked out, « Usa il codice », or the sensor is gone: the code.
+          if (!enabledRef.current || requestRef.current) return false;
+        }
+        return new Promise<boolean>((resolve) => {
+          verifier.current = resolve;
+          Keyboard.dismiss();
+          setRequest({ kind: 'garden', id: ++ids.current });
+        });
+      },
     }),
-    [enabled, kind, lockUp, setRequest, settle],
+    [enabled, kind, lockUp, setRequest, settle, endVerify, authenticate],
   );
 
   // Under the lock's Modal while it opens or closes, and in the app switcher.
@@ -318,13 +376,14 @@ export function LockGate({ children }: { children: ReactNode }) {
             <LockScreen
               key={request.id}
               purpose={request.kind}
-              auto={request.kind === 'disable' || request.auto}
+              // The garden asked the sensor already: the code comes first there.
+              auto={request.kind === 'unlock' ? request.auto : request.kind === 'disable'}
               kind={kind}
               copy={biometricCopy(kind, Platform.OS)}
               partner={partner}
               authenticate={authenticate}
               onSuccess={() => void onVerified()}
-              {...(request.kind === 'disable' ? { onCancel: cancel } : {})}
+              {...(request.kind !== 'unlock' ? { onCancel: cancel } : {})}
               onSignOut={signOutFor}
             />
           ) : null}

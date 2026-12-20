@@ -2,16 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { routeForPush, staleAfterPush } from './routes';
 
 describe('routeForPush', () => {
-  it('mène à Domanda pour le rituel et les réponses', () => {
-    for (const kind of ['ritual', 'partner_answered', 'reminder', 'flame_risk'])
+  it('mène à Domanda pour le rituel, les réponses et les réactions', () => {
+    for (const kind of ['ritual', 'partner_answered', 'reminder', 'flame_risk', 'partner_reacted'])
       expect(routeForPush({ kind })).toBe('/(tabs)/domanda');
   });
-  it('mène à Oggi pour humeur, Ti penso et flamme', () => {
-    for (const kind of ['partner_mood', 'ti_penso', 'ritual_time', 'morning_mood'])
+  it('mène à Oggi pour humeur, Ti penso, flamme et parcours', () => {
+    for (const kind of ['partner_mood', 'ti_penso', 'ritual_time', 'morning_mood', 'journey_step'])
       expect(routeForPush({ kind })).toBe('/(tabs)/oggi');
   });
-  it('mène à Noi pour une tappa complétée', () => {
-    expect(routeForPush({ kind: 'project_step' })).toBe('/(tabs)/noi');
+  it('mène à Noi pour une tappa complétée et les photos du jour', () => {
+    for (const kind of ['project_step', 'partner_photo', 'photo_saved'])
+      expect(routeForPush({ kind })).toBe('/(tabs)/noi');
   });
   it("l'espace qui change mène aux onglets, qui renvoient au bon écran", () => {
     expect(routeForPush({ kind: 'partner_left' })).toBe('/(tabs)/oggi');
@@ -29,7 +30,35 @@ describe('routeForPush', () => {
     expect(staleAfterPush({ kind: 'ritual_time' })).toEqual(['couple', 'today']);
     expect(staleAfterPush({ kind: 'partner_left' })).toEqual(['couple', 'today']);
     expect(staleAfterPush({ kind: 'space_closed' })).toEqual(['couple', 'today']);
+    expect(staleAfterPush({ kind: 'journey_step' })).toEqual(['today']);
+    expect(staleAfterPush({ kind: 'partner_reacted' })).toEqual(['today', 'archive']);
+    expect(staleAfterPush({ kind: 'partner_photo' })).toEqual(['memories']);
+    expect(staleAfterPush({ kind: 'photo_saved' })).toEqual(['memories', 'album']);
     expect(staleAfterPush({ kind: 'ti_penso' })).toEqual([]);
     expect(staleAfterPush(null)).toEqual([]);
+  });
+});
+
+describe('every kind the server sends', () => {
+  // Same list as PushKind in frontend/src/lib/server/noidue/push.ts.
+  const SERVER_KINDS = [
+    'ritual',
+    'partner_answered',
+    'reminder',
+    'flame_risk',
+    'partner_mood',
+    'ti_penso',
+    'project_step',
+    'ritual_time',
+    'morning_mood',
+    'partner_left',
+    'space_closed',
+    'journey_step',
+    'partner_reacted',
+    'partner_photo',
+    'photo_saved',
+  ];
+  it('opens a screen', () => {
+    for (const kind of SERVER_KINDS) expect(routeForPush({ kind }), kind).not.toBeNull();
   });
 });

@@ -55,8 +55,8 @@ export function LockScreen({
   onCancel,
   onSignOut,
 }: {
-  /** Open the app, or prove it is you before the lock is turned off. */
-  purpose: 'unlock' | 'disable';
+  /** Open the app; prove it is you before the lock is turned off, or the garden opens. */
+  purpose: 'unlock' | 'disable' | 'garden';
   /** Ask for Face ID / the fingerprint straight away. */
   auto: boolean;
   /** 'none': this phone has no usable biometrics, the code alone. */
@@ -123,7 +123,13 @@ export function LockScreen({
   async function scan() {
     if (!bio) return;
     if (purpose === 'unlock') setView('scan');
-    const r = await authenticate(purpose === 'unlock' ? 'Sblocca Noidue' : 'Conferma che sei tu');
+    const r = await authenticate(
+      purpose === 'unlock'
+        ? 'Sblocca Noidue'
+        : purpose === 'garden'
+          ? 'Apri il tuo giardino'
+          : 'Conferma che sei tu',
+    );
     if (!alive.current) return;
     if (r.success) {
       await resetFailures().catch(() => undefined);
@@ -269,7 +275,13 @@ export function LockScreen({
     <>
       <PinScreen
         title="Il tuo codice"
-        sub={purpose === 'disable' ? 'Per disattivare il blocco.' : null}
+        sub={
+          purpose === 'disable'
+            ? 'Per disattivare il blocco.'
+            : purpose === 'garden'
+              ? 'Per aprire il tuo giardino.'
+              : null
+        }
         length={typed.length}
         error={error}
         notice={trouble ? DEFAULT_MESSAGE : pinNotice(failures.count, secondsLeft, error)}

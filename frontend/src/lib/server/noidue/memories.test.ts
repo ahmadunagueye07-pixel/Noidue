@@ -316,11 +316,32 @@ describeDb('memories: upload, checks, album', () => {
     ]);
     expect(noi.projects[project.id]!.photos[0]!.thumbUrl).toContain('thumb.jpg');
 
+    // « +1 »: the album of this project alone, newest first, in pages; no
+    // photo of the day there. Another couple's project shows nothing.
+    await daily(g, later(9 * MIN));
+    await memory(g, { title: 'Senza progetto' }, later(9 * MIN));
+    const one = await listMemories(g, { projectId: project.id, limit: 3 }, later(10 * MIN));
+    expect(one.items.map((e) => e.type === 'memory' && e.memory.title)).toEqual([
+      'Tokyo 3',
+      'Tokyo 2',
+      'Tokyo 1',
+    ]);
+    expect(one.daily).toEqual({ mine: null, partner: null });
+    expect(one.projects).toEqual({});
+    const rest = await listMemories(
+      g,
+      { projectId: project.id, limit: 3, cursor: one.nextCursor },
+      later(10 * MIN),
+    );
+    expect(rest.items.map((e) => e.type === 'memory' && e.memory.title)).toEqual(['Tokyo 0']);
+    expect(rest.nextCursor).toBeNull();
+    expect((await listMemories(other.g, { projectId: project.id }, NOW)).items).toEqual([]);
+
     // Unlinked by its author; the project's deletion keeps the memory.
     await updateMemory(m, ids[3]!, { projectId: null }, NOW);
     await deleteProject(g, project.id);
     expect(await testDb.memory.count({ where: { projectId: { not: null } } })).toBe(0);
-    expect(await testDb.memory.count()).toBe(4);
+    expect(await testDb.memory.count({ where: { dailyDay: null } })).toBe(5);
   });
 
   it('edit: title, place, date and project, by the author only', async () => {

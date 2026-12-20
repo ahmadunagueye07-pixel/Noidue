@@ -183,6 +183,80 @@ export interface ArchivePage {
   stats: { together: number; streak: number };
 }
 
+// ── I vostri ricordi, foto del giorno, giardino segreto ────────────────────
+
+export type MediaKind = 'PHOTO' | 'VIDEO';
+
+export interface MediaDTO {
+  kind: MediaKind;
+  /** image/jpeg, video/mp4 ou video/quicktime : l'extension d'une copie partagée. */
+  mime: string;
+  /** Lien signé, valable une heure : l'image se garde par `cacheKey`, pas par l'URL. */
+  url: string;
+  thumbUrl: string;
+  width: number | null;
+  height: number | null;
+  durationMs: number | null;
+}
+
+export interface MemoryDTO {
+  id: string;
+  kind: MediaKind;
+  /** `YYYY-MM-DD` : la date du souvenir (le jour, pour une foto del giorno). */
+  day: string;
+  daily: boolean;
+  title: string | null;
+  place: string | null;
+  caption: string | null;
+  projectId: string | null;
+  /** Ajouté par moi : je peux le modifier ou le supprimer. */
+  mine: boolean;
+  /** `HH:MM` du partage, dans le fuseau du couple. */
+  time: string;
+  createdAt: string;
+  media: MediaDTO;
+}
+
+/** Un souvenir, et l'autre photo du même jour quand il fait partie d'une paire. */
+export interface MemoryDetailDTO {
+  memory: MemoryDTO;
+  pair: MemoryDTO[];
+}
+
+/** Une entrée de l'album : un souvenir, ou les deux photos d'un jour. */
+export type AlbumEntryDTO =
+  | { type: 'memory'; memory: MemoryDTO }
+  | { type: 'daily'; day: string; photos: MemoryDTO[] };
+
+export interface ProjectPhotosDTO {
+  count: number;
+  photos: { id: string; title: string | null; kind: MediaKind; thumbUrl: string }[];
+}
+
+export interface MemoriesDTO {
+  /** false : le serveur n'a pas de stockage (rien à montrer ni à ajouter). */
+  enabled: boolean;
+  today: string;
+  daily: { mine: MemoryDTO | null; partner: MemoryDTO | null };
+  items: AlbumEntryDTO[];
+  nextCursor: string | null;
+  /** Première page seulement : les 3 derniers souvenirs de chaque projet. */
+  projects: Record<string, ProjectPhotosDTO>;
+}
+
+export interface UploadTicket {
+  uploadId: string;
+  expiresAt: string;
+  file: { url: string; mime: string; bytes: number };
+  thumb: { url: string; mime: 'image/jpeg'; bytes: number };
+}
+
+export interface GardenNoteDTO {
+  id: string;
+  text: string;
+  createdAt: string;
+}
+
 // ── Giochi ─────────────────────────────────────────────────────────────────
 
 export interface GameDTO {

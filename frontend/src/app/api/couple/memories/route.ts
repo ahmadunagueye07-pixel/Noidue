@@ -1,6 +1,7 @@
 // GET  /api/couple/memories — la foto del giorno d'aujourd'hui, une page de
 //      souvenirs (les plus récents d'abord, `cursor` pour la suite) et, sur la
-//      première page, les photos de chaque projet. Les liens valent une heure.
+//      première page, les photos de chaque projet. `project` : les souvenirs
+//      d'un seul projet. Les liens valent une heure.
 // POST /api/couple/memories — confirme un envoi : le souvenir est créé une
 //      fois les fichiers vérifiés.
 export const runtime = 'nodejs';
@@ -39,10 +40,17 @@ const NewMemory = z.object({
 export const GET = coupleRoute(async (req, userId) => {
   const p = req.nextUrl.searchParams;
   const cursor = p.get('cursor');
+  const projectId = p.get('project');
   const limit = Number(p.get('limit') ?? MEDIA_LIMITS.pageSize);
-  if ((cursor && cursor.length > 200) || !Number.isInteger(limit))
+  if (
+    (cursor && cursor.length > 200) ||
+    (projectId && projectId.length > 64) ||
+    !Number.isInteger(limit)
+  )
     return apiError('INVALID_INPUT', 400);
-  return NextResponse.json(await listMemories(userId, { cursor, limit }), { headers: NO_STORE });
+  return NextResponse.json(await listMemories(userId, { cursor, limit, projectId }), {
+    headers: NO_STORE,
+  });
 });
 
 export const POST = coupleRoute(async (req, userId) => {

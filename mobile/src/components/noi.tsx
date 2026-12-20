@@ -1,6 +1,6 @@
 // Cartes de l'écran Noi (maquette « La météo à deux et les projets d'une vie ») :
 // en-tête, météo à deux, semaine, projets, cartes pratiques, chargement.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Icon } from 'phosphor-react-native';
@@ -607,6 +607,7 @@ export function ProjectCard({
   onAddStep,
   onFund,
   onEdit,
+  photos,
 }: {
   project: LifeProjectDTO;
   open: boolean;
@@ -622,6 +623,8 @@ export function ProjectCard({
   onAddStep: () => void;
   onFund: () => void;
   onEdit: () => void;
+  /** The project's memories (three tiles), under the fund as in the mockup. */
+  photos?: ReactNode;
 }) {
   const I = PROJECT_ICON[project.type];
   const rot = useRef(new Animated.Value(open ? 1 : 0)).current;
@@ -727,6 +730,8 @@ export function ProjectCard({
               ) : null}
             </Pressable>
           ) : null}
+
+          {photos}
 
           <View style={st.cardActions}>
             {!hasFund(project) ? (

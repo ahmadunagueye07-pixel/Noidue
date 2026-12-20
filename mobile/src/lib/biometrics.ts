@@ -50,6 +50,12 @@ export function biometricCopy(kind: BiometricKind, platform: string): BiometricC
   };
 }
 
+/** While the sensor reads (« Face ID… » on the garden's card); Android says nothing of it. */
+export function scanLine(kind: BiometricKind, platform: string): string {
+  if (kind === 'none' || platform !== 'ios') return 'Un attimo…';
+  return `${NAME.ios[kind]}…`;
+}
+
 /** Where the lock screen goes when the system prompt did not unlock. */
 export type BiometricOutcome = 'pin' | 'idle' | 'fail';
 

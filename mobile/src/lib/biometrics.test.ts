@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { afterBiometricError, biometricCopy, biometricKind } from './biometrics';
+import { afterBiometricError, biometricCopy, biometricKind, scanLine } from './biometrics';
 
 describe('biometricKind', () => {
   // expo-local-authentication: 1 fingerprint, 2 face, 3 iris.
@@ -45,6 +45,19 @@ describe('biometricCopy', () => {
       retry: null,
       use: null,
     });
+  });
+});
+
+describe('scanLine', () => {
+  it('iPhone: the sensor by its name, as on the garden card', () => {
+    expect(scanLine('face', 'ios')).toBe('Face ID…');
+    expect(scanLine('fingerprint', 'ios')).toBe('Touch ID…');
+  });
+
+  it('Android, or no sensor: a calm « Un attimo… »', () => {
+    expect(scanLine('face', 'android')).toBe('Un attimo…');
+    expect(scanLine('fingerprint', 'android')).toBe('Un attimo…');
+    expect(scanLine('none', 'ios')).toBe('Un attimo…');
   });
 });
 

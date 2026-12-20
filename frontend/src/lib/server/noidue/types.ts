@@ -177,6 +177,8 @@ export interface NoidueExport {
 
 export interface MediaDTO {
   kind: 'PHOTO' | 'VIDEO';
+  /** image/jpeg, video/mp4 or video/quicktime: the extension of a shared copy. */
+  mime: string;
   /** Presigned, valid one hour (7 days in the export). */
   url: string;
   thumbUrl: string;
@@ -202,6 +204,12 @@ export interface MemoryDTO {
   time: string;
   createdAt: string;
   media: MediaDTO;
+}
+
+/** One memory, and the other photo of the same day when it is half of a pair. */
+export interface MemoryDetailDTO {
+  memory: MemoryDTO;
+  pair: MemoryDTO[];
 }
 
 /** An album entry: one memory, or the two photos of a day. */
