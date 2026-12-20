@@ -18,8 +18,7 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   les parcours de 7 soirs.
 - **Tranche 5, « Souvenirs » :** terminée. Elle couvre la photo du jour, les
   souvenirs en photos et vidéos (album, détail, partage), les photos des
-  projets et le jardin secret de chacun. Reste l'essai réel du stockage depuis
-  ce poste.
+  projets et le jardin secret de chacun, avec un essai réel du stockage.
 - **Tranche 6, « Giochi » :** terminée, sauf l'achat de l'abonnement (tranche
   7). Elle couvre les jeux rangés par envie, la sfida della settimana, la
   partie à deux « Casa dei sogni » et la page Premium.
@@ -157,7 +156,7 @@ Giochi et Admin. Le Chat est gardé pour la V2.
 - En V2 : les messages, les vocaux, « Ti penso » dans le chat, la discussion
   liée à la question du soir et le coach discret (des contenus écrits et relus).
 
-**Tranche 5 — Souvenirs** — ✅ terminée (reste l'essai réel du stockage, voir plus bas)
+**Tranche 5 — Souvenirs** — ✅ terminée
 - Les photos et vidéos, la photo du jour partagée, les photos liées aux
   projets, et les jardins secrets verrouillés. Les fichiers ne sont lisibles que
   par les deux partenaires.
@@ -173,9 +172,11 @@ Giochi et Admin. Le Chat est gardé pour la V2.
 - Hébergement choisi : le stockage d'objets de Neon, déjà utilisé pour la base
   (aucun fournisseur ni abonnement en plus). Sur Vercel, la production demande
   les variables NOIDUE_STORAGE_*.
-- Reste à faire : l'essai réel du stockage (envoi, lecture, suppression) depuis
-  ce poste, et une nouvelle version de l'app à installer (EAS), car les photos
-  et vidéos ajoutent des modules natifs.
+- Essai réel du stockage de test (20 décembre) : un envoi à la bonne taille et
+  au bon type est accepté, un envoi trop court ou d'un autre type est refusé, la
+  lecture partielle marche, un lien non signé est refusé, la suppression efface.
+- Reste à faire : une nouvelle version de l'app à installer (EAS), car les
+  photos et vidéos ajoutent des modules natifs.
 
 **Tranche 6 — Giochi** — ✅ terminée (sauf l'achat, tranche 7)
 - Les 10 jeux rangés par envie (Dolce, Piccante, Torride), le quiz « devinez
