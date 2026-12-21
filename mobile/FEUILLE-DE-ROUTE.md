@@ -31,7 +31,11 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   copie désormais chaque fichier reçu, vérifie cette copie et ne montre qu'elle :
   un fichier renvoyé après coup par le même lien n'atteint jamais l'autre. Les
   fichiers d'un envoi abandonné sont effacés même si l'espace a été supprimé
-  entre-temps.
+  entre-temps. Essai en ligne sur le serveur de test : 41 vérifications passent
+  (chacun sa photo, l'autre la voit à l'identique, un autre couple ne voit rien,
+  une photo changée ou retirée est effacée du stockage). Les deux apps de test
+  (Noidue et Noidue 2) sont reconstruites et auditées : aucun secret, mêmes clés
+  de signature, elles remplacent les anciennes sans les désinstaller.
 - **Passe design (21 décembre) :** sur toute l'app, sans changer vos
   maquettes. Tous les textes sont assez contrastés, et chaque bouton se touche
   sur au moins 44 points (il reste 4 liens dans une phrase, ce que les règles
