@@ -19,10 +19,21 @@ const PARALLEL = 8;
 
 type PurgeTx = Pick<Prisma.TransactionClient, 'storagePurge'>;
 
-export async function enqueuePurge(tx: PurgeTx, prefix: string): Promise<void> {
-  // An empty prefix would empty the whole bucket.
+/** An empty or short prefix would empty the whole bucket, or a whole space. */
+function checkPrefix(prefix: string): void {
   if (!prefix.endsWith('/') || prefix.length < 10) throw new Error('unsafe purge prefix');
+}
+
+export async function enqueuePurge(tx: PurgeTx, prefix: string): Promise<void> {
+  checkPrefix(prefix);
   await tx.storagePurge.create({ data: { prefix } });
+}
+
+/** Several prefixes in one write. */
+export async function enqueuePurges(tx: PurgeTx, prefixes: string[]): Promise<void> {
+  prefixes.forEach(checkPrefix);
+  if (prefixes.length)
+    await tx.storagePurge.createMany({ data: prefixes.map((prefix) => ({ prefix })) });
 }
 
 /** Everything a couple space put in storage, for a space being erased. */

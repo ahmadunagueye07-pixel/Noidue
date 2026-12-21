@@ -74,6 +74,8 @@ describeDb('memory routes', () => {
     expect(created.status).toBe(201);
     const mem = await created.json();
     expect(mem).toMatchObject({ id: uploadId, title: 'Firenze', mine: true });
+    // What the phone sent leaves the storage right after the answer.
+    expect(drainSoon).toHaveBeenCalledTimes(1);
 
     const list = await getMemories(asUser(m, 'GET', '/api/couple/memories?limit=10'));
     expect(list.status).toBe(200);
@@ -105,7 +107,7 @@ describeDb('memory routes', () => {
       params({ id: uploadId }),
     );
     expect(gone.status).toBe(204);
-    expect(drainSoon).toHaveBeenCalledTimes(1);
+    expect(drainSoon).toHaveBeenCalledTimes(2);
     const again = await getMemoryRoute(
       asUser(g, 'GET', `/api/couple/memories/${uploadId}`),
       params({ id: uploadId }),
@@ -167,8 +169,9 @@ describeDb('memory routes', () => {
     );
     expect(refused.status).toBe(409);
     expect((await refused.json()).error).toBe('DAILY_EXISTS');
-    // Its files leave the storage right after the answer.
-    expect(drainSoon).toHaveBeenCalledTimes(1);
+    // Its files leave the storage right after the answer (as do the sent
+    // files of the first one).
+    expect(drainSoon).toHaveBeenCalledTimes(2);
     const early = await postUpload(
       asUser(g, 'POST', '/api/couple/media/uploads', { purpose: 'daily', ...PHOTO }),
     );
@@ -188,7 +191,7 @@ describeDb('memory routes', () => {
       }),
     );
     expect(fake.status).toBe(422);
-    expect(drainSoon).toHaveBeenCalledTimes(2);
+    expect(drainSoon).toHaveBeenCalledTimes(3);
 
     setStorageForTests(null);
     const off = await postUpload(

@@ -146,7 +146,12 @@ export interface ArchiveItem {
 export interface NoidueExport {
   version: 1;
   exportedAt: string;
-  me: { firstName: string | null; email: string };
+  me: {
+    firstName: string | null;
+    email: string;
+    /** My own profile photo (never my partner's): a link valid 7 days. */
+    photo?: { url: string };
+  };
   couple: {
     partner: string | null;
     since: string | null;
@@ -171,6 +176,22 @@ export interface NoidueExport {
   memories?: MemoryDTO[];
   /** Il tuo giardino segreto: only the person's own notes. */
   garden?: { text: string; createdAt: string }[];
+}
+
+// ── Foto del profilo ───────────────────────────────────────────────────────
+
+/** A profile photo: links valid one hour; a new photo has a new `id`. */
+export interface ProfilePhotoDTO {
+  id: string;
+  url: string;
+  thumbUrl: string;
+}
+
+/** Mine and my partner's; null shows the initial. `enabled`: the storage is on. */
+export interface CouplePhotosDTO {
+  enabled: boolean;
+  me: ProfilePhotoDTO | null;
+  partner: ProfilePhotoDTO | null;
 }
 
 // ── Ricordi ────────────────────────────────────────────────────────────────

@@ -13,11 +13,13 @@ import { getQuestion } from './content';
 import { CLOSED_KEEP_MS, clearCycleShare, CoupleError, withSerializableRetry } from './couple';
 import { exportGarden } from './garden';
 import { exportMemories } from './memories';
+import { exportProfilePhoto } from './profile-photo';
 import { projectsInclude, toProjectDTO } from './project-dto';
 import { enqueuePush } from './push';
 import { isJourneyTheme, journeyTitle } from './journey-content';
 import { isReactionKind } from './ritual';
-import { enqueueCouplePurge } from './storage-purge';
+import { userPrefix } from './storage';
+import { enqueueCouplePurge, enqueuePurge } from './storage-purge';
 import type { NoidueExport } from './types';
 
 const log = createLogger();
@@ -96,8 +98,8 @@ export async function purgeClosedCouples(now = new Date()): Promise<number> {
 
 /**
  * « Elimina il mio account »: the user, their space (answers, weather,
- * projects) and any space they had left. The partner is told, the Sign in
- * with Apple token revoked. Running it twice is harmless.
+ * projects), any space they had left and their profile photo. The partner is
+ * told, the Sign in with Apple token revoked. Running it twice is harmless.
  */
 export async function deleteAccount(userId: string, now = new Date()): Promise<void> {
   const user = await prisma.user.findUnique({
@@ -144,6 +146,8 @@ export async function deleteAccount(userId: string, now = new Date()): Promise<v
     const gone = await tx.$queryRaw<{ id: string }[]>`
       DELETE FROM "Couple" WHERE "formerMemberId" = ${userId} RETURNING "id"`;
     for (const { id } of gone) await enqueueCouplePurge(tx, id);
+    // My profile photo, and whatever else is in my own folder.
+    await enqueuePurge(tx, userPrefix(userId));
     await tx.pushJob.deleteMany({ where: { userId } });
   });
 
@@ -165,6 +169,7 @@ export async function deleteAccount(userId: string, now = new Date()): Promise<v
           name: null,
           avatarUrl: null,
           firstName: null,
+          photoId: null,
           pushToken: null,
           appleRefreshToken: null,
           morningMoodTime: null,
@@ -184,11 +189,17 @@ export async function deleteAccount(userId: string, now = new Date()): Promise<v
  * with mine.
  */
 export async function exportData(userId: string, now = new Date()): Promise<NoidueExport> {
-  const me = await prisma.user.findUnique({
+  const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { firstName: true, email: true },
+    select: { firstName: true, email: true, photoId: true },
   });
-  if (!me) throw new CoupleError('NOT_FOUND');
+  if (!user) throw new CoupleError('NOT_FOUND');
+  const photo = await exportProfilePhoto(userId, user.photoId);
+  const me: NoidueExport['me'] = {
+    firstName: user.firstName,
+    email: user.email,
+    ...(photo ? { photo } : {}),
+  };
   const member = await prisma.coupleMember.findUnique({
     where: { userId },
     select: { coupleId: true },

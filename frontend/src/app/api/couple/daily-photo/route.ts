@@ -27,10 +27,10 @@ export const POST = coupleRoute(async (req, userId) => {
   const body = await readBody(req, Daily);
   if (!body) return apiError('INVALID_INPUT', 400);
   try {
-    return NextResponse.json(await confirmDailyPhoto(userId, body), {
-      status: 201,
-      headers: { 'Cache-Control': 'no-store' },
-    });
+    const photo = await confirmDailyPhoto(userId, body);
+    // What the phone sent goes once copied and checked.
+    drainSoon();
+    return NextResponse.json(photo, { status: 201, headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     // A refused photo (second of the day, or not what was announced): its
     // files leave the storage right after the answer.

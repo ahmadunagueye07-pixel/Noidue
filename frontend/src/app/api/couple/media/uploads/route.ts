@@ -1,7 +1,8 @@
 // POST /api/couple/media/uploads — prépare l'envoi d'une photo ou d'une vidéo :
 // deux URL signées (fichier + vignette), valables 15 minutes, pour la taille
 // et le type annoncés. L'app envoie les fichiers au stockage, puis confirme
-// (POST /api/couple/memories ou /api/couple/daily-photo).
+// (POST /api/couple/memories, /api/couple/daily-photo, ou PUT /api/me/photo
+// pour la photo de profil).
 export const runtime = 'nodejs';
 
 import 'server-only';
@@ -12,7 +13,7 @@ import { apiError, readBody } from '@/lib/server/noidue/http';
 import { createUpload, MEDIA_LIMITS } from '@/lib/server/noidue/memories';
 
 const Upload = z.object({
-  purpose: z.enum(['memory', 'daily']),
+  purpose: z.enum(['memory', 'daily', 'profile']),
   kind: z.enum(['PHOTO', 'VIDEO']),
   mime: z.enum(['image/jpeg', 'video/mp4', 'video/quicktime']),
   bytes: z.number().int().min(1).max(MEDIA_LIMITS.videoBytes),

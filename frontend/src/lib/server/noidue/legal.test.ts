@@ -58,6 +58,16 @@ describe('Informativa sulla privacy', () => {
       expect(all).toContain(part);
   });
 
+  it('tells who sees the profile photo, and when it goes', () => {
+    for (const part of [
+      'la vede solo chi è con te nello spazio di coppia',
+      'foto del profilo compresa, non sono mai pubblici',
+      'quando cambi o togli la foto del profilo, si cancella subito',
+      'il tuo account, la tua foto del profilo e il vostro spazio di coppia',
+    ])
+      expect(all).toContain(part);
+  });
+
   it('covers the rights, the export and the deletion in the app', () => {
     for (const part of [
       'Scarica i vostri ricordi',

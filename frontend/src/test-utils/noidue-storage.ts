@@ -31,6 +31,13 @@ export function fakeStorage(): FakeStorage {
       if (s.down) throw new Error('storage down');
       return (objects.get(key)?.data ?? new Uint8Array()).subarray(0, n);
     },
+    async copy(from, to) {
+      if (s.down) throw new Error('storage down');
+      const o = objects.get(from);
+      if (!o) return false;
+      objects.set(to, { data: o.data.slice(), mime: o.mime });
+      return true;
+    },
     async deleteKey(key) {
       if (s.down) throw new Error('storage down');
       objects.delete(key);

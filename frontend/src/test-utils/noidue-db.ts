@@ -31,8 +31,8 @@ if (url) {
   }, 120_000);
   beforeEach(async () => {
     await testDb.$executeRawUnsafe(
-      // StoragePurge has no foreign key: CASCADE does not reach it.
-      'TRUNCATE "StoragePurge", "PushJob", "DayRecord", "Mood", "Answer", "DailyQuestion", "ProjectStep", "LifeProject", "CoupleMember", "Couple", "OAuthAccount", "User" CASCADE',
+      // StoragePurge and MediaUpload have no foreign key: CASCADE does not reach them.
+      'TRUNCATE "StoragePurge", "MediaUpload", "PushJob", "DayRecord", "Mood", "Answer", "DailyQuestion", "ProjectStep", "LifeProject", "CoupleMember", "Couple", "OAuthAccount", "User" CASCADE',
     );
   });
   afterAll(async () => {

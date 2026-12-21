@@ -18,7 +18,7 @@ import {
   type UploadInput,
 } from './memories';
 import { addProject, deleteProject } from './projects';
-import { couplePrefix, setStorageForTests } from './storage';
+import { couplePrefix, setStorageForTests, userPrefix } from './storage';
 import { drainStoragePurges } from './storage-purge';
 import type { MemoriesDTO } from './types';
 
@@ -37,6 +37,9 @@ afterEach(() => {
   setStorageForTests(undefined);
   vi.unstubAllEnvs();
 });
+
+/** Starts as a JPEG does (FF D8 FF). */
+const isJpegLike = (b: Uint8Array) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
 
 /** The error code a call ends with, or 'ok'. */
 const code = (p: Promise<unknown>) =>
@@ -84,7 +87,13 @@ async function daily(userId: string, now = NOW, caption?: string) {
   return confirmDailyPhoto(userId, { uploadId: t.uploadId, caption }, now);
 }
 
+/** Every file of an upload's folder: what the phone sent (in/) and the server's copies. */
 const keysOf = (id: string) => [...st.objects.keys()].filter((k) => k.includes(`/m/${id}/`));
+/** The keys a memory shows. */
+const shownKeys = async (id: string) => {
+  const row = await testDb.memory.findUniqueOrThrow({ where: { id } });
+  return [row.mediaKey, row.thumbKey];
+};
 
 describeDb('memories: upload, checks, album', () => {
   it('a photo goes from the phone to the album, for both partners', async () => {
@@ -93,10 +102,10 @@ describeDb('memories: upload, checks, album', () => {
     expect(t.file).toMatchObject({ mime: 'image/jpeg', bytes: 2_000 });
     expect(t.thumb).toMatchObject({ mime: 'image/jpeg', bytes: 300 });
     expect(new Date(t.expiresAt).getTime() - NOW.getTime()).toBe(15 * MIN);
-    // Keys live in the couple's folder, named after the upload.
+    // The phone sends to the couple's folder, in the upload's own, under in/.
     expect(keysOf(t.uploadId).sort()).toEqual([
-      `${couplePrefix(coupleId)}m/${t.uploadId}/full.jpg`,
-      `${couplePrefix(coupleId)}m/${t.uploadId}/thumb.jpg`,
+      `${couplePrefix(coupleId)}m/${t.uploadId}/in/full.jpg`,
+      `${couplePrefix(coupleId)}m/${t.uploadId}/in/thumb.jpg`,
     ]);
 
     const mem = await confirmMemory(
@@ -123,6 +132,16 @@ describeDb('memories: upload, checks, album', () => {
     });
     expect(mem.media).toMatchObject({ kind: 'PHOTO', width: 2048, height: 1536, durationMs: null });
     expect(mem.media.url).toContain(`ttl=${MEDIA_LIMITS.readTtlSeconds}`);
+    // What is shown is the server's own copy, beside what was sent; what was
+    // sent goes once the purges are drained.
+    const [shown, shownThumb] = await shownKeys(mem.id);
+    const copyFolder = shown!.slice(0, -'full.jpg'.length);
+    expect(copyFolder).toMatch(/\/m\/[^/]+\/[0-9a-f]{16}\/$/);
+    expect(copyFolder.startsWith(`${couplePrefix(coupleId)}m/${t.uploadId}/`)).toBe(true);
+    expect(shownThumb).toBe(`${copyFolder}thumb.jpg`);
+    expect(decodeURIComponent(mem.media.url)).toContain(shown);
+    expect(await drainStoragePurges()).toBe(1);
+    expect(keysOf(t.uploadId).sort()).toEqual([shown, shownThumb].sort());
 
     const seen = await listMemories(m, {}, NOW);
     expect(seen.enabled).toBe(true);
@@ -174,10 +193,10 @@ describeDb('memories: upload, checks, album', () => {
     const fakeInput = { uploadId: fake.uploadId, title: 'x', day: TODAY };
     expect(await code(confirmMemory(g, fakeInput, NOW))).toBe('MEDIA_INVALID');
     expect(await code(confirmMemory(g, fakeInput, NOW))).toBe('UPLOAD_NOT_FOUND');
-    // Its files leave the storage.
-    expect(await drainStoragePurges()).toBe(1);
+    // Its files leave the storage (and what was sent for the kept memory).
+    expect(await drainStoragePurges()).toBe(2);
     expect(keysOf(fake.uploadId)).toEqual([]);
-    expect(keysOf(t.uploadId)).toHaveLength(2);
+    expect(keysOf(t.uploadId).sort()).toEqual((await shownKeys(t.uploadId)).sort());
 
     // A thumbnail that is not a JPEG, a video that is not a video.
     const badThumb = await createUpload(g, PHOTO, NOW);
@@ -199,14 +218,14 @@ describeDb('memories: upload, checks, album', () => {
     const { g, coupleId } = await pair();
     const t = await createUpload(g, PHOTO, NOW);
     // Written behind the signed URL's back (the real storage would refuse it).
-    const base = `${couplePrefix(coupleId)}m/${t.uploadId}/`;
+    const base = `${couplePrefix(coupleId)}m/${t.uploadId}/in/`;
     st.objects.set(`${base}full.jpg`, { data: jpegBytes(PHOTO.bytes + 1), mime: 'image/jpeg' });
     st.objects.set(`${base}thumb.jpg`, { data: jpegBytes(PHOTO.thumbBytes), mime: 'image/jpeg' });
     expect(
       await code(confirmMemory(g, { uploadId: t.uploadId, title: 'x', day: TODAY }, NOW)),
     ).toBe('MEDIA_INVALID');
     const t2 = await createUpload(g, PHOTO, NOW);
-    const base2 = `${couplePrefix(coupleId)}m/${t2.uploadId}/`;
+    const base2 = `${couplePrefix(coupleId)}m/${t2.uploadId}/in/`;
     st.objects.set(`${base2}full.jpg`, { data: jpegBytes(PHOTO.bytes), mime: 'text/html' });
     st.objects.set(`${base2}thumb.jpg`, { data: jpegBytes(PHOTO.thumbBytes), mime: 'image/jpeg' });
     expect(
@@ -214,7 +233,36 @@ describeDb('memories: upload, checks, album', () => {
     ).toBe('MEDIA_INVALID');
   });
 
-  it('a confirmation sent twice gives one memory', async () => {
+  it('a file sent again after the check never reaches anyone, and goes the next day', async () => {
+    const { g, m } = await pair();
+    const t = await send(g);
+    const input = { uploadId: t.uploadId, title: 'Firenze', day: TODAY };
+    const mem = await confirmMemory(g, input, NOW);
+    expect(await drainStoragePurges()).toBe(1); // what was sent
+    const [shown, shownThumb] = await shownKeys(mem.id);
+    const before = st.objects.get(shown!)!.data.slice();
+    // The signed links still work for a while: other bytes, same size and type.
+    const html = new TextEncoder().encode('<html>'.padEnd(PHOTO.bytes, ' '));
+    st.put(t.file.url, html, 'image/jpeg');
+    st.put(t.thumb.url, new Uint8Array(PHOTO.thumbBytes), 'image/jpeg');
+    // A second confirmation finds the memory and copies nothing again.
+    expect((await confirmMemory(g, input, NOW)).id).toBe(mem.id);
+    expect(st.objects.get(shown!)!.data).toEqual(before);
+    expect(isJpegLike(st.objects.get(shownThumb!)!.data)).toBe(true);
+    // The partner is given the checked copy, never what was sent.
+    const seen = await listMemories(m, {}, NOW);
+    const item = seen.items[0];
+    expect(item?.type === 'memory' && decodeURIComponent(item.memory.media.url)).toContain(shown);
+    expect(JSON.stringify(seen)).not.toContain('/in/');
+    // The next day the used upload is forgotten, and what was sent again goes.
+    expect(keysOf(mem.id)).toHaveLength(4);
+    expect(await purgeExpiredUploads(later(25 * H))).toBe(0);
+    expect(await testDb.mediaUpload.count()).toBe(0);
+    expect(await drainStoragePurges()).toBe(1);
+    expect(keysOf(mem.id).sort()).toEqual([shown, shownThumb].sort());
+  });
+
+  it('a confirmation sent twice gives one memory, and one copy is kept', async () => {
     const { g } = await pair();
     const t = await send(g);
     const input = { uploadId: t.uploadId, title: 'Firenze', day: TODAY };
@@ -222,6 +270,9 @@ describeDb('memories: upload, checks, album', () => {
     expect(a.id).toBe(b.id);
     expect((await confirmMemory(g, input, later(MIN))).id).toBe(a.id);
     expect(await testDb.memory.count()).toBe(1);
+    // The losing copy and what was sent are deleted; the copy shown stays.
+    await drainStoragePurges();
+    expect(keysOf(t.uploadId).sort()).toEqual((await shownKeys(a.id)).sort());
   });
 
   it('my partner sees my memory but cannot use my upload, edit or delete it; another couple sees nothing', async () => {
@@ -403,6 +454,7 @@ describeDb('memories: upload, checks, album', () => {
     const { g } = await pair();
     const a = await memory(g);
     const b = await memory(g, {}, later(MIN));
+    await drainStoragePurges(); // what was sent for both
     await deleteMemory(g, a.id);
     expect(await code(getMemory(g, a.id, NOW))).toBe('NOT_FOUND');
     expect(await code(deleteMemory(g, a.id))).toBe('NOT_FOUND');
@@ -523,20 +575,23 @@ describeDb('memories: limits and storage', () => {
     const abandoned = await send(g);
     await createUpload(g, PHOTO, NOW); // nothing ever arrived
     const kept = await memory(g);
+    await drainStoragePurges(); // what was sent for the memory
     const expiry = NOW.getTime() + 15 * MIN;
     expect(await purgeExpiredUploads(new Date(expiry + CONFIRM_GRACE_MS))).toBe(0);
     expect(await purgeExpiredUploads(new Date(expiry + CONFIRM_GRACE_MS + 2 * MIN))).toBe(2);
     expect(await drainStoragePurges()).toBe(2);
     expect(keysOf(abandoned.uploadId)).toEqual([]);
-    expect(keysOf(kept.id)).toHaveLength(2);
+    expect(keysOf(kept.id).sort()).toEqual((await shownKeys(kept.id)).sort());
     // Too late to confirm now.
     expect(
       await code(confirmMemory(g, { uploadId: abandoned.uploadId, title: 'x', day: TODAY }, NOW)),
     ).toBe('UPLOAD_NOT_FOUND');
-    // Used uploads are forgotten after a day; the memory stays.
+    // Used uploads are forgotten after a day; the memory and its files stay.
     await purgeExpiredUploads(later(25 * H));
     expect(await testDb.mediaUpload.count()).toBe(0);
     expect(await testDb.memory.count()).toBe(1);
+    await drainStoragePurges();
+    expect(keysOf(kept.id).sort()).toEqual((await shownKeys(kept.id)).sort());
   });
 });
 
@@ -651,6 +706,7 @@ describeDb('erasing a space deletes its files', () => {
   it('leaving alone erases the space and its files; a closed space keeps them', async () => {
     const { g, m, coupleId } = await pair();
     await memory(g);
+    await drainStoragePurges(); // what was sent
     await leaveCouple(m, NOW);
     expect(await testDb.storagePurge.count()).toBe(0);
     await leaveCouple(g, NOW);
@@ -666,6 +722,7 @@ describeDb('erasing a space deletes its files', () => {
     const two = await pair('Sara', 'Luca');
     await memory(one.g);
     await memory(two.g);
+    await drainStoragePurges(); // what was sent
     await leaveCouple(one.m, NOW);
     await leaveCouple(two.m, NOW);
     await joinCouple(two.m, two.inviteCode, later(H));
@@ -688,11 +745,31 @@ describeDb('erasing a space deletes its files', () => {
     const second = await createCouple(one.g, later(MIN));
     await joinCouple(sara, second.inviteCode, later(MIN));
     await memory(one.g, {}, later(2 * MIN));
+    await drainStoragePurges(); // what was sent
     await deleteAccount(one.g, later(H));
     expect((await testDb.storagePurge.findMany()).map((p) => p.prefix).sort()).toEqual(
-      [couplePrefix(one.coupleId), couplePrefix(second.id)].sort(),
+      // Their own folder too (profile photo).
+      [couplePrefix(one.coupleId), couplePrefix(second.id), userPrefix(one.g)].sort(),
     );
     await drainStoragePurges();
     expect(st.objects.size).toBe(0);
+  });
+
+  it('an upload outlives its erased space: files that arrive late go at its expiry', async () => {
+    const { g, m } = await pair();
+    const t = await createUpload(g, PHOTO, NOW);
+    await leaveCouple(m, NOW);
+    await leaveCouple(g, later(MIN)); // alone: the space is erased
+    await drainStoragePurges();
+    // The upload was on its way: its files land after the space's purge.
+    st.put(t.file.url, jpegBytes(PHOTO.bytes), 'image/jpeg');
+    st.put(t.thumb.url, jpegBytes(PHOTO.thumbBytes), 'image/jpeg');
+    expect(st.objects.size).toBe(2);
+    expect(await testDb.mediaUpload.count()).toBe(1);
+    const expiry = NOW.getTime() + 15 * MIN;
+    expect(await purgeExpiredUploads(new Date(expiry + CONFIRM_GRACE_MS + 2 * MIN))).toBe(1);
+    await drainStoragePurges();
+    expect(st.objects.size).toBe(0);
+    expect(await testDb.mediaUpload.count()).toBe(0);
   });
 });

@@ -34,6 +34,9 @@ model User {
   cycleLastStart       String? // YYYY-MM-DD, présent seulement pendant le partage
   cycleLength          Int?
   appleRefreshToken    String? // chiffré (NOIDUE_DATA_KEY)
+  // Noidue — foto del profilo : id de l'envoi (MediaUpload) qui a fixé ses
+  // clés, users/<id>/photo/<photoId>/ ; null = l'initiale.
+  photoId              String?
   // App-wide role. USER is the default; ADMIN unlocks /admin back-office;
   // SUPERADMIN can promote/demote other admins. Bootstrap an initial
   // SUPERADMIN via `pnpm db:make-superadmin <email>` (see scripts).
@@ -383,7 +386,6 @@ model Couple {
   sfidaMarks   SfidaMark[]
   gameSessions GameSession[]
   memories     Memory[]
-  mediaUploads MediaUpload[]
   gardenNotes  GardenNote[]
 }
 
@@ -633,11 +635,14 @@ model Memory {
 // Un envoi en cours : les deux URL signées sont valables 15 minutes ; la
 // confirmation vérifie les fichiers puis crée le Memory du même id. Gardé un
 // jour après usage pour la limite d'envois par heure.
+// Sans clé étrangère vers Couple : un envoi survit à l'effacement de son espace
+// (ou du compte), pour que purgeExpiredUploads retrouve ses fichiers, même
+// arrivés après l'effacement, et les supprime une fois le lien expiré.
 model MediaUpload {
   id         String     @id @default(cuid())
   coupleId   String
   userId     String
-  purpose    String // memory | daily
+  purpose    String // memory | daily | profile (photo du profil, dossier de la personne)
   kind       MemoryKind
   mime       String
   bytes      Int
@@ -645,8 +650,6 @@ model MediaUpload {
   expiresAt  DateTime
   consumedAt DateTime?
   createdAt  DateTime   @default(now())
-
-  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([coupleId])

@@ -1,20 +1,35 @@
 // I vostri ricordi : photos et courtes vidéos du couple, la foto del giorno,
-// les photos liées aux projets.
+// les photos liées aux projets. Le même envoi sert aussi à la photo de profil
+// de chacun (profile-photo.ts), rangée dans le dossier de la personne.
 //
 // Envoi en deux temps : `createUpload` réserve une place et signe deux PUT
 // (fichier + vignette) ; l'app envoie les fichiers au stockage ; `confirm…`
-// vérifie chaque objet (taille et type exacts, premiers octets) avant de créer
-// la ligne. Seul l'auteur modifie ou supprime ; toute lecture passe par
-// l'espace du couple (un id d'un autre couple répond 404).
+// les copie dans un dossier du serveur et vérifie cette copie (taille et type
+// exacts, premiers octets) avant de créer la ligne : seule la copie vérifiée
+// est montrée, un fichier renvoyé ensuite par le même lien n'atteint personne.
+// Seul l'auteur modifie ou supprime ; toute lecture passe par l'espace du
+// couple (un id d'un autre couple répond 404).
+import { randomBytes } from 'node:crypto';
 import 'server-only';
 import { Prisma, type Memory, type MediaUpload, type MemoryKind } from '@prisma/client';
 import { prisma } from '@/lib/server/prisma';
-import { loadCoupleContext, type CoupleContext } from './couple';
+import { CoupleError, loadCoupleContext, type CoupleContext } from './couple';
 import { coupleDay, isCalendarDate, localTime } from './day';
 import { isJpeg, isVideoContainer } from './media-sniff';
 import { enqueuePush } from './push';
-import { memoryKeys, memoryPrefix, storage, type MediaStorage } from './storage';
-import { enqueuePurge } from './storage-purge';
+import {
+  checkedKeys,
+  checkedPrefix,
+  incomingKeys,
+  incomingPrefix,
+  memoryPrefix,
+  profilePhotoPrefix,
+  storage,
+  type MediaExt,
+  type MediaKeys,
+  type MediaStorage,
+} from './storage';
+import { enqueuePurge, enqueuePurges } from './storage-purge';
 import type {
   AlbumEntryDTO,
   MemoriesDTO,
@@ -25,6 +40,8 @@ import type {
 
 export const MEDIA_LIMITS = {
   photoBytes: 15 * 1024 * 1024,
+  /** A profile photo: a square of 1024 px at most, prepared on the phone. */
+  profileBytes: 3 * 1024 * 1024,
   videoBytes: 100 * 1024 * 1024,
   thumbBytes: 1024 * 1024,
   videoMs: 60_000,
@@ -82,7 +99,7 @@ export class MediaError extends Error {
   }
 }
 
-const EXT: Record<string, 'jpg' | 'mp4' | 'mov'> = {
+const EXT: Record<string, MediaExt> = {
   'image/jpeg': 'jpg',
   'video/mp4': 'mp4',
   'video/quicktime': 'mov',
@@ -93,14 +110,15 @@ function quotaBytes(): number {
   return (Number.isFinite(mb) && mb > 0 ? mb : DEFAULT_QUOTA_MB) * 1024 * 1024;
 }
 
-function needStorage(): MediaStorage {
+/** The storage, or a calm 503 STORAGE_NOT_CONFIGURED. */
+export function needStorage(): MediaStorage {
   const st = storage();
   if (!st) throw new MediaError('STORAGE_NOT_CONFIGURED');
   return st;
 }
 
 /** Storage calls fail calmly (503), never as a server crash. */
-async function io<T>(f: () => Promise<T>): Promise<T> {
+export async function io<T>(f: () => Promise<T>): Promise<T> {
   try {
     return await f();
   } catch {
@@ -124,7 +142,8 @@ async function lockCouple(tx: Prisma.TransactionClient, coupleId: string): Promi
 // ── Envoi ──────────────────────────────────────────────────────────────────
 
 export interface UploadInput {
-  purpose: 'memory' | 'daily';
+  /** `profile`: the person's own photo (profile-photo.ts), in their own folder. */
+  purpose: 'memory' | 'daily' | 'profile';
   kind: MemoryKind;
   mime: string;
   bytes: number;
@@ -139,14 +158,19 @@ export interface UploadTicket {
 }
 
 function checkUpload(input: UploadInput): void {
-  const max = input.kind === 'PHOTO' ? MEDIA_LIMITS.photoBytes : MEDIA_LIMITS.videoBytes;
+  const max =
+    input.purpose === 'profile'
+      ? MEDIA_LIMITS.profileBytes
+      : input.kind === 'PHOTO'
+        ? MEDIA_LIMITS.photoBytes
+        : MEDIA_LIMITS.videoBytes;
   const typeOk =
     input.kind === 'PHOTO'
       ? input.mime === 'image/jpeg'
       : input.mime === 'video/mp4' || input.mime === 'video/quicktime';
   if (
     !typeOk ||
-    (input.purpose === 'daily' && input.kind !== 'PHOTO') ||
+    (input.purpose !== 'memory' && input.kind !== 'PHOTO') ||
     !Number.isInteger(input.bytes) ||
     input.bytes < 1 ||
     input.bytes > max ||
@@ -157,6 +181,61 @@ function checkUpload(input: UploadInput): void {
     throw new MediaError('INVALID_INPUT');
 }
 
+/** The space a person is in, whatever its state (waiting, complete, closed). */
+async function spaceOf(userId: string): Promise<string> {
+  const member = await prisma.coupleMember.findUnique({
+    where: { userId },
+    select: { coupleId: true },
+  });
+  if (!member) throw new CoupleError('NO_COUPLE');
+  return member.coupleId;
+}
+
+/** Stored files and uploads on their way must stay under the couple's quota. */
+async function checkQuota(
+  tx: Prisma.TransactionClient,
+  coupleId: string,
+  input: UploadInput,
+  now: Date,
+): Promise<void> {
+  const [stored, pending] = await Promise.all([
+    tx.memory.aggregate({ where: { coupleId }, _sum: { bytes: true } }),
+    tx.mediaUpload.aggregate({
+      where: {
+        coupleId,
+        consumedAt: null,
+        expiresAt: { gt: new Date(now.getTime() - CONFIRM_GRACE_MS) },
+      },
+      _sum: { bytes: true, thumbBytes: true },
+    }),
+  ]);
+  const used =
+    (stored._sum.bytes ?? 0) + (pending._sum.bytes ?? 0) + (pending._sum.thumbBytes ?? 0);
+  if (used + input.bytes + input.thumbBytes > quotaBytes()) throw new MediaError('MEDIA_QUOTA');
+}
+
+type UploadPlace = Pick<MediaUpload, 'id' | 'coupleId' | 'userId' | 'purpose' | 'mime'>;
+
+/**
+ * An upload's own folder: in the couple's folder (a memory, named after the
+ * upload), or in the person's own (profile). Everything made of the upload
+ * lives there, and goes with it.
+ */
+function uploadPrefix(u: UploadPlace): string {
+  return u.purpose === 'profile'
+    ? profilePhotoPrefix(u.userId, u.id)
+    : memoryPrefix(u.coupleId, u.id);
+}
+
+function uploadExt(u: UploadPlace): MediaExt {
+  return EXT[u.mime] ?? 'jpg';
+}
+
+/** Where the phone sends an upload's two files (signed links, reusable until they expire). */
+function uploadKeys(u: UploadPlace): MediaKeys {
+  return incomingKeys(uploadPrefix(u), uploadExt(u));
+}
+
 export async function createUpload(
   userId: string,
   input: UploadInput,
@@ -164,9 +243,10 @@ export async function createUpload(
 ): Promise<UploadTicket> {
   checkUpload(input);
   const st = needStorage();
-  const ctx = await loadCoupleContext(userId);
-  const coupleId = ctx.couple.id;
-  const today = coupleDay(now, ctx.couple.timezone);
+  // A profile photo is the person's own: any space will do (waiting, closed).
+  const ctx = input.purpose === 'profile' ? null : await loadCoupleContext(userId);
+  const coupleId = ctx ? ctx.couple.id : await spaceOf(userId);
+  const dailyDay = ctx && input.purpose === 'daily' ? coupleDay(now, ctx.couple.timezone) : null;
   const upload = await prisma.$transaction(async (tx) => {
     await lockCouple(tx, coupleId);
     const [lastHour, open] = await Promise.all([
@@ -177,27 +257,15 @@ export async function createUpload(
     ]);
     if (lastHour >= MEDIA_LIMITS.uploadsPerHour || open >= MEDIA_LIMITS.openUploads)
       throw new MediaError('MEDIA_RATE');
-    if (input.purpose === 'daily') {
+    if (dailyDay) {
       const posted = await tx.memory.findFirst({
-        where: { coupleId, authorId: userId, dailyDay: today },
+        where: { coupleId, authorId: userId, dailyDay },
         select: { id: true },
       });
       if (posted) throw new MediaError('DAILY_EXISTS');
     }
-    const [stored, pending] = await Promise.all([
-      tx.memory.aggregate({ where: { coupleId }, _sum: { bytes: true } }),
-      tx.mediaUpload.aggregate({
-        where: {
-          coupleId,
-          consumedAt: null,
-          expiresAt: { gt: new Date(now.getTime() - CONFIRM_GRACE_MS) },
-        },
-        _sum: { bytes: true, thumbBytes: true },
-      }),
-    ]);
-    const used =
-      (stored._sum.bytes ?? 0) + (pending._sum.bytes ?? 0) + (pending._sum.thumbBytes ?? 0);
-    if (used + input.bytes + input.thumbBytes > quotaBytes()) throw new MediaError('MEDIA_QUOTA');
+    // The album's quota: a full album never stops a profile photo.
+    if (ctx) await checkQuota(tx, coupleId, input, now);
     return tx.mediaUpload.create({
       data: {
         coupleId,
@@ -212,7 +280,7 @@ export async function createUpload(
       },
     });
   });
-  const { mediaKey, thumbKey } = memoryKeys(coupleId, upload.id, EXT[input.mime]!);
+  const { mediaKey, thumbKey } = uploadKeys(upload);
   const ttl = MEDIA_LIMITS.uploadTtlSeconds;
   const [fileUrl, thumbUrl] = await io(() =>
     Promise.all([
@@ -228,12 +296,12 @@ export async function createUpload(
   };
 }
 
-/** What the phone sent must be exactly what it announced, down to the first bytes. */
+/** The copy of what the phone sent must be exactly what it announced, down to the first bytes. */
 async function verifyFiles(
   st: MediaStorage,
   u: MediaUpload,
+  { mediaKey, thumbKey }: MediaKeys,
 ): Promise<'ok' | 'missing' | 'invalid'> {
-  const { mediaKey, thumbKey } = memoryKeys(u.coupleId, u.id, EXT[u.mime]!);
   const [file, thumb] = await io(() => Promise.all([st.head(mediaKey), st.head(thumbKey)]));
   if (!file || !thumb) return 'missing';
   if (
@@ -259,7 +327,7 @@ async function takeUpload(
   uploadId: string,
   purpose: UploadInput['purpose'],
   now: Date,
-): Promise<{ upload: MediaUpload; done: Memory | null }> {
+): Promise<{ upload: MediaUpload; done: Memory; files: null } | Taken> {
   const upload = await prisma.mediaUpload.findFirst({
     where: { id: uploadId, userId: ctx.userId, coupleId: ctx.couple.id, purpose },
   });
@@ -269,28 +337,68 @@ async function takeUpload(
       where: { id: upload.id, coupleId: ctx.couple.id },
     });
     if (!done) throw new MediaError('UPLOAD_NOT_FOUND');
-    return { upload, done };
+    return { upload, done, files: null };
   }
+  return { upload, done: null, files: await checkUploadedFiles(upload, now) };
+}
+
+interface Taken {
+  upload: MediaUpload;
+  done: null;
+  files: CheckedFiles;
+}
+
+/** The server's checked copy of an upload: the only files ever shown. */
+export interface CheckedFiles extends MediaKeys {
+  copyId: string;
+  /** The copy's folder, deleted if another confirmation of the upload wins. */
+  copyPrefix: string;
+  /** What the phone sent, deleted once the upload is used. */
+  incomingPrefix: string;
+}
+
+/**
+ * An upload not used yet, still within its time: its files are copied where
+ * no upload link reaches (each confirmation its own copy), and the copy must
+ * be exactly what was announced. Other files (another type, other bytes) are
+ * refused once and deleted, and the upload is used up.
+ */
+export async function checkUploadedFiles(upload: MediaUpload, now: Date): Promise<CheckedFiles> {
   if (upload.expiresAt.getTime() + CONFIRM_GRACE_MS <= now.getTime())
     throw new MediaError('UPLOAD_EXPIRED');
   const st = needStorage();
-  const check = await verifyFiles(st, upload);
+  const folder = uploadPrefix(upload);
+  const copyId = randomBytes(8).toString('hex');
+  const sent = uploadKeys(upload);
+  const copy = checkedKeys(folder, copyId, uploadExt(upload));
+  // Both files first (the phone can only add them): no copy is made in vain.
+  const there = await io(() => Promise.all([st.head(sent.mediaKey), st.head(sent.thumbKey)]));
+  if (!there[0] || !there[1]) throw new MediaError('UPLOAD_INCOMPLETE');
+  const [file, thumb] = await io(() =>
+    Promise.all([st.copy(sent.mediaKey, copy.mediaKey), st.copy(sent.thumbKey, copy.thumbKey)]),
+  );
+  const check = file && thumb ? await verifyFiles(st, upload, copy) : 'missing';
   if (check === 'missing') throw new MediaError('UPLOAD_INCOMPLETE');
   if (check === 'invalid') {
     await prisma.$transaction(async (tx) => {
-      const r = await tx.mediaUpload.updateMany({
-        where: { id: upload.id, consumedAt: null },
-        data: { consumedAt: now },
-      });
-      if (r.count) await enqueuePurge(tx, memoryPrefix(upload.coupleId, upload.id));
+      if (await consumeUpload(tx, upload.id, now)) await enqueuePurge(tx, folder);
     });
     throw new MediaError('MEDIA_INVALID');
   }
-  return { upload, done: null };
+  return {
+    ...copy,
+    copyId,
+    copyPrefix: checkedPrefix(folder, copyId),
+    incomingPrefix: incomingPrefix(folder),
+  };
 }
 
 /** Marks the upload used, exactly once; false when another call got there first. */
-async function consume(tx: Prisma.TransactionClient, id: string, now: Date): Promise<boolean> {
+export async function consumeUpload(
+  tx: Prisma.TransactionClient,
+  id: string,
+  now: Date,
+): Promise<boolean> {
   const r = await tx.mediaUpload.updateMany({
     where: { id, consumedAt: null },
     data: { consumedAt: now },
@@ -352,11 +460,16 @@ export async function confirmMemory(
   const projectId = input.projectId ?? null;
   await checkProject(ctx.couple.id, projectId);
 
-  const { upload, done } = await takeUpload(ctx, input.uploadId, 'memory', now);
-  if (done) return toDTO(needStorage(), done, viewer(ctx), MEDIA_LIMITS.readTtlSeconds);
-  const keys = memoryKeys(upload.coupleId, upload.id, EXT[upload.mime]!);
+  const taken = await takeUpload(ctx, input.uploadId, 'memory', now);
+  if (taken.done) return toDTO(needStorage(), taken.done, viewer(ctx), MEDIA_LIMITS.readTtlSeconds);
+  const { upload, files } = taken;
   const row = await prisma.$transaction(async (tx) => {
-    if (!(await consume(tx, upload.id, now))) return null;
+    if (!(await consumeUpload(tx, upload.id, now))) {
+      // Another confirmation got there first: this copy is not the one shown.
+      await enqueuePurge(tx, files.copyPrefix);
+      return null;
+    }
+    await enqueuePurge(tx, files.incomingPrefix);
     return tx.memory.create({
       data: {
         id: upload.id,
@@ -367,7 +480,8 @@ export async function confirmMemory(
         title,
         place,
         projectId,
-        ...keys,
+        mediaKey: files.mediaKey,
+        thumbKey: files.thumbKey,
         mime: upload.mime,
         bytes: upload.bytes + upload.thumbBytes,
         ...meta(input, upload.kind),
@@ -399,14 +513,18 @@ export async function confirmDailyPhoto(
   const coupleId = ctx.couple.id;
   const today = coupleDay(now, ctx.couple.timezone);
   const caption = line(input.caption, MEDIA_LIMITS.caption);
-  const { upload, done } = await takeUpload(ctx, input.uploadId, 'daily', now);
-  if (done) return toDTO(needStorage(), done, viewer(ctx), MEDIA_LIMITS.readTtlSeconds);
+  const taken = await takeUpload(ctx, input.uploadId, 'daily', now);
+  if (taken.done) return toDTO(needStorage(), taken.done, viewer(ctx), MEDIA_LIMITS.readTtlSeconds);
+  const { upload, files } = taken;
   const me = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true } });
-  const keys = memoryKeys(coupleId, upload.id, 'jpg');
 
   const row = await prisma.$transaction(async (tx) => {
     await lockCouple(tx, coupleId);
-    if (!(await consume(tx, upload.id, now))) return null;
+    if (!(await consumeUpload(tx, upload.id, now))) {
+      // Another confirmation got there first: this copy is not the one shown.
+      await enqueuePurge(tx, files.copyPrefix);
+      return null;
+    }
     const mine = await tx.memory.findFirst({
       where: { coupleId, authorId: userId, dailyDay: today },
       select: { id: true },
@@ -416,6 +534,7 @@ export async function confirmDailyPhoto(
       await enqueuePurge(tx, memoryPrefix(coupleId, upload.id));
       return 'exists' as const;
     }
+    await enqueuePurge(tx, files.incomingPrefix);
     const partner = await tx.memory.findFirst({
       where: { coupleId, authorId: ctx.partnerId, dailyDay: today },
       select: { id: true },
@@ -430,7 +549,8 @@ export async function confirmDailyPhoto(
         dailyDay: today,
         inAlbum: false,
         caption,
-        ...keys,
+        mediaKey: files.mediaKey,
+        thumbKey: files.thumbKey,
         mime: upload.mime,
         bytes: upload.bytes + upload.thumbBytes,
         ...meta(input, 'PHOTO'),
@@ -752,8 +872,11 @@ export async function deleteMemory(userId: string, id: string): Promise<void> {
 
 /**
  * Uploads never confirmed (past the grace period): their files, if any
- * arrived, are queued for deletion. Used uploads are forgotten after a day
- * (they only served the hourly limit).
+ * arrived, are queued for deletion. That includes the uploads of a space or
+ * an account erased since (no cascade), with files that arrived after the
+ * erasing. Used uploads are forgotten after a day (they only served the
+ * hourly limit), and what was sent is deleted once more: a file sent again
+ * through a link still valid after the first deletion never stays.
  */
 export async function purgeExpiredUploads(now = new Date()): Promise<number> {
   const stale = await prisma.mediaUpload.findMany({
@@ -766,11 +889,20 @@ export async function purgeExpiredUploads(now = new Date()): Promise<number> {
   for (const u of stale)
     await prisma.$transaction(async (tx) => {
       const r = await tx.mediaUpload.deleteMany({ where: { id: u.id, consumedAt: null } });
-      if (r.count) await enqueuePurge(tx, memoryPrefix(u.coupleId, u.id));
+      if (r.count) await enqueuePurge(tx, uploadPrefix(u));
     });
-  await prisma.mediaUpload.deleteMany({
+  const used = await prisma.mediaUpload.findMany({
     where: { consumedAt: { lt: new Date(now.getTime() - 86_400_000) } },
+    take: 500,
   });
+  if (used.length)
+    await prisma.$transaction(async (tx) => {
+      await enqueuePurges(
+        tx,
+        used.map((u) => incomingPrefix(uploadPrefix(u))),
+      );
+      await tx.mediaUpload.deleteMany({ where: { id: { in: used.map((u) => u.id) } } });
+    });
   return stale.length;
 }
 

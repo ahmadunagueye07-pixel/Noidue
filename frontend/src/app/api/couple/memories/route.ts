@@ -3,7 +3,8 @@
 //      première page, les photos de chaque projet. `project` : les souvenirs
 //      d'un seul projet. Les liens valent une heure.
 // POST /api/couple/memories — confirme un envoi : le souvenir est créé une
-//      fois les fichiers vérifiés.
+//      fois la copie des fichiers vérifiée ; les fichiers envoyés partent
+//      juste après la réponse.
 export const runtime = 'nodejs';
 
 import 'server-only';
@@ -57,7 +58,9 @@ export const POST = coupleRoute(async (req, userId) => {
   const body = await readBody(req, NewMemory);
   if (!body) return apiError('INVALID_INPUT', 400);
   try {
-    return NextResponse.json(await confirmMemory(userId, body), { status: 201, headers: NO_STORE });
+    const memory = await confirmMemory(userId, body);
+    drainSoon();
+    return NextResponse.json(memory, { status: 201, headers: NO_STORE });
   } catch (err) {
     // Files that are not what was announced leave the storage right after.
     if (err instanceof MediaError && err.code === 'MEDIA_INVALID') drainSoon();
