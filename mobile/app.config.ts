@@ -46,12 +46,16 @@ export function withSecondCopy(config: ExpoConfig, env: Env): ExpoConfig {
   if (env.EAS_BUILD_PROFILE === 'production') {
     throw new Error('NOIDUE_SECOND_COPY : versions de test seulement, jamais pour les stores.');
   }
+  // Le fichier Firebase de la vraie app ne connaît que son identifiant : Gradle
+  // refuserait le build. La copie se passe des notifications.
+  const android = { ...config.android };
+  delete android.googleServicesFile;
   return {
     ...config,
     name: SECOND_COPY.name,
     ios: { ...config.ios, bundleIdentifier: SECOND_COPY.id },
     android: {
-      ...config.android,
+      ...android,
       package: SECOND_COPY.id,
       adaptiveIcon: {
         ...config.android?.adaptiveIcon,

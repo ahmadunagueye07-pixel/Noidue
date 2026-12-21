@@ -109,6 +109,14 @@ describe('app.config : deuxième copie de test (« Noidue 2 »)', () => {
     expect(SECOND_COPY.id).not.toBe(base.android?.package);
   });
 
+  it('sans le fichier Firebase de la vraie app (Gradle le refuserait)', () => {
+    const withFirebase = withBuildSettings(base, { GOOGLE_SERVICES_JSON: '/tmp/gs.json' });
+    expect(withFirebase.android?.googleServicesFile).toBe('/tmp/gs.json');
+    const cfg = withSecondCopy(withFirebase, { NOIDUE_SECOND_COPY: '1' });
+    expect(cfg.android).not.toHaveProperty('googleServicesFile');
+    expect(cfg.android?.package).toBe('app.noidue.test2');
+  });
+
   it('jamais pour les stores', () => {
     expect(() =>
       withSecondCopy(base, { NOIDUE_SECOND_COPY: '1', EAS_BUILD_PROFILE: 'production' }),
