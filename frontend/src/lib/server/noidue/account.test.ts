@@ -250,11 +250,13 @@ describeDb('deleting the account', () => {
   it('a staff account with audit records is anonymised instead of removed', async () => {
     const { g } = await paired();
     await testDb.adminAction.create({ data: { actorId: g, action: 'user.view' } });
+    await testDb.user.update({ where: { id: g }, data: { birthday: '03-07' } });
     await deleteAccount(g);
     const left = await testDb.user.findUniqueOrThrow({ where: { id: g } });
     expect(left).toMatchObject({
       firstName: null,
       name: null,
+      birthday: null,
       pushToken: null,
       status: 'SUSPENDED',
       tokenVersion: 1,

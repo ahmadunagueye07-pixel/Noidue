@@ -1,6 +1,7 @@
 // /api/cron/couple-ritual — horloge du soir de Noidue (toutes les 5 minutes) :
 // notification « La domanda di stasera » à l'heure du couple, relance de
 // 22:30, rien après 23:30 ; météo du matin à l'heure choisie (optionnelle) ;
+// la veille d'une date du couple, un rappel entre 10:00 et 12:00 ;
 // effacement des espaces fermés depuis plus de 30 jours et des notifications
 // traitées depuis plus de 30 jours ; envoi immédiat de la file ; enfin les
 // fichiers à effacer (envois abandonnés, souvenirs, espaces supprimés).
@@ -16,6 +17,7 @@ import { withLease } from '@/lib/server/leader-lease';
 import { redis } from '@/lib/server/redis';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { purgeClosedCouples } from '@/lib/server/noidue/account';
+import { runDatesTick } from '@/lib/server/noidue/couple-dates';
 import { purgeExpiredUploads } from '@/lib/server/noidue/memories';
 import {
   drainPushJobs,
@@ -36,6 +38,7 @@ async function handle(req: NextRequest): Promise<NextResponse> {
       ritual: 0,
       reminder: 0,
       morning: 0,
+      dates: 0,
       purged: 0,
       forgotten: 0,
       sent: 0,
@@ -47,13 +50,14 @@ async function handle(req: NextRequest): Promise<NextResponse> {
     await withLease(redis ?? undefined, 'couple-ritual', LEASE_TTL_MS, async () => {
       const tick = await runRitualTick();
       const morning = await runMorningTick();
+      const dates = await runDatesTick();
       const purged = await purgeClosedCouples();
       const forgotten = await purgeOldPushJobs();
       const uploads = await purgeExpiredUploads();
       const drain = await drainPushJobs();
       // Last: deleting files can wait, notifications cannot.
       const files = await drainStoragePurges();
-      result = { ...tick, ...morning, purged, forgotten, ...drain, uploads, files };
+      result = { ...tick, ...morning, ...dates, purged, forgotten, ...drain, uploads, files };
     });
     return NextResponse.json(result);
   });

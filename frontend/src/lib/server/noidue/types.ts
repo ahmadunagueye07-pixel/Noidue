@@ -53,8 +53,10 @@ export interface CoupleState {
     role: 'CREATOR' | 'JOINER';
     /** My cycle dates are shared with my partner (cycle.ts). */
     cycleShared: boolean;
+    /** « Le vostre date » : my birthday, `MM-DD` (never the year); null = not given. */
+    birthday: string | null;
   };
-  partner: Partner | null;
+  partner: (Partner & { birthday: string | null }) | null;
   /** Only while the partner shares it: their next cycle start. */
   partnerCycle: { nextStart: string } | null;
   ritualTime: string;
@@ -68,6 +70,16 @@ export interface CoupleState {
   /** The partner left: the space waits 30 days for them, then is erased. */
   closed: { at: string; formerMemberName: string | null } | null;
   projects: LifeProjectDTO[];
+  /** « Le vostre date » : the couple's own dates, celebrated every year. */
+  dates: CoupleDateDTO[];
+}
+
+/** A date of the couple (il primo bacio…): `MM-DD`, and the year of the first time if known. */
+export interface CoupleDateDTO {
+  id: string;
+  title: string;
+  monthDay: string;
+  year: number | null;
 }
 
 export interface MoodBlock {
@@ -149,6 +161,8 @@ export interface NoidueExport {
   me: {
     firstName: string | null;
     email: string;
+    /** My birthday (`MM-DD`), if I gave it; never my partner's. */
+    birthday?: string;
     /** My own profile photo (never my partner's): a link valid 7 days. */
     photo?: { url: string };
   };
@@ -172,6 +186,8 @@ export interface NoidueExport {
   journeys?: { title: string; startDay: string; evenings: number; phrase: string | null }[];
   moods: { day: string; mine: string | null; partner: string | null }[];
   projects: LifeProjectDTO[];
+  /** Le vostre date. */
+  dates?: CoupleDateDTO[];
   /** I vostri ricordi: links to the files are valid 7 days. */
   memories?: MemoryDTO[];
   /** Il tuo giardino segreto: only the person's own notes. */

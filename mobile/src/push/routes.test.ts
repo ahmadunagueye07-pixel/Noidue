@@ -14,6 +14,17 @@ describe('routeForPush', () => {
     for (const kind of ['project_step', 'partner_photo', 'photo_saved'])
       expect(routeForPush({ kind })).toBe('/(tabs)/noi');
   });
+  it('mène à Noi pour les rappels de la veille, et relit les dates', () => {
+    for (const kind of [
+      'anniversary_tomorrow',
+      'birthday_tomorrow',
+      'date_tomorrow',
+      'valentine_tomorrow',
+    ]) {
+      expect(routeForPush({ kind })).toBe('/(tabs)/noi');
+      expect(staleAfterPush({ kind })).toEqual(['couple']);
+    }
+  });
   it("l'espace qui change mène aux onglets, qui renvoient au bon écran", () => {
     expect(routeForPush({ kind: 'partner_left' })).toBe('/(tabs)/oggi');
     expect(routeForPush({ kind: 'space_closed' })).toBe('/(tabs)/oggi');
@@ -57,6 +68,10 @@ describe('every kind the server sends', () => {
     'partner_reacted',
     'partner_photo',
     'photo_saved',
+    'anniversary_tomorrow',
+    'birthday_tomorrow',
+    'date_tomorrow',
+    'valentine_tomorrow',
   ];
   it('opens a screen', () => {
     for (const kind of SERVER_KINDS) expect(routeForPush({ kind }), kind).not.toBeNull();

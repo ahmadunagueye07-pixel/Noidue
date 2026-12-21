@@ -63,7 +63,18 @@ describe('Informativa sulla privacy', () => {
       'la vede solo chi è con te nello spazio di coppia',
       'foto del profilo compresa, non sono mai pubblici',
       'quando cambi o togli la foto del profilo, si cancella subito',
-      'il tuo account, la tua foto del profilo e il vostro spazio di coppia',
+      'il tuo account, la tua foto del profilo, il tuo compleanno e il vostro spazio di coppia',
+    ])
+      expect(all).toContain(part);
+  });
+
+  it('tells what « Le vostre date » keep, who sees the birthday, and what leaves with the export', () => {
+    for (const part of [
+      'le date che segnate insieme',
+      'il giorno e il mese del tuo compleanno, mai l',
+      'Lo vede chi è con te nello spazio di coppia',
+      'progetti, date, foto, video',
+      'le vostre date, il tuo compleanno',
     ])
       expect(all).toContain(part);
   });

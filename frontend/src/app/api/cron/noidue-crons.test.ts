@@ -9,6 +9,10 @@ vi.mock('@/lib/server/prisma', () => ({ prisma: {} }));
 const runRitualTick = vi.fn(async () => ({ ritual: 2, reminder: 0 }));
 const runMorningTick = vi.fn(async () => ({ morning: 1 }));
 const calls: string[] = [];
+const runDatesTick = vi.fn(async () => {
+  calls.push('dates');
+  return { dates: 7 };
+});
 const drainPushJobs = vi.fn(async () => {
   calls.push('push');
   return { sent: 3, failed: 0, dead: 0 };
@@ -21,6 +25,7 @@ const drainStoragePurges = vi.fn(async () => {
 });
 vi.mock('@/lib/server/noidue/account', () => ({ purgeClosedCouples: vi.fn(async () => 0) }));
 vi.mock('@/lib/server/noidue/memories', () => ({ purgeExpiredUploads }));
+vi.mock('@/lib/server/noidue/couple-dates', () => ({ runDatesTick }));
 vi.mock('@/lib/server/noidue/storage-purge', () => ({ drainStoragePurges }));
 vi.mock('@/lib/server/noidue/push-delivery', () => ({
   runRitualTick,
@@ -57,6 +62,7 @@ describe('Noidue crons', () => {
       ritual: 2,
       reminder: 0,
       morning: 1,
+      dates: 7,
       sent: 3,
       forgotten: 4,
       uploads: 5,
@@ -65,8 +71,9 @@ describe('Noidue crons', () => {
     expect(runMorningTick).toHaveBeenCalled();
     expect(purgeOldPushJobs).toHaveBeenCalled();
     expect(drainPushJobs).toHaveBeenCalled();
-    // Notifications go out before the (slower) file deletions.
-    expect(calls).toEqual(['push', 'files']);
+    // The eve reminders are queued before the drain, so they leave in the same
+    // run; notifications go out before the (slower) file deletions.
+    expect(calls).toEqual(['dates', 'push', 'files']);
   });
 
   it('push-drain refuses a wrong secret and drains with the right one', async () => {

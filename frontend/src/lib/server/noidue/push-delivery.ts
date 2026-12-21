@@ -56,6 +56,10 @@ const COPPIA_KINDS = new Set([
   'partner_reacted',
   'partner_photo',
   'photo_saved',
+  'anniversary_tomorrow',
+  'birthday_tomorrow',
+  'date_tomorrow',
+  'valentine_tomorrow',
 ]);
 
 export function androidChannelFor(kind: string): 'rituale' | 'coppia' {

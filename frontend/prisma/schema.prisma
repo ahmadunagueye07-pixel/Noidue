@@ -37,6 +37,9 @@ model User {
   // Noidue — foto del profilo : id de l'envoi (MediaUpload) qui a fixé ses
   // clés, users/<id>/photo/<photoId>/ ; null = l'initiale.
   photoId              String?
+  // Noidue — « Le vostre date » : jour et mois du compleanno (MM-DD), jamais
+  // l'année ; le partenaire le voit, comme le prénom. null = pas indiqué.
+  birthday             String?
   // App-wide role. USER is the default; ADMIN unlocks /admin back-office;
   // SUPERADMIN can promote/demote other admins. Bootstrap an initial
   // SUPERADMIN via `pnpm db:make-superadmin <email>` (see scripts).
@@ -68,6 +71,7 @@ model User {
   @@index([email])
   @@index([role])
   @@index([status])
+  @@index([birthday])
 }
 
 // ───────────────────────────────────────────────────────────────────────
@@ -387,6 +391,7 @@ model Couple {
   gameSessions GameSession[]
   memories     Memory[]
   gardenNotes  GardenNote[]
+  dates        CoupleDate[]
 }
 
 model CoupleMember {
@@ -682,4 +687,20 @@ model GardenNote {
 
   @@index([coupleId, userId, createdAt])
   @@index([userId])
+}
+
+// « Le vostre date » : les dates du couple, fêtées chaque année (il primo
+// bacio, il primo appuntamento…). `year` facultative : l'année de la première
+// fois (une année future = la première fois sera ce jour-là).
+model CoupleDate {
+  id        String   @id @default(cuid())
+  coupleId  String
+  couple    Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  title     String
+  monthDay  String // MM-DD ; le 29/02 se fête le 28/02 les années non bissextiles
+  year      Int?
+  createdAt DateTime @default(now())
+
+  @@index([coupleId])
+  @@index([monthDay])
 }

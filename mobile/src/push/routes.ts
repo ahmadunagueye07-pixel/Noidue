@@ -16,7 +16,11 @@ export type PushKind =
   | 'journey_step'
   | 'partner_reacted'
   | 'partner_photo'
-  | 'photo_saved';
+  | 'photo_saved'
+  | 'anniversary_tomorrow'
+  | 'birthday_tomorrow'
+  | 'date_tomorrow'
+  | 'valentine_tomorrow';
 
 export function routeForPush(data: unknown): PushRoute | null {
   const kind = (data as { kind?: unknown } | null | undefined)?.kind;
@@ -33,9 +37,14 @@ export function routeForPush(data: unknown): PushRoute | null {
     case 'morning_mood':
     case 'journey_step':
       return '/(tabs)/oggi';
+    // A step, the day's photos, and « Le vostre date » the day before: all in Noi.
     case 'project_step':
     case 'partner_photo':
     case 'photo_saved':
+    case 'anniversary_tomorrow':
+    case 'birthday_tomorrow':
+    case 'date_tomorrow':
+    case 'valentine_tomorrow':
       return '/(tabs)/noi';
     // The space changed: the tabs send on to the closed space or to the start.
     case 'partner_left':
@@ -60,6 +69,10 @@ export function staleAfterPush(data: unknown): StaleKey[] {
     case 'partner_reacted':
       return ['today', 'archive'];
     case 'project_step':
+    case 'anniversary_tomorrow':
+    case 'birthday_tomorrow':
+    case 'date_tomorrow':
+    case 'valentine_tomorrow':
       return ['couple'];
     case 'partner_photo':
       return ['memories'];

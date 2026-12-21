@@ -19,7 +19,11 @@ export type PushKind =
   | 'journey_step'
   | 'partner_reacted'
   | 'partner_photo'
-  | 'photo_saved';
+  | 'photo_saved'
+  | 'anniversary_tomorrow'
+  | 'birthday_tomorrow'
+  | 'date_tomorrow'
+  | 'valentine_tomorrow';
 
 /** Italian copy, to be proofread by a native speaker. `{nome}` = sender's first name. */
 export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
@@ -68,6 +72,24 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
     title: '{nome} ha aggiunto la sua foto del giorno',
     body: 'Ora è nei vostri ricordi.',
   },
+  // « Le vostre date », the day before. `{anni}` = « 1 anno », « 3 anni ».
+  anniversary_tomorrow: {
+    title: 'Domani è il vostro anniversario',
+    body: '{anni} insieme. Basta un piccolo gesto.',
+  },
+  birthday_tomorrow: {
+    title: 'Domani è il compleanno di {nome}',
+    body: 'Hai ancora oggi per pensare a un piccolo gesto.',
+  },
+  // Never the title of the date: it could be read on a locked screen.
+  date_tomorrow: {
+    title: 'Domani è un giorno speciale per voi',
+    body: "L'avete segnato tra le vostre date, in Noi.",
+  },
+  valentine_tomorrow: {
+    title: 'Domani è San Valentino',
+    body: 'Un piccolo gesto vale più di un grande regalo.',
+  },
 };
 
 /** Screen the app opens when the notification is tapped. */
@@ -87,6 +109,10 @@ const TARGET: Record<PushKind, 'domanda' | 'oggi' | 'noi'> = {
   partner_reacted: 'domanda',
   partner_photo: 'noi',
   photo_saved: 'noi',
+  anniversary_tomorrow: 'noi',
+  birthday_tomorrow: 'noi',
+  date_tomorrow: 'noi',
+  valentine_tomorrow: 'noi',
 };
 
 export interface EnqueuePushInput {

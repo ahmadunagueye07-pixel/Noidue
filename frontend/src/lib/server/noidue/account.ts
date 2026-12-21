@@ -15,6 +15,7 @@ import { exportGarden } from './garden';
 import { exportMemories } from './memories';
 import { exportProfilePhoto } from './profile-photo';
 import { projectsInclude, toProjectDTO } from './project-dto';
+import { toCoupleDateDTO } from './couple-date-dto';
 import { enqueuePush } from './push';
 import { isJourneyTheme, journeyTitle } from './journey-content';
 import { isReactionKind } from './ritual';
@@ -170,6 +171,7 @@ export async function deleteAccount(userId: string, now = new Date()): Promise<v
           avatarUrl: null,
           firstName: null,
           photoId: null,
+          birthday: null,
           pushToken: null,
           appleRefreshToken: null,
           morningMoodTime: null,
@@ -191,13 +193,14 @@ export async function deleteAccount(userId: string, now = new Date()): Promise<v
 export async function exportData(userId: string, now = new Date()): Promise<NoidueExport> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { firstName: true, email: true, photoId: true },
+    select: { firstName: true, email: true, photoId: true, birthday: true },
   });
   if (!user) throw new CoupleError('NOT_FOUND');
   const photo = await exportProfilePhoto(userId, user.photoId);
   const me: NoidueExport['me'] = {
     firstName: user.firstName,
     email: user.email,
+    ...(user.birthday ? { birthday: user.birthday } : {}),
     ...(photo ? { photo } : {}),
   };
   const member = await prisma.coupleMember.findUnique({
@@ -230,6 +233,7 @@ export async function exportData(userId: string, now = new Date()): Promise<Noid
     include: {
       members: { include: { user: { select: { firstName: true } } } },
       projects: projectsInclude,
+      dates: { orderBy: [{ monthDay: 'asc' }, { createdAt: 'asc' }] },
       questions: { orderBy: { day: 'asc' } },
       answers: { orderBy: { day: 'asc' } },
       moods: { orderBy: { day: 'asc' } },
@@ -298,6 +302,7 @@ export async function exportData(userId: string, now = new Date()): Promise<Noid
     })),
     moods: [...moods.values()],
     projects: c.projects.map(toProjectDTO),
+    dates: c.dates.map(toCoupleDateDTO),
     // Photos and videos as links valid 7 days; my secret garden, mine only.
     memories: await exportMemories(c.id, userId, c.timezone, now),
     garden: await exportGarden(c.id, userId),

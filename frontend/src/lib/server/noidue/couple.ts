@@ -6,6 +6,7 @@ import { prisma } from '@/lib/server/prisma';
 import { coupleDay, isCalendarDate, isValidTimeZone } from './day';
 import { displayInviteCode, makeInviteCode, normalizeInviteCode } from './invite-code';
 import { nextCycleStart } from './cycle-math';
+import { toCoupleDateDTO } from './couple-date-dto';
 import { projectsInclude, toProjectDTO } from './project-dto';
 import { enqueuePush } from './push';
 import { planRitualTimeChange, ritualTimeFromTomorrow } from './ritual-time';
@@ -40,6 +41,7 @@ export type CoupleErrorCode =
   | 'OWN_INVITE'
   | 'COUPLE_CLOSED'
   | 'NOT_FOUND'
+  | 'TOO_MANY_DATES'
   | 'INVALID_INPUT';
 
 export const COUPLE_ERROR_STATUS: Record<CoupleErrorCode, number> = {
@@ -53,6 +55,7 @@ export const COUPLE_ERROR_STATUS: Record<CoupleErrorCode, number> = {
   OWN_INVITE: 400,
   COUPLE_CLOSED: 409,
   NOT_FOUND: 404,
+  TOO_MANY_DATES: 409,
   INVALID_INPUT: 400,
 };
 
@@ -71,11 +74,20 @@ export interface CoupleContext {
 const coupleInclude = {
   members: {
     include: {
-      user: { select: { id: true, firstName: true, cycleLastStart: true, cycleLength: true } },
+      user: {
+        select: {
+          id: true,
+          firstName: true,
+          cycleLastStart: true,
+          cycleLength: true,
+          birthday: true,
+        },
+      },
     },
     orderBy: { joinedAt: 'asc' },
   },
   projects: projectsInclude,
+  dates: { orderBy: [{ monthDay: 'asc' }, { createdAt: 'asc' }] },
 } satisfies Prisma.CoupleInclude;
 type CoupleWithMembers = Prisma.CoupleGetPayload<{ include: typeof coupleInclude }>;
 
@@ -106,8 +118,11 @@ function toState(
       // Members come in joinedAt order: the first one opened the space.
       role: c.members[0]?.userId === userId ? 'CREATOR' : 'JOINER',
       cycleShared: !!me?.user.cycleLastStart,
+      birthday: me?.user.birthday ?? null,
     },
-    partner: other ? { id: other.userId, firstName: other.user.firstName } : null,
+    partner: other
+      ? { id: other.userId, firstName: other.user.firstName, birthday: other.user.birthday }
+      : null,
     // Only while they share it, and only the next start.
     partnerCycle:
       theirs?.cycleLastStart && theirs.cycleLength
@@ -121,6 +136,7 @@ function toState(
     city: c.city,
     closed: c.closedAt ? { at: c.closedAt.toISOString(), formerMemberName } : null,
     projects: c.projects.map(toProjectDTO),
+    dates: c.dates.map(toCoupleDateDTO),
   };
 }
 

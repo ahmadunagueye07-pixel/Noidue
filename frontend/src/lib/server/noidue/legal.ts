@@ -56,7 +56,8 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
       paragraphs: [],
       list: [
         "Account: il tuo nome, l'indirizzo email e l'identificativo dell'account Apple o Google con cui accedi. Noidue non usa password.",
-        "Spazio di coppia: il collegamento con il tuo partner, il codice d'invito, l'ora della domanda della sera, il fuso orario e, se li indicate, la data del vostro inizio e la vostra città.",
+        "Spazio di coppia: il collegamento con il tuo partner, il codice d'invito, l'ora della domanda della sera, il fuso orario e, se li indicate, la data del vostro inizio, la vostra città e le date che segnate insieme (per esempio il primo appuntamento).",
+        "Compleanno: se lo indichi, il giorno e il mese del tuo compleanno, mai l'anno. Lo vede chi è con te nello spazio di coppia, che il giorno prima riceve un promemoria.",
         'Contenuti: le risposte alle domande della sera, il meteo che scegli ogni giorno, i gesti come «Ti penso» e i progetti di vita, con le loro tappe, date e somme messe da parte.',
         "Foto e video: la tua foto del profilo, se ne scegli una (la vede solo chi è con te nello spazio di coppia), la foto del giorno e i ricordi che aggiungete, con il titolo, il luogo, la data e le due parole che scrivete. Prima dell'invio il telefono ridisegna ogni foto senza i suoi metadati e cancella dal video la posizione GPS: la posizione non arriva mai sul server. L'app apre la fotocamera o la galleria solo quando scegli tu cosa aggiungere.",
         "Giardino segreto: le note che scrivi solo per te. Sono cifrate nel database, il tuo partner non le vede mai e nell'app si aprono solo con Face ID, l'impronta o il codice di Noidue.",
@@ -109,7 +110,7 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
         'Se il tuo partner esce dallo spazio di coppia, o se ne esci tu, le vostre risposte restano archiviate per 30 giorni, nel caso in cui ci ripensiate. Poi lo spazio si cancella, con tutto ciò che contiene.',
         'Le notifiche già inviate si cancellano dopo 30 giorni.',
         "Quando elimini un ricordo, una foto del giorno o una nota, o quando cambi o togli la foto del profilo, si cancella subito, file compreso: se l'archivio non risponde, il file si cancella al più tardi la sera stessa.",
-        'Se elimini il tuo account, cancelliamo subito il tuo account, la tua foto del profilo e il vostro spazio di coppia, con risposte, meteo, progetti, foto, video e le note del tuo giardino. Le copie di sicurezza tecniche si sovrascrivono entro 30 giorni.',
+        'Se elimini il tuo account, cancelliamo subito il tuo account, la tua foto del profilo, il tuo compleanno e il vostro spazio di coppia, con risposte, meteo, progetti, date, foto, video e le note del tuo giardino. Le copie di sicurezza tecniche si sovrascrivono entro 30 giorni.',
         'I registri tecnici si cancellano automaticamente entro 90 giorni.',
       ],
     },
@@ -117,7 +118,7 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
       title: 'I tuoi diritti',
       paragraphs: ['In ogni momento puoi:'],
       list: [
-        'accedere ai tuoi dati e riceverne una copia: in Impostazioni, «Scarica i vostri ricordi» ti dà un file con risposte, meteo, progetti, le note del tuo giardino e i link per scaricare foto e video, validi 7 giorni;',
+        'accedere ai tuoi dati e riceverne una copia: in Impostazioni, «Scarica i vostri ricordi» ti dà un file con risposte, meteo, progetti, le vostre date, il tuo compleanno, le note del tuo giardino e i link per scaricare foto e video, validi 7 giorni;',
         'correggerli, o chiederci di correggerli;',
         'cancellarli: in Impostazioni, «Elimina il mio account» cancella tutto in un gesto;',
         'limitarne il trattamento o opporti al trattamento basato sul legittimo interesse;',
