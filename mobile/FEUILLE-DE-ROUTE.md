@@ -45,7 +45,11 @@ Les critères de recette du §18 servent de liste de contrôle finale.
 - **Préparation des stores :** la connexion Google native et les réglages de
   construction (EAS) sont prêts. Le guide des comptes est dans [STORES.md](STORES.md).
 - **Essai sur téléphone :** un serveur de test en ligne et une app Android de
-  test, à installer sur votre téléphone (voir [GUIDE.md](GUIDE.md)).
+  test, à installer sur votre téléphone (voir [GUIDE.md](GUIDE.md)). Version du
+  21 décembre : souvenirs, photo du jour, jardin secret et passe design. Elle a
+  été auditée : 44 essais en ligne passent (15 pour la boucle du soir à deux,
+  29 pour les souvenirs), l'app ne contient aucun secret et elle remplace
+  l'ancienne version sans la désinstaller.
 - **Écrans des maquettes :** le Chat (7 états) est gardé pour la V2, votre
   décision du 19 décembre. La V1 compte donc 93 états : 73 sont faits, 2 sont
   commencés et 18 restent à faire. Le détail est juste en dessous.
@@ -131,6 +135,12 @@ appels comme le cahier le permet.
   couple, pour qu'ils puissent tout essayer.
 - **Les questionnaires de confidentialité** des deux stores (App Privacy chez
   Apple, Sécurité des données chez Google).
+- **Juste avant les builds des stores** (relevé par l'audit de l'app de test du
+  21 décembre, sans effet sur elle) : installer 3 correctifs d'Expo sortis
+  depuis (expo 58.1.4, expo-notifications 58.1.12, qui corrige un blocage du
+  trousseau au démarrage sur iPhone, et expo-router 58.1.1), puis retirer
+  l'autorisation Android « afficher par-dessus les autres apps », héritée du
+  modèle d'Expo : l'app ne la demande jamais.
 
 ## 4. Les tranches restantes, dans l'ordre
 
@@ -184,8 +194,12 @@ Giochi et Admin. Le Chat est gardé pour la V2.
 - Essai réel du stockage de test (20 décembre) : un envoi à la bonne taille et
   au bon type est accepté, un envoi trop court ou d'un autre type est refusé, la
   lecture partielle marche, un lien non signé est refusé, la suppression efface.
-- Reste à faire : une nouvelle version de l'app à installer (EAS), car les
-  photos et vidéos ajoutent des modules natifs.
+- Nouvelle app Android de test (21 décembre), avec les modules natifs des
+  photos et vidéos. Essai en ligne sur le serveur de test : un souvenir avec
+  photo, relue à l'identique par l'autre ; un fichier qui ment sur son type est
+  refusé ; une adresse d'envoi déjà utilisée ne remplace rien ; la photo du jour
+  à deux, une seule par personne ; le jardin secret invisible pour le partenaire ;
+  à la suppression du compte, les fichiers sont effacés du stockage.
 
 **Tranche 6 — Giochi** — ✅ terminée (sauf l'achat, tranche 7)
 - Les 10 jeux rangés par envie (Dolce, Piccante, Torride), le quiz « devinez

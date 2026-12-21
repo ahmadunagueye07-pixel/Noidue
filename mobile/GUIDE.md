@@ -102,7 +102,9 @@ ne s'y mélange avec les vraies données.
 
 1. Installez l'APK de test (lien donné par Claude, ou sur expo.dev → projet
    `noidue` → **Builds**). Sur le téléphone, autorisez le navigateur à installer
-   des « applications de sources inconnues » quand Android le demande.
+   des « applications de sources inconnues » quand Android le demande. Une
+   nouvelle version remplace l'ancienne sans la désinstaller (même signature) :
+   la session reste ouverte et l'espace de couple ne change pas.
 2. Ouvrez Noidue, touchez « Accesso di prova », tapez un prénom et le
    **codice di prova**. Les tirets et les majuscules ne comptent pas.
 3. Faites de même sur le deuxième téléphone, puis rejoignez l'espace avec le code
@@ -119,6 +121,24 @@ Comment ça marche :
   test) et `EXPO_PUBLIC_DEV_LOGIN=1` (affiche « Accesso di prova »).
 - Pas de notifications pendant ce test : ni clés Firebase, ni tâches
   automatiques (le plan gratuit de Vercel ne les lance qu'une fois par jour).
+- Mettre à jour le serveur de test : un nouveau déploiement « Preview » du projet
+  `noidue-test`, fait du code enregistré (le dernier commit), où
+  `frontend/vercel.json` est remplacé, pour ce test seulement, par cette version
+  sans tâches automatiques (le plan gratuit refuse celles qui tournent chaque
+  minute) :
+
+  ```json
+  {
+    "regions": ["cle1"],
+    "installCommand": "pnpm install --frozen-lockfile --filter frontend...",
+    "buildCommand": "pnpm run db:migrate:deploy && pnpm run build"
+  }
+  ```
+
+  La région `cle1` est à côté de la base. Les migrations passent pendant la
+  construction, sur la branche « test » seulement. Ensuite, l'adresse
+  `noidue-test-65nq.vercel.app` est rattachée au nouveau déploiement ; l'app de
+  test n'a pas besoin d'être reconstruite.
 - Test automatique à deux contre le serveur de test :
   `APP_URL=https://<serveur-de-test> NOIDUE_DEV_LOGIN_CODE=<code> pnpm smoke:noidue`.
 
