@@ -22,6 +22,16 @@ Les critères de recette du §18 servent de liste de contrôle finale.
 - **Tranche 6, « Giochi » :** terminée, sauf l'achat de l'abonnement (tranche
   7). Elle couvre les jeux rangés par envie, la sfida della settimana, la
   partie à deux « Casa dei sogni » et la page Premium.
+- **Photo de profil (votre demande du 21 décembre) :** faite. Chaque partenaire
+  ajoute, change ou retire sa propre photo depuis Impostazioni ; elle remplace
+  l'initiale partout (Oggi, Noi, Domanda, Impostazioni). Seuls les deux membres
+  de l'espace la voient. Elle suit la personne d'un espace à l'autre, part avec
+  son compte et figure dans son export (la sienne seulement). La page de
+  confidentialité le dit. Audit : 2 problèmes trouvés, 2 corrigés. Le serveur
+  copie désormais chaque fichier reçu, vérifie cette copie et ne montre qu'elle :
+  un fichier renvoyé après coup par le même lien n'atteint jamais l'autre. Les
+  fichiers d'un envoi abandonné sont effacés même si l'espace a été supprimé
+  entre-temps.
 - **Passe design (21 décembre) :** sur toute l'app, sans changer vos
   maquettes. Tous les textes sont assez contrastés, et chaque bouton se touche
   sur au moins 44 points (il reste 4 liens dans une phrase, ce que les règles
@@ -35,7 +45,7 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   trouvés, 28 corrigés, chacun avec un test automatique. La revue de sécurité
   n'a trouvé aucune faille. Les tranches 3, 5 et 6 ont aussi été auditées, et
   ce qui a été trouvé est corrigé.
-- **Tests :** 939 tests côté serveur et 280 côté application, tous verts, plus
+- **Tests :** 967 tests côté serveur et 298 côté application, tous verts, plus
   les parcours rejoués dans un navigateur (Marco, verrou, Noi, Impostazioni,
   souvenirs et jardin secret).
   Le test à deux partenaires passe : la règle d'or est respectée et les

@@ -177,6 +177,25 @@ Limites d'Expo Go : la connexion Apple ou Google, Face ID et les notifications
 push ne marchent que dans une vraie build de l'app (voir [STORES.md](STORES.md)).
 Dans Expo Go, le bouton Google n'apparaît pas.
 
+### Votre photo de profil
+
+Chacun ajoute **sa propre** photo, depuis son propre téléphone : jamais celle de
+l'autre. Avec un seul téléphone, mettez une photo dans Noidue, puis une autre
+dans Noidue 2.
+
+1. Impostazioni → touchez votre rond (ou le lien « Aggiungi la tua foto » juste
+   en dessous).
+2. « Scatta una foto » ou « Scegli dalla galleria ». Le téléphone redessine la
+   photo sans ses informations cachées (lieu, appareil) avant de l'envoyer.
+3. La photo remplace votre initiale partout : Oggi, Noi, Domanda et
+   Impostazioni. Dans l'autre app, elle apparaît à la place de votre initiale.
+4. « Cambia la tua foto » la remplace (l'ancienne est effacée) ; « Rimuovi la
+   foto » fait revenir l'initiale.
+
+Seules les deux personnes de l'espace la voient : jamais la page d'invitation,
+ni un autre couple, ni quelqu'un qui a quitté l'espace. Elle suit la personne si
+elle change d'espace, et part avec son compte.
+
 ## 3. Mettre Noidue en ligne et sur les stores
 
 Tout est expliqué pas à pas dans **[STORES.md](STORES.md)** : les comptes à créer
@@ -195,8 +214,7 @@ affiche le code et les liens vers les stores.
 L'état des lieux complet et la suite sont dans
 **[FEUILLE-DE-ROUTE.md](FEUILLE-DE-ROUTE.md)**.
 
-- Giochi, la photo du jour et le jardin secret ne sont pas encore construits ; le
-  Chat viendra en V2.
+- Le Chat viendra en V2 (votre décision du 19 décembre).
 - **Expo Go** (l'app de test du store) ne suffit pas pour essayer Noidue sur un
   téléphone : la connexion Google y est absente et Apple n'y est pas acceptée
   par le serveur. Il faut une version de test installable (EAS, voir STORES.md)
