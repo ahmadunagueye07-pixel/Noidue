@@ -4,7 +4,7 @@
 charges (§16) n'est pas complète, testée et auditée, sans aucun problème restant.
 Les critères de recette du §18 servent de liste de contrôle finale.
 
-## 1. Où on en est (20 décembre 2026)
+## 1. Où on en est (21 décembre 2026)
 
 - **Tranche 1, « la boucle du soir » :** terminée. Elle couvre Inizio, Oggi,
   Domanda, les notifications, le mode hors ligne et le verrou Face ID.
@@ -22,11 +22,20 @@ Les critères de recette du §18 servent de liste de contrôle finale.
 - **Tranche 6, « Giochi » :** terminée, sauf l'achat de l'abonnement (tranche
   7). Elle couvre les jeux rangés par envie, la sfida della settimana, la
   partie à deux « Casa dei sogni » et la page Premium.
+- **Passe design (21 décembre) :** sur toute l'app, sans changer vos
+  maquettes. Tous les textes sont assez contrastés, et chaque bouton se touche
+  sur au moins 44 points (il reste 4 liens dans une phrase, ce que les règles
+  d'accessibilité acceptent). Le lecteur d'écran lit les boutons, les petits
+  messages et le code de couple. Le réglage « Réduire les animations » du
+  téléphone est respecté partout. Sur tablette ou téléphone pliant, l'app garde
+  une largeur de téléphone, au centre. Les répétitions et le cadre vide de la
+  météo sont retirés, et le petit message apparaît en bas, comme dans la maquette.
+  Cette passe a été auditée : 3 problèmes trouvés, 3 corrigés.
 - **Trois audits complets du code et une revue de sécurité :** 28 problèmes
   trouvés, 28 corrigés, chacun avec un test automatique. La revue de sécurité
   n'a trouvé aucune faille. Les tranches 3, 5 et 6 ont aussi été auditées, et
   ce qui a été trouvé est corrigé.
-- **Tests :** 939 tests côté serveur et 277 côté application, tous verts, plus
+- **Tests :** 939 tests côté serveur et 280 côté application, tous verts, plus
   les parcours rejoués dans un navigateur (Marco, verrou, Noi, Impostazioni,
   souvenirs et jardin secret).
   Le test à deux partenaires passe : la règle d'or est respectée et les

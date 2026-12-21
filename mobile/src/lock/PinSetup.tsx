@@ -81,7 +81,7 @@ export function PinSetup({
       title={choose ? 'Scegli un codice' : 'Ripeti il codice'}
       sub={
         choose
-          ? `${biometrics ? 'Lo userai se il riconoscimento non riesce.' : 'Lo userai per aprire Noidue.'} Resta solo su questo telefono.`
+          ? `${biometrics ? 'Lo userai se il riconoscimento non riesce.' : 'Lo userai per aprire Noidue e il tuo giardino.'} Resta solo su questo telefono.`
           : 'Per essere sicuri.'
       }
       length={typed.length}

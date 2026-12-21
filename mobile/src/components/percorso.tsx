@@ -122,7 +122,7 @@ export function JourneySheet({
             value={phrase}
             onChangeText={(t) => setPhrase(t.slice(0, JOURNEY_PHRASE_MAX))}
             placeholder="Es. Mi è piaciuto quando mi hai aspettata sveglio."
-            placeholderTextColor="rgba(107,94,87,.7)"
+            placeholderTextColor={colors.soft}
             multiline
             maxLength={JOURNEY_PHRASE_MAX}
             style={styles.field}

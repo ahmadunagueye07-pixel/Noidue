@@ -38,6 +38,9 @@ export default function Archivio() {
   const partner = couple?.partner?.firstName ?? '';
   const err =
     archive.error instanceof ApiError ? archive.error.code : archive.error ? 'UNKNOWN' : null;
+  // Themes to filter only once there is something to filter (or one is chosen):
+  // never shown while loading and then taken away from an empty archive.
+  const showThemes = !!tema || items.length > 0;
 
   const header = (
     <View>
@@ -54,26 +57,28 @@ export default function Archivio() {
       </Text>
       {head.together && !tema ? <Text style={styles.sub}>{head.together}</Text> : null}
       {head.streak && !tema ? <Text style={styles.sub}>{head.streak}</Text> : null}
-      <View style={styles.chips}>
-        {TEMI.map((t) => {
-          const on = tema === t;
-          return (
-            <Pressable
-              key={t}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              onPress={() => setTema(on ? null : t)}
-              style={styles.chipHit}
-            >
-              <View style={[styles.chip, on ? styles.chipOn : styles.chipOff]}>
-                <Text style={[styles.chipText, { color: on ? colors.cream : colors.bordeaux }]}>
-                  {t}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
+      {showThemes ? (
+        <View style={styles.chips}>
+          {TEMI.map((t) => {
+            const on = tema === t;
+            return (
+              <Pressable
+                key={t}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                onPress={() => setTema(on ? null : t)}
+                style={styles.chipHit}
+              >
+                <View style={[styles.chip, on ? styles.chipOn : styles.chipOff]}>
+                  <Text style={[styles.chipText, { color: on ? colors.cream : colors.bordeaux }]}>
+                    {t}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
       {err ? (
         <Notice text={messageFor(err)} action="Riprova" onAction={() => void archive.refetch()} />
       ) : null}
@@ -218,6 +223,7 @@ const styles = StyleSheet.create({
   rowFoot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   reread: { flex: 1, fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: colors.bordeaux },
   empty: {
+    marginTop: 8,
     paddingVertical: 22,
     paddingHorizontal: 18,
     borderRadius: 20,

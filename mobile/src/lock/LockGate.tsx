@@ -365,28 +365,31 @@ export function LockGate({ children }: { children: ReactNode }) {
         }}
       >
         <View style={st.modal}>
-          {request?.kind === 'setup' ? (
-            <PinSetup
-              key={request.id}
-              biometrics={kind !== 'none'}
-              onDone={onSetupDone}
-              onCancel={cancel}
-            />
-          ) : request ? (
-            <LockScreen
-              key={request.id}
-              purpose={request.kind}
-              // The garden asked the sensor already: the code comes first there.
-              auto={request.kind === 'unlock' ? request.auto : request.kind === 'disable'}
-              kind={kind}
-              copy={biometricCopy(kind, Platform.OS)}
-              partner={partner}
-              authenticate={authenticate}
-              onSuccess={() => void onVerified()}
-              {...(request.kind !== 'unlock' ? { onCancel: cancel } : {})}
-              onSignOut={signOutFor}
-            />
-          ) : null}
+          {/* On a tablet, the lock keeps a phone's width, in the middle. */}
+          <View style={st.modalColumn}>
+            {request?.kind === 'setup' ? (
+              <PinSetup
+                key={request.id}
+                biometrics={kind !== 'none'}
+                onDone={onSetupDone}
+                onCancel={cancel}
+              />
+            ) : request ? (
+              <LockScreen
+                key={request.id}
+                purpose={request.kind}
+                // The garden asked the sensor already: the code comes first there.
+                auto={request.kind === 'unlock' ? request.auto : request.kind === 'disable'}
+                kind={kind}
+                copy={biometricCopy(kind, Platform.OS)}
+                partner={partner}
+                authenticate={authenticate}
+                onSuccess={() => void onVerified()}
+                {...(request.kind !== 'unlock' ? { onCancel: cancel } : {})}
+                onSignOut={signOutFor}
+              />
+            ) : null}
+          </View>
         </View>
       </Modal>
     </LockCtx.Provider>
@@ -395,5 +398,6 @@ export function LockGate({ children }: { children: ReactNode }) {
 
 const st = StyleSheet.create({
   cover: { backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center' },
-  modal: { flex: 1, backgroundColor: colors.cream },
+  modal: { flex: 1, alignItems: 'center', backgroundColor: colors.cream },
+  modalColumn: { flex: 1, width: '100%', maxWidth: 640 },
 });

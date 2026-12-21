@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { X } from './icons';
+import { useSheetAnimation } from './motion';
 
 export function Sheet({
   open,
@@ -31,13 +32,19 @@ export function Sheet({
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const animation = useSheetAnimation();
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={open} transparent animationType={animation} onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Pressable style={sheet.scrim} onPress={onClose} accessibilityLabel="Chiudi" />
+        <Pressable
+          style={sheet.scrim}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Chiudi"
+        />
         <View accessibilityViewIsModal style={[sheet.sheet, { paddingBottom: insets.bottom + 24 }]}>
           <View style={sheet.grabber} />
           {label ? <Text style={sheet.label}>{label}</Text> : null}
@@ -96,11 +103,17 @@ export function ConfirmSheet({
   children?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const animation = useSheetAnimation();
   // While the server works, the sheet stays: no second tap, no half-closed state.
   const close = busy ? () => undefined : onClose;
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
-      <Pressable style={sheet.scrim} onPress={close} accessibilityLabel={cancel} />
+    <Modal visible={open} transparent animationType={animation} onRequestClose={close}>
+      <Pressable
+        style={sheet.scrim}
+        onPress={close}
+        accessibilityRole="button"
+        accessibilityLabel={cancel}
+      />
       <View accessibilityViewIsModal style={[sheet.sheet, { paddingBottom: insets.bottom + 24 }]}>
         <View style={[sheet.grabber, { marginBottom: 14 }]} />
         <Text style={[sheet.title, { flex: 0 }]} accessibilityRole="header">
@@ -170,7 +183,11 @@ const confirmSt = StyleSheet.create({
 
 export const sheet = StyleSheet.create({
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(43,33,30,.34)' },
+  // On a tablet, the sheet keeps a phone's width, in the middle.
   sheet: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
     marginTop: 'auto',
     maxHeight: '92%',
     paddingTop: 10,

@@ -45,7 +45,7 @@ export default function Giochi() {
   const giochi = useGiochi();
   const played = usePlayed();
   const sfida = useSfida();
-  const toast = useToast();
+  const toast = useToast({ tabs: true });
   const [filter, setFilter] = useState<Filter>('Tutti');
   const [sheet, setSheet] = useState<GameDTO | null>(null);
   const [paywall, setPaywall] = useState(false);

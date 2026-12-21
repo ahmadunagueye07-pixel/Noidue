@@ -10,6 +10,7 @@ import { ApiError } from '../../api/client';
 import type { CoupleState } from '../../api/types';
 import { Copy, HourglassMedium, WhatsappLogo, WifiSlash } from '../../components/icons';
 import { Initial, InviteSheet, StepHeader, useToast } from '../../components/inizio';
+import { useReducedMotion } from '../../components/motion';
 import {
   Eyebrow,
   H1,
@@ -30,7 +31,8 @@ export default function Collega() {
   const insets = useSafeAreaInsets();
   const { api, me } = useSession();
   const qc = useQueryClient();
-  const toast = useToast();
+  // The toast shows above the two buttons at the bottom.
+  const toast = useToast({ bottom: insets.bottom + 140 });
   const [sheet, setSheet] = useState(false);
   const [partnerName, setPartnerName] = useState('');
   const [sent, setSent] = useState(false);
@@ -199,7 +201,9 @@ function Waiting(props: {
   onResend: () => void;
 }) {
   const pulse = useRef(new Animated.Value(0)).current;
+  const reduce = useReducedMotion();
   useEffect(() => {
+    if (reduce) return;
     const loop = Animated.loop(
       Animated.timing(pulse, {
         toValue: 1,
@@ -209,8 +213,11 @@ function Waiting(props: {
       }),
     );
     loop.start();
-    return () => loop.stop();
-  }, [pulse]);
+    return () => {
+      loop.stop();
+      pulse.setValue(0);
+    };
+  }, [pulse, reduce]);
   const name = props.partner || 'il tuo partner';
   return (
     <>

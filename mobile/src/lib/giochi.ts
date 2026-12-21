@@ -62,20 +62,20 @@ export interface SfidaView {
   won: boolean;
 }
 
-/** « 1 sera su 3 · la prima, martedì », « 2 sere su 3 · anche stasera ». */
+/** « 0 sere su 3 », « 1 sera su 3 · la prima, martedì », « 2 sere su 3 · anche stasera ». */
 export function sfidaView(v: GiochiDTO): SfidaView {
   const { days, target } = v.sfida;
   const done = Math.min(days.length, target);
   const tonight = days.includes(v.day);
   const won = done >= target;
   const n = `${done} ${done === 1 ? 'sera' : 'sere'} su ${target}`;
-  let line: string;
-  if (won) line = n;
-  else if (tonight) line = `${n} · anche stasera`;
-  else if (done) {
+  // Won or not started: the count alone (the card's corner already says « Fino a domenica »).
+  let line = n;
+  if (!won && tonight) line = `${n} · anche stasera`;
+  else if (!won && done) {
     const [y, m, d] = days[0]!.split('-').map(Number) as [number, number, number];
     line = `${n} · la prima, ${GIORNI[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}`;
-  } else line = `${n} · fino a domenica`;
+  }
   return {
     done,
     segs: Array.from({ length: target }, (_, i) => i < done),

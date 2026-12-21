@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     fontFamily: 'CormorantGaramond_600SemiBold_Italic',
     fontSize: 21,
     letterSpacing: 0.6,
-    color: colors.terracotta,
+    color: colors.terracottaText,
   },
   promise: {
     marginTop: 18,

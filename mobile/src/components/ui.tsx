@@ -272,7 +272,7 @@ export function Field({ label, ...input }: { label: string } & TextInputProps) {
     <View style={{ gap: 6 }}>
       <Text style={s.fieldLabel}>{label}</Text>
       <TextInput
-        placeholderTextColor="rgba(107,94,87,.6)"
+        placeholderTextColor={colors.soft}
         accessibilityLabel={label}
         {...input}
         onFocus={(e) => {

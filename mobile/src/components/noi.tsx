@@ -54,6 +54,7 @@ import {
   Users,
 } from './icons';
 import { MOOD_ICON, SKY_ICON } from './oggi';
+import { useReducedMotion } from './motion';
 import { Monogram, TextButton } from './ui';
 
 const GOLD = 'rgba(201,168,106,.55)';
@@ -478,9 +479,14 @@ export function MeteoNoi({
 
 function Bar({ pct }: { pct: number }) {
   const w = useRef(new Animated.Value(pct)).current;
+  const reduce = useReducedMotion();
   useEffect(() => {
-    Animated.timing(w, { toValue: pct, duration: 400, useNativeDriver: false }).start();
-  }, [pct, w]);
+    Animated.timing(w, {
+      toValue: pct,
+      duration: reduce ? 0 : 400,
+      useNativeDriver: false,
+    }).start();
+  }, [pct, w, reduce]);
   return (
     <View style={st.bar}>
       <Animated.View
@@ -571,6 +577,7 @@ function StepRow({
 
 function Celebration({ text }: { text: string }) {
   const o = useRef(new Animated.Value(0)).current;
+  const reduce = useReducedMotion();
   useEffect(() => {
     Animated.timing(o, { toValue: 1, duration: 320, useNativeDriver: true }).start();
   }, [o]);
@@ -582,7 +589,9 @@ function Celebration({ text }: { text: string }) {
         st.celebration,
         {
           opacity: o,
-          transform: [{ translateY: o.interpolate({ inputRange: [0, 1], outputRange: [-6, 0] }) }],
+          transform: reduce
+            ? []
+            : [{ translateY: o.interpolate({ inputRange: [0, 1], outputRange: [-6, 0] }) }],
         },
       ]}
     >
@@ -628,9 +637,14 @@ export function ProjectCard({
 }) {
   const I = PROJECT_ICON[project.type];
   const rot = useRef(new Animated.Value(open ? 1 : 0)).current;
+  const reduce = useReducedMotion();
   useEffect(() => {
-    Animated.timing(rot, { toValue: open ? 1 : 0, duration: 300, useNativeDriver: true }).start();
-  }, [open, rot]);
+    Animated.timing(rot, {
+      toValue: open ? 1 : 0,
+      duration: reduce ? 0 : 300,
+      useNativeDriver: true,
+    }).start();
+  }, [open, rot, reduce]);
   const allDone = progress.total > 0 && progress.current === -1;
   return (
     <View
@@ -834,7 +848,12 @@ export function PracticalCards({
 
 export function NoiSkeleton() {
   const o = useRef(new Animated.Value(0.5)).current;
+  const reduce = useReducedMotion();
   useEffect(() => {
+    if (reduce) {
+      o.setValue(0.75);
+      return;
+    }
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(o, { toValue: 1, duration: 700, useNativeDriver: true }),
@@ -843,7 +862,7 @@ export function NoiSkeleton() {
     );
     loop.start();
     return () => loop.stop();
-  }, [o]);
+  }, [o, reduce]);
   const bone = { backgroundColor: 'rgba(107,94,87,.14)' };
   return (
     <Animated.View
@@ -891,7 +910,8 @@ const st = StyleSheet.create({
     color: colors.bordeaux,
     textAlign: 'center',
   },
-  storyBtn: { minHeight: 32, justifyContent: 'center', paddingHorizontal: 8 },
+  // 44 to touch, the same 32 on screen: the margins give the extra back.
+  storyBtn: { minHeight: 44, marginVertical: -6, justifyContent: 'center', paddingHorizontal: 8 },
   story: { fontFamily: 'Nunito_400Regular', fontSize: 14, color: colors.soft, textAlign: 'center' },
   storyAdd: {
     fontFamily: 'Nunito_800ExtraBold',
@@ -1050,7 +1070,7 @@ const st = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: 'rgba(201,168,106,.45)',
   },
-  weekRow: { marginTop: 8, flexDirection: 'row', gap: 2 },
+  weekRow: { marginTop: 8, flexDirection: 'row' },
   weekCell: { flex: 1, minWidth: 0, height: 64, alignItems: 'center', gap: 4 },
   todayRing: {
     width: 42,

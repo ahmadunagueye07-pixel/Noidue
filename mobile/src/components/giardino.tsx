@@ -45,7 +45,10 @@ export function GardenModal({
       statusBarTranslucent
       onRequestClose={() => onLock(false)}
     >
-      {open ? <Garden partnerName={partnerName} onLock={onLock} /> : null}
+      {/* On a tablet, the garden keeps a phone's width, in the middle. */}
+      <View style={g.page}>
+        {open ? <Garden partnerName={partnerName} onLock={onLock} /> : null}
+      </View>
     </Modal>
   );
 }
@@ -61,7 +64,9 @@ function Garden({
   const notes = useGarden(true);
   const add = useAddGardenNote();
   const del = useDeleteGardenNote();
-  const toast = useToast();
+  // The note bar sits at the bottom: the toast shows just above it.
+  const [barHeight, setBarHeight] = useState(0);
+  const toast = useToast({ bottom: barHeight });
   const [draft, setDraft] = useState('');
   const [hint, setHint] = useState('');
   const [asking, setAsking] = useState<string | null>(null);
@@ -191,7 +196,10 @@ function Garden({
             {hint}
           </Text>
         ) : null}
-        <View style={[g.bar, { paddingBottom: insets.bottom + 10 }]}>
+        <View
+          style={[g.bar, { paddingBottom: insets.bottom + 10 }]}
+          onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
+        >
           <TextInput
             value={draft}
             onChangeText={(v) => {
@@ -199,7 +207,7 @@ function Garden({
               setHint('');
             }}
             placeholder="Scrivi una nota per te…"
-            placeholderTextColor="rgba(107,94,87,.6)"
+            placeholderTextColor={colors.soft}
             accessibilityLabel="Nuova nota"
             maxLength={GARDEN_MAX}
             multiline
@@ -287,7 +295,8 @@ function Note({
 }
 
 const g = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.cream },
+  page: { flex: 1, alignItems: 'center', backgroundColor: colors.cream },
+  screen: { flex: 1, width: '100%', maxWidth: 640, backgroundColor: colors.cream },
   top: {
     paddingHorizontal: 12,
     flexDirection: 'row',

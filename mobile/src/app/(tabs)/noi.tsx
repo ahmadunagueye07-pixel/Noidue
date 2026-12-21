@@ -38,6 +38,7 @@ import type { AlbumEntryDTO, LifeProjectDTO, Mood, ProjectStepDTO } from '../../
 import { GardenModal } from '../../components/giardino';
 import { WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
+import { useReducedMotion } from '../../components/motion';
 import {
   MeteoNoi,
   NoiHeader,
@@ -103,7 +104,8 @@ export default function Noi() {
   const couple = useCouple();
   const today = useToday();
   const myCycle = useMyCycle();
-  const toast = useToast();
+  const toast = useToast({ tabs: true });
+  const reduceMotion = useReducedMotion();
   const lock = useLock();
 
   const setMood = useSetMood();
@@ -220,7 +222,7 @@ export default function Noi() {
 
   // ── Projets ──
   const toggle = (id: string) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setOpenId(opened === id ? null : id);
   };
   const celebrateFor = (projectId: string) => {

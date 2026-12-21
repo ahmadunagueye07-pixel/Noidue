@@ -54,7 +54,7 @@ export default function Domanda() {
   const couple = useCouple().data;
   const seal = useSealAnswer();
   const tiPenso = useTiPenso();
-  const toast = useToast();
+  const toast = useToast({ tabs: true });
   const react = useReact();
   const { rituale } = useLocalSearchParams<{ rituale?: string }>();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -197,7 +197,7 @@ export default function Domanda() {
                 value={draft?.text ?? ''}
                 onChangeText={updateDraft}
                 placeholder="La tua risposta…"
-                placeholderTextColor="rgba(107,94,87,.75)"
+                placeholderTextColor={colors.soft}
                 accessibilityLabel="La tua risposta"
                 multiline
                 maxLength={5000}

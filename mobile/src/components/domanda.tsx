@@ -8,6 +8,7 @@ import { nextReaction, partnerReactionLine, REACTIONS, reactionLabel } from '../
 import type { VeilModel } from '../lib/sealed';
 import { colors } from '../theme/colors';
 import { Feather, HandHeart, Heart, LockSimple, Quotes, Smiley, X } from './icons';
+import { useReducedMotion, useSheetAnimation } from './motion';
 import { PrimaryButton, TextButton } from './ui';
 
 const CARD = {
@@ -127,6 +128,7 @@ export function RevealedAnswers(props: {
   onReact?: ((kind: ReactionKind | null) => void) | undefined;
 }) {
   const o = useRef(new Animated.Value(0)).current;
+  const reduce = useReducedMotion();
   useEffect(() => {
     Animated.timing(o, { toValue: 1, duration: 400, useNativeDriver: true }).start();
   }, [o]);
@@ -134,7 +136,9 @@ export function RevealedAnswers(props: {
     <Animated.View
       style={{
         opacity: o,
-        transform: [{ translateY: o.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
+        transform: reduce
+          ? []
+          : [{ translateY: o.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
       }}
     >
       <Text style={styles.revealTitle}>Ora potete leggervi</Text>
@@ -258,9 +262,15 @@ export function ConfirmSeal({
   busy: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const animation = useSheetAnimation();
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onCancel}>
-      <Pressable style={styles.scrim} onPress={onCancel} accessibilityLabel="Chiudi" />
+    <Modal visible={open} transparent animationType={animation} onRequestClose={onCancel}>
+      <Pressable
+        style={styles.scrim}
+        onPress={onCancel}
+        accessibilityRole="button"
+        accessibilityLabel="Chiudi"
+      />
       <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]}>
         <View style={styles.grabber} />
         <View style={styles.sheetHead}>
@@ -410,7 +420,11 @@ const styles = StyleSheet.create({
     color: colors.bordeaux,
   },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(43,33,30,.34)' },
+  // On a tablet, the sheet keeps a phone's width, in the middle.
   sheet: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
     marginTop: 'auto',
     paddingTop: 10,
     paddingHorizontal: 20,

@@ -16,8 +16,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import { useCasa, usePickCasa, useStartCasa } from '../../api/hooks';
 import { Dot } from '../../components/domanda';
-import { ChatCircle, CheckCircle, LockSimple, X } from '../../components/icons';
-import { Notice, PrimaryButton } from '../../components/ui';
+import { ChatCircle, CheckCircle, HouseLine, LockSimple, X } from '../../components/icons';
+import { useReducedMotion } from '../../components/motion';
+import { IconBubble, Notice, PrimaryButton } from '../../components/ui';
 import { messageFor } from '../../lib/errors.it';
 import { casaEnd, casaPhase, casaSeenOnOpen } from '../../lib/giochi';
 import { useCouple, useSession } from '../../state/session';
@@ -57,6 +58,7 @@ export default function CasaDeiSogni() {
   useEffect(() => setWaiting(isWaiting), [isWaiting]);
 
   const reveal = useRef(new Animated.Value(0)).current;
+  const reduceMotion = useReducedMotion();
   const revealKey = phase?.kind === 'reveal' ? phase.round : -1;
   useEffect(() => {
     reveal.setValue(0);
@@ -81,7 +83,11 @@ export default function CasaDeiSogni() {
   } else if (intro || !casa || !phase) {
     content = (
       <View>
-        <Text style={styles.h1}>Casa dei sogni</Text>
+        {/* The same house as on the game's card in Giochi. */}
+        <View style={{ marginTop: 8 }}>
+          <IconBubble icon={HouseLine} size={56} bg="rgba(233,195,192,.4)" />
+        </View>
+        <Text style={[styles.h1, { marginTop: 18 }]}>Casa dei sogni</Text>
         <Text style={styles.lead}>
           Tre stanze, una scelta a testa. Ognuno sceglie in segreto: poi scoprite dove vi
           incontrate.
@@ -174,9 +180,13 @@ export default function CasaDeiSogni() {
           <Animated.View
             style={{
               opacity: reveal,
-              transform: [
-                { translateY: reveal.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) },
-              ],
+              transform: reduceMotion
+                ? []
+                : [
+                    {
+                      translateY: reveal.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }),
+                    },
+                  ],
             }}
           >
             <View style={styles.answer}>

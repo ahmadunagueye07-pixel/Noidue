@@ -98,8 +98,8 @@ describe('sfida della settimana', () => {
     expect(won).toMatchObject({ done: 3, line: '3 sere su 3', canMark: false, won: true });
   });
 
-  it('nothing yet: until Sunday', () => {
-    expect(sfidaView(giochi()).line).toBe('0 sere su 3 · fino a domenica');
+  it('nothing yet: just the count (the card already says « Fino a domenica »)', () => {
+    expect(sfidaView(giochi()).line).toBe('0 sere su 3');
   });
 });
 

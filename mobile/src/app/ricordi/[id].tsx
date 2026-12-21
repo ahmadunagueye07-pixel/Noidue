@@ -101,7 +101,9 @@ function MediaBlock({
         </View>
       )}
       {who ? <Text style={st.who}>{who}</Text> : null}
-      {memory.caption ? <Text style={st.caption}>«{memory.caption}»</Text> : null}
+      {memory.caption ? (
+        <Text style={[st.caption, { marginTop: who ? 2 : 10 }]}>«{memory.caption}»</Text>
+      ) : null}
       {Platform.OS === 'web' ? null : (
         <TextButton
           label={sharing ? 'Un attimo…' : 'Condividi'}
@@ -207,11 +209,15 @@ export default function Ricordo() {
             accessibilityRole="button"
             accessibilityHint="I ricordi di questo progetto"
             onPress={() => router.push({ pathname: '/ricordi', params: { progetto: project.id } })}
-            style={({ pressed }) => [st.project, pressed && { opacity: 0.8 }]}
+            style={st.projectHit}
           >
-            <Text style={st.projectText} numberOfLines={1}>
-              {`Progetto · ${project.title}`}
-            </Text>
+            {({ pressed }) => (
+              <View style={[st.project, pressed && { opacity: 0.8 }]}>
+                <Text style={st.projectText} numberOfLines={1}>
+                  {`Progetto · ${project.title}`}
+                </Text>
+              </View>
+            )}
           </Pressable>
         ) : null}
         {blocks.map((b) => (
@@ -342,10 +348,15 @@ const st = StyleSheet.create({
     lineHeight: 18,
     color: colors.soft,
   },
-  project: {
-    marginTop: 10,
+  // A 32-point pill in a 44-point touch area.
+  projectHit: {
+    marginTop: 4,
     alignSelf: 'flex-start',
     maxWidth: '100%',
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  project: {
     minHeight: 32,
     paddingHorizontal: 12,
     borderRadius: 16,
@@ -363,12 +374,12 @@ const st = StyleSheet.create({
   },
   ghost: { backgroundColor: 'rgba(237,227,213,.6)' },
   who: { marginTop: 8, fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.ink },
+  // The words that go with a memory read like the answers: Cormorant italic.
   caption: {
-    marginTop: 2,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.soft,
+    fontFamily: 'CormorantGaramond_500Medium_Italic',
+    fontSize: 19,
+    lineHeight: 25,
+    color: colors.inkSoft,
   },
   actions: { marginTop: 18, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
 });

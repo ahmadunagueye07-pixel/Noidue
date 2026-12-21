@@ -2,6 +2,7 @@
 import { router, useCanGoBack } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  AccessibilityInfo,
   Animated,
   Image,
   Keyboard,
@@ -19,8 +20,10 @@ import {
 import type { Icon } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { codeCells, inviteMessage, normalizeCodeInput, whatsappUrls } from '../lib/invite';
+import { toastDuration } from '../lib/toast';
 import { colors } from '../theme/colors';
 import { CaretLeft, WhatsappLogo, X } from './icons';
+import { useReducedMotion, useSheetAnimation } from './motion';
 import { Eyebrow, Field, H1, IconBubble, Lead, PrimaryButton } from './ui';
 
 // ── « Passo N di 4 » + barre dorée ─────────────────────────────────────────
@@ -123,34 +126,65 @@ export async function openWhatsApp(text: string): Promise<void> {
 }
 
 // ── Toast bordeaux ─────────────────────────────────────────────────────────
+// Comme la maquette : en bas, au-dessus des onglets ou du bord de l'écran ;
+// en haut si le clavier est ouvert quand il apparaît, pour n'être jamais caché.
+// Sa place est choisie à ce moment-là et ne bouge plus : un clavier qui se
+// ferme pendant qu'il est affiché ne le fait pas sauter. Lu à voix haute :
+// région « live » sur Android et le web, annonce sur iOS.
 
-export function useToast() {
-  const [text, setText] = useState('');
+export function useToast({
+  tabs = false,
+  bottom,
+}: {
+  /** Écran d'onglet : la barre d'onglets est déjà sous l'écran. */
+  tabs?: boolean;
+  /** Place prise en bas par l'écran lui-même (barre de saisie…). */
+  bottom?: number;
+} = {}) {
+  const insets = useSafeAreaInsets();
+  const reduce = useReducedMotion();
+  const [{ text, top }, setToast] = useState({ text: '', top: false });
   const o = useRef(new Animated.Value(0)).current;
   const t = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (t.current && clearTimeout(t.current)), []);
   const show = (msg: string) => {
-    setText(msg);
-    Animated.timing(o, { toValue: 1, duration: 200, useNativeDriver: true }).start();
+    setToast({ text: msg, top: Keyboard.isVisible() });
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(msg);
+    Animated.timing(o, { toValue: 1, duration: 220, useNativeDriver: true }).start();
     if (t.current) clearTimeout(t.current);
     t.current = setTimeout(
-      () => Animated.timing(o, { toValue: 0, duration: 250, useNativeDriver: true }).start(),
-      1800,
+      () => Animated.timing(o, { toValue: 0, duration: 220, useNativeDriver: true }).start(),
+      toastDuration(msg),
     );
   };
-  useEffect(() => () => void (t.current && clearTimeout(t.current)), []);
+  const place = top
+    ? { top: insets.top + 12 }
+    : { bottom: (bottom ?? (tabs ? 0 : insets.bottom)) + 16 };
   const node = (
     <Animated.View
       pointerEvents="none"
       accessibilityLiveRegion="polite"
       style={[
-        st.toast,
+        st.toastRow,
+        place,
         {
           opacity: o,
-          transform: [{ translateY: o.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }],
+          transform: reduce
+            ? []
+            : [
+                {
+                  translateY: o.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [top ? -8 : 8, 0],
+                  }),
+                },
+              ],
         },
       ]}
     >
-      <Text style={st.toastText}>{text}</Text>
+      <View style={st.toast}>
+        <Text style={st.toastText}>{text}</Text>
+      </View>
     </Animated.View>
   );
   return { show, node };
@@ -172,13 +206,16 @@ export function CodeInput({
   const ref = useRef<React.ComponentRef<typeof TextInput>>(null);
   const cells = codeCells(value);
   return (
-    <Pressable
-      onPress={() => ref.current?.focus()}
-      style={st.codeRow}
-      accessibilityLabel="Codice di coppia"
-    >
+    // The field covers the cells: a screen reader reads and edits it directly,
+    // and skips the cells, which only show what the field holds.
+    <Pressable onPress={() => ref.current?.focus()} style={st.codeRow} accessible={false}>
       {cells.map((c, i) => (
-        <View key={i} style={st.codeCellWrap}>
+        <View
+          key={i}
+          style={st.codeCellWrap}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
           {c.sep === '&' ? <Text style={st.amp}>&</Text> : null}
           {c.sep === '-' ? <View style={st.dash} /> : null}
           <View
@@ -236,6 +273,7 @@ export function InviteSheet({
   onSent: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const animation = useSheetAnimation();
   const text = inviteMessage(partner, url);
   const send = async () => {
     Keyboard.dismiss();
@@ -243,12 +281,17 @@ export function InviteSheet({
     onSent();
   };
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={open} transparent animationType={animation} onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
       >
-        <Pressable style={st.scrim} onPress={onClose} accessibilityLabel="Chiudi" />
+        <Pressable
+          style={st.scrim}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Chiudi"
+        />
         <View accessibilityViewIsModal style={[st.sheet, { paddingBottom: insets.bottom + 24 }]}>
           <View style={st.grabber} />
           <View style={st.sheetHead}>
@@ -370,11 +413,9 @@ const st = StyleSheet.create({
     lineHeight: 21,
     color: colors.soft,
   },
+  toastRow: { position: 'absolute', left: 20, right: 20, zIndex: 30, alignItems: 'center' },
   toast: {
-    position: 'absolute',
-    top: 122,
-    alignSelf: 'center',
-    zIndex: 30,
+    maxWidth: 340,
     paddingVertical: 10,
     paddingHorizontal: 18,
     borderRadius: 20,
@@ -385,7 +426,13 @@ const st = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 4,
   },
-  toastText: { fontFamily: 'Nunito_700Bold', fontSize: 14, color: colors.cream },
+  toastText: {
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.cream,
+    textAlign: 'center',
+  },
   codeRow: {
     marginTop: 32,
     flexDirection: 'row',
@@ -420,7 +467,11 @@ const st = StyleSheet.create({
     fontSize: 16,
   },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(43,33,30,.34)' },
+  // On a tablet, the sheet keeps a phone's width, in the middle.
   sheet: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
     marginTop: 'auto',
     paddingTop: 10,
     paddingHorizontal: 20,

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Heart } from '../components/icons';
+import { useReducedMotion } from '../components/motion';
 import { registerPush } from '../lib/push';
 import { useSession } from '../state/session';
 import { colors } from '../theme/colors';
@@ -74,16 +75,20 @@ export function PushHandlers() {
 function HeartBurst({ text, onDone }: { text: string; onDone: () => void }) {
   const v = useRef(new Animated.Value(0)).current;
   const insets = useSafeAreaInsets();
+  const reduce = useReducedMotion();
+  // Played once, as it starts: a change of the setting applies to the next heart.
   useEffect(() => {
     const anim = Animated.sequence([
-      Animated.spring(v, { toValue: 1, useNativeDriver: true, friction: 5 }),
+      reduce
+        ? Animated.timing(v, { toValue: 1, duration: 220, useNativeDriver: true })
+        : Animated.spring(v, { toValue: 1, useNativeDriver: true, friction: 5 }),
       Animated.delay(1400),
       Animated.timing(v, { toValue: 0, duration: 350, useNativeDriver: true }),
     ]);
     anim.start(({ finished }) => finished && onDone());
     return () => anim.stop();
   }, [v, onDone]);
-  const scale = v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
+  const scale = v.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 1 : 0.6, 1] });
   return (
     <View
       pointerEvents="none"

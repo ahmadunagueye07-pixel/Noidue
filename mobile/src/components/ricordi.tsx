@@ -654,9 +654,10 @@ const st = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(43,33,30,.45)',
+    // Even over a white sky, the cream « +N » keeps 3:1 (large bold text).
+    backgroundColor: 'rgba(43,33,30,.6)',
   },
-  moreText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 18, color: colors.cream },
+  moreText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 20, color: colors.cream },
   addLine: {
     alignSelf: 'flex-start',
     minHeight: 44,

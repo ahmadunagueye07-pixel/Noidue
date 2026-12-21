@@ -48,7 +48,7 @@ export default function Oggi() {
   const couple = useCouple().data;
   const setMood = useSetMood();
   const tiPenso = useTiPenso();
-  const toast = useToast();
+  const toast = useToast({ tabs: true });
   const [moodOpen, setMoodOpen] = useState(false);
   const [ritualStep, setRitualStep] = useState(false);
   const [sweetOpen, setSweetOpen] = useState(false);

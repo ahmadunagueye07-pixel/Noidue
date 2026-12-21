@@ -24,7 +24,8 @@ export default function SpazioChiuso() {
   const couple = useCouple({ poll: 60_000 });
   const leave = useLeaveCouple();
   const exportMemories = useExportMemories();
-  const toast = useToast();
+  // The toast shows above the two buttons at the bottom.
+  const toast = useToast({ bottom: insets.bottom + 124 });
   const [confirm, setConfirm] = useState(false);
 
   if (!signedIn) return <Redirect href="/" />;

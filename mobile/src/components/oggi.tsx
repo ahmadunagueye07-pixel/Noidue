@@ -31,6 +31,7 @@ import {
   SunDim,
 } from './icons';
 import { Sheet } from './sheet';
+import { useReducedMotion } from './motion';
 import { PrimaryButton, TextButton } from './ui';
 
 const CARD_SHADOW = {
@@ -81,10 +82,12 @@ export function meteoCopy(mood: MoodBlock | null, me: string, partner: string) {
       line: 'Tocca per scegliere il tuo meteo.',
       icon: MOOD_ICON[mood.partner],
     };
+  // Nobody has chosen yet: a pale sky in the arch, never an empty frame.
   return {
     title: 'Raccontatevi come state',
     line: 'Tocca per scegliere il tuo meteo.',
-    icon: null,
+    icon: CloudSun,
+    pale: true,
   };
 }
 
@@ -124,7 +127,7 @@ export function MeteoCard({
         <Text style={styles.meteoLine}>{c.line}</Text>
       </View>
       <View style={styles.meteoArch}>
-        {I ? <I size={52} color={colors.bordeaux} weight="light" /> : null}
+        <I size={52} color={'pale' in c ? 'rgba(110,36,52,.38)' : colors.bordeaux} weight="light" />
       </View>
     </Pressable>
   );
@@ -489,7 +492,12 @@ export function SweetSheet({
 
 export function Skeleton() {
   const o = useRef(new Animated.Value(0.5)).current;
+  const reduce = useReducedMotion();
   useEffect(() => {
+    if (reduce) {
+      o.setValue(0.75);
+      return;
+    }
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(o, { toValue: 1, duration: 700, useNativeDriver: true }),
@@ -498,7 +506,7 @@ export function Skeleton() {
     );
     loop.start();
     return () => loop.stop();
-  }, [o]);
+  }, [o, reduce]);
   const bone = { backgroundColor: 'rgba(107,94,87,.14)' };
   return (
     <Animated.View
