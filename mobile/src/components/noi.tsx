@@ -53,6 +53,7 @@ import {
   Sparkle,
   Users,
 } from './icons';
+import { FaceImage, useProfilePhoto, type Who } from './avatar';
 import { MOOD_ICON, SKY_ICON } from './oggi';
 import { useReducedMotion } from './motion';
 import { Monogram, TextButton } from './ui';
@@ -145,10 +146,12 @@ export function NoiHeader({
 
 // ── Meteo di noi ───────────────────────────────────────────────────────────
 
-function Avatar({ name, bg }: { name: string; bg: string }) {
+function Avatar({ name, bg, who }: { name: string; bg: string; who: Who }) {
+  const photo = useProfilePhoto(who);
   return (
     <View style={[st.avatar, { backgroundColor: bg }]}>
       <Text style={st.avatarText}>{(name.charAt(0) || '·').toUpperCase()}</Text>
+      <FaceImage photo={photo} />
     </View>
   );
 }
@@ -418,7 +421,7 @@ export function MeteoNoi({
 
         <View style={{ marginTop: 14 }}>
           <View style={st.personRow}>
-            <Avatar name={me} bg={colors.terracottaText} />
+            <Avatar name={me} bg={colors.terracottaText} who="me" />
             <Text style={st.personName}>{me}</Text>
           </View>
           {!mood?.mine ? <Text style={st.askMood}>Come stai, oggi?</Text> : null}
@@ -427,7 +430,7 @@ export function MeteoNoi({
 
         <View style={{ marginTop: 8 }}>
           <View style={st.personRow}>
-            <Avatar name={partner} bg={colors.bordeaux} />
+            <Avatar name={partner} bg={colors.bordeaux} who="partner" />
             <Text style={[st.personName, { flex: 1 }]}>{partner}</Text>
             <Text style={st.chosenBy}>{`Lo sceglie ${partner}`}</Text>
           </View>
@@ -949,6 +952,7 @@ const st = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },

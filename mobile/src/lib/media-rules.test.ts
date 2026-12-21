@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MEDIA,
+  PROFILE,
   SHARE_KEEP_MS,
   captionForm,
   cleanLine,
@@ -9,6 +10,7 @@ import {
   sentPercent,
   shareExpired,
   sharedAt,
+  squareCut,
   videoMimeFromHeader,
   videoProblem,
 } from './media-rules';
@@ -166,5 +168,44 @@ describe('copies made to share', () => {
   it('a copy that cannot be dated is swept at once', () => {
     expect(shareExpired('share-.jpg', at)).toBe(true);
     expect(shareExpired('share-zz!-a.mp4', at)).toBe(true);
+  });
+});
+
+describe('photo du profil', () => {
+  it('le carré du milieu, ramené à la limite', () => {
+    expect(squareCut(4032, 3024, 1024)).toEqual({
+      crop: { originX: 504, originY: 0, width: 3024, height: 3024 },
+      size: 1024,
+    });
+    expect(squareCut(3024, 4032, 1024)).toEqual({
+      crop: { originX: 0, originY: 504, width: 3024, height: 3024 },
+      size: 1024,
+    });
+  });
+
+  it('un carré déjà petit reste tel quel', () => {
+    expect(squareCut(800, 800, 1024)).toEqual({
+      crop: { originX: 0, originY: 0, width: 800, height: 800 },
+      size: null,
+    });
+    expect(squareCut(1024, 1024, 1024)?.size).toBeNull();
+  });
+
+  it('une image impaire ou à moitié de pixel ne déborde jamais', () => {
+    const cut = squareCut(1001.6, 600.4, 1024)!;
+    expect(cut.crop.width).toBe(600);
+    expect(cut.crop.originX + cut.crop.width).toBeLessThanOrEqual(1001);
+    expect(cut.crop.originY).toBe(0);
+  });
+
+  it('des dimensions inconnues ne cassent rien', () => {
+    expect(squareCut(0, 100, 1024)).toBeNull();
+    expect(squareCut(Number.NaN, 100, 1024)).toBeNull();
+  });
+
+  it('les mêmes limites que le serveur', () => {
+    expect(PROFILE.photoBytes).toBe(3 * 1024 * 1024);
+    expect(PROFILE.photoMax).toBe(1024);
+    expect(PROFILE.thumbMax).toBeLessThanOrEqual(MEDIA.thumbMax);
   });
 });

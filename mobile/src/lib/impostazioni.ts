@@ -148,3 +148,24 @@ export function deletedLine(hadPartner: boolean, partner: string | null): string
 export function exportFileName(exportedAt: string): string {
   return `noidue-${exportedAt.slice(0, 10)}.json`;
 }
+
+// ── Foto del profilo ───────────────────────────────────────────────────────
+
+/** The link under the names, on the couple card. */
+export function photoLink(hasPhoto: boolean): string {
+  return hasPhoto ? 'Cambia la tua foto' : 'Aggiungi la tua foto';
+}
+
+/**
+ * Who sees my photo, and where the partner's is chosen: each person picks
+ * their own, on their own phone.
+ */
+export function photoWho(partnerName: string | null): { seen: string; other: string | null } {
+  const p = partnerName?.trim();
+  if (!p) return { seen: 'La vedrà solo chi entra con te nello spazio di coppia.', other: null };
+  return { seen: `La vede solo ${p}.`, other: `La foto di ${p} si sceglie dal suo telefono.` };
+}
+
+export function photoToast(what: 'set' | 'removed'): string {
+  return what === 'set' ? 'Foto aggiornata.' : 'Foto rimossa.';
+}

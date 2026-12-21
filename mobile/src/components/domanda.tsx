@@ -7,6 +7,7 @@ import type { ReactionKind, ReactionsDTO } from '../api/types';
 import { nextReaction, partnerReactionLine, REACTIONS, reactionLabel } from '../lib/reactions';
 import type { VeilModel } from '../lib/sealed';
 import { colors } from '../theme/colors';
+import { FaceImage, useProfilePhoto } from './avatar';
 import { Feather, HandHeart, Heart, LockSimple, Quotes, Smiley, X } from './icons';
 import { useReducedMotion, useSheetAnimation } from './motion';
 import { PrimaryButton, TextButton } from './ui';
@@ -23,13 +24,16 @@ const CARD = {
   elevation: 1,
 } as const;
 
+/** My round or my partner's: the profile photo, or the initial. */
 export function Dot({ letter, me, size = 28 }: { letter: string; me: boolean; size?: number }) {
+  const photo = useProfilePhoto(me ? 'me' : 'partner');
   return (
     <View
       style={{
         width: size,
         height: size,
         borderRadius: size / 2,
+        overflow: 'hidden',
         backgroundColor: me ? colors.terracottaText : colors.bordeaux,
         alignItems: 'center',
         justifyContent: 'center',
@@ -44,6 +48,7 @@ export function Dot({ letter, me, size = 28 }: { letter: string; me: boolean; si
       >
         {(letter.charAt(0) || '·').toUpperCase()}
       </Text>
+      <FaceImage photo={photo} />
     </View>
   );
 }

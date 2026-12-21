@@ -244,6 +244,23 @@ export interface MemoriesDTO {
   projects: Record<string, ProjectPhotosDTO>;
 }
 
+// ── Foto del profilo ───────────────────────────────────────────────────────
+
+/** Lien signé, valable une heure ; une nouvelle photo a un nouvel `id` (cacheKey). */
+export interface ProfilePhoto {
+  id: string;
+  url: string;
+  thumbUrl: string;
+}
+
+/** La mienne et celle de mon partenaire ; null : l'initiale. */
+export interface CouplePhotos {
+  /** false : le serveur n'a pas de stockage (pas de photo à ajouter). */
+  enabled: boolean;
+  me: ProfilePhoto | null;
+  partner: ProfilePhoto | null;
+}
+
 export interface UploadTicket {
   uploadId: string;
   expiresAt: string;

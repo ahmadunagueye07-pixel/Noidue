@@ -21,6 +21,43 @@ export const MEDIA = {
   firstDay: '1950-01-01',
 } as const;
 
+/**
+ * The profile photo: a square cut from the middle, then a small one for the
+ * rounds. The server's limit is MEDIA_LIMITS.profileBytes.
+ */
+export const PROFILE = {
+  /** Side of the square once prepared on the phone (px). */
+  photoMax: 1024,
+  /** Side of its thumbnail, enough for a round of 80 pt (px). */
+  thumbMax: 256,
+  photoQuality: 0.85,
+  thumbQuality: 0.8,
+  photoBytes: 3 * 1024 * 1024,
+} as const;
+
+export interface SquareCut {
+  crop: { originX: number; originY: number; width: number; height: number };
+  /** The side to bring the square down to; null when it already fits. */
+  size: number | null;
+}
+
+/** The middle square of an image, in whole pixels that never pass its edges. */
+export function squareCut(width: number, height: number, max: number): SquareCut | null {
+  const w = Math.floor(width);
+  const h = Math.floor(height);
+  if (!(Number.isFinite(w) && Number.isFinite(h) && w >= 1 && h >= 1)) return null;
+  const side = Math.min(w, h);
+  return {
+    crop: {
+      originX: Math.floor((w - side) / 2),
+      originY: Math.floor((h - side) / 2),
+      width: side,
+      height: side,
+    },
+    size: side > max ? max : null,
+  };
+}
+
 /** The resize that brings the longest side down to `max`; null when it already fits. */
 export function fitWithin(
   width: number,

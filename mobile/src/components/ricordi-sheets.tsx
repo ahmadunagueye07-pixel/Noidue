@@ -115,7 +115,7 @@ function Hint({ text }: { text: string }) {
 }
 
 /** The reason a choice failed, with the way to the phone's settings for the camera. */
-function Problem({ code }: { code: string }) {
+export function Problem({ code }: { code: string }) {
   if (!code) return null;
   return (
     <View>
@@ -161,7 +161,7 @@ function SourceRow({
   );
 }
 
-function SourceChoice({
+export function SourceChoice({
   video,
   preparing,
   onChoose,

@@ -16,6 +16,9 @@ import {
   ritualToast,
   timeChoices,
   togetherSince,
+  photoLink,
+  photoToast,
+  photoWho,
 } from './impostazioni';
 
 describe('timeChoices', () => {
@@ -180,5 +183,29 @@ describe('the one who stays', () => {
       'Cancelliamo per sempre lo spazio con Marco e le vostre risposte. Poi potrai aprirne uno nuovo.',
     );
     expect(startOverText(null)).toContain('lo spazio con il tuo partner');
+  });
+});
+
+describe('photo du profil (textes)', () => {
+  it('le lien de la carte dit ce qui va se passer', () => {
+    expect(photoLink(false)).toBe('Aggiungi la tua foto');
+    expect(photoLink(true)).toBe('Cambia la tua foto');
+  });
+
+  it('qui la voit, et où se choisit celle du partenaire', () => {
+    expect(photoWho('Marco')).toEqual({
+      seen: 'La vede solo Marco.',
+      other: 'La foto di Marco si sceglie dal suo telefono.',
+    });
+    expect(photoWho(null)).toEqual({
+      seen: 'La vedrà solo chi entra con te nello spazio di coppia.',
+      other: null,
+    });
+    expect(photoWho('  ')).toEqual(photoWho(null));
+  });
+
+  it('les messages après un changement', () => {
+    expect(photoToast('set')).toBe('Foto aggiornata.');
+    expect(photoToast('removed')).toBe('Foto rimossa.');
   });
 });

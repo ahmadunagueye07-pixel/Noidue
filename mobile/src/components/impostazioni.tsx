@@ -3,9 +3,11 @@
 import type { Icon } from 'phosphor-react-native';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { photoLink } from '../lib/impostazioni';
 import { colors } from '../theme/colors';
-import { CaretLeft, CaretRight, Check } from './icons';
-import { Knob } from './ui';
+import { FaceImage, useProfilePhoto, type Who } from './avatar';
+import { Camera, CaretLeft, CaretRight, Check } from './icons';
+import { Knob, TextButton } from './ui';
 
 const GOLD = 'rgba(201,168,106,.4)';
 const DIVIDER = 'rgba(201,168,106,.3)';
@@ -40,35 +42,63 @@ export function PageTitle({ children }: { children: string }) {
   );
 }
 
-function Initial({ name, second }: { name: string; second?: boolean }) {
+function Initial({ name, who, second }: { name: string; who: Who; second?: boolean }) {
+  const photo = useProfilePhoto(who);
   return (
     <View style={[st.avatar, second ? st.avatarSecond : st.avatarFirst]}>
       <Text style={st.avatarText}>{(name.trim()[0] ?? '·').toUpperCase()}</Text>
+      <FaceImage photo={photo} />
     </View>
   );
 }
 
-/** The two initials, the names, and the couple's story line. */
+/**
+ * The two rounds (profile photos, or initials), the names, the couple's
+ * story line, and the way to my own photo (`onPhoto`, when photos are on).
+ */
 export function CoupleCard({
   me,
   partner,
   line,
+  onPhoto,
 }: {
   me: string;
   partner: string | null;
   line: string | null;
+  onPhoto?: (() => void) | undefined;
 }) {
+  const mine = useProfilePhoto('me');
   return (
     <View style={[st.card, st.coupleCard]}>
       <View style={st.avatars}>
-        <Initial name={me} />
-        {partner !== null ? <Initial name={partner} second /> : null}
+        {onPhoto ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={mine ? 'La tua foto del profilo' : 'La tua iniziale'}
+            accessibilityHint={photoLink(!!mine)}
+            hitSlop={8}
+            onPress={onPhoto}
+          >
+            <Initial name={me} who="me" />
+          </Pressable>
+        ) : (
+          <Initial name={me} who="me" />
+        )}
+        {partner !== null ? <Initial name={partner} who="partner" second /> : null}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={st.coupleNames} numberOfLines={2}>
           {partner !== null ? `${me} & ${partner}` : me}
         </Text>
         {line ? <Text style={st.coupleLine}>{line}</Text> : null}
+        {onPhoto ? (
+          <TextButton
+            label={photoLink(!!mine)}
+            icon={Camera}
+            onPress={onPhoto}
+            style={st.photoLink}
+          />
+        ) : null}
       </View>
     </View>
   );
@@ -328,6 +358,8 @@ const st = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Lined up with the names: the button keeps its 48 pt height and padding.
+  photoLink: { alignSelf: 'flex-start', marginLeft: -16, marginTop: 2, marginBottom: -8 },
   avatarFirst: { backgroundColor: colors.terracottaText },
   avatarSecond: {
     marginLeft: -10,

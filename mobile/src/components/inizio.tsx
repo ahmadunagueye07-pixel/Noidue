@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { codeCells, inviteMessage, normalizeCodeInput, whatsappUrls } from '../lib/invite';
 import { toastDuration } from '../lib/toast';
 import { colors } from '../theme/colors';
+import { FaceImage, useProfilePhoto } from './avatar';
 import { CaretLeft, WhatsappLogo, X } from './icons';
 import { useReducedMotion, useSheetAnimation } from './motion';
 import { Eyebrow, Field, H1, IconBubble, Lead, PrimaryButton } from './ui';
@@ -348,6 +349,14 @@ export function Initial({
   /** me / partner : vue de qui a créé l'espace ; joiner / creator : vue de l'invité. */
   variant: 'me' | 'partner' | 'waiting' | 'joiner' | 'creator';
 }) {
+  // The profile photo when there is one (the partner may have chosen theirs while waiting).
+  const photo = useProfilePhoto(
+    variant === 'me' || variant === 'joiner'
+      ? 'me'
+      : variant === 'partner' || variant === 'creator'
+        ? 'partner'
+        : null,
+  );
   return (
     <View
       style={[
@@ -375,6 +384,7 @@ export function Initial({
       <Text style={[st.initialText, { color: variant === 'waiting' ? colors.soft : colors.cream }]}>
         {letter.toUpperCase()}
       </Text>
+      <FaceImage photo={photo} full />
     </View>
   );
 }

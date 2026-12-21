@@ -5,6 +5,8 @@
 //   privée dont la position a été effacée ; sa vignette est une image à 0,5 s.
 // - Le fichier va directement au stockage privé par un lien signé (15 min) ;
 //   le serveur le vérifie ensuite avant de le garder.
+// - La photo de profil : un carré pris au milieu (recadré par la personne dans
+//   le sélecteur), redessiné en JPEG de 1024 px, et sa vignette de 256 px.
 // Tout ce qui est écrit ici vit dans le cache de l'app, effacé après l'envoi
 // et à la déconnexion (clearMediaCache). L'aperçu web montre les souvenirs
 // mais n'en ajoute pas (APP_ONLY) : l'envoi passe par le téléphone.
@@ -16,8 +18,10 @@ import { ApiError, type Api } from '../api/client';
 import type { MediaKind, UploadTicket } from '../api/types';
 import {
   MEDIA,
+  PROFILE,
   fitWithin,
   sentPercent,
+  squareCut,
   videoMimeFromHeader,
   videoProblem,
   type VideoMime,
@@ -56,11 +60,30 @@ export async function pickMedia(
   source: MediaSource,
   allowVideo: boolean,
 ): Promise<ImagePicker.ImagePickerAsset | null> {
+  return pick(source, allowVideo, false);
+}
+
+/**
+ * The same, for the profile photo: a photo only, which the person frames as
+ * a square in the picker before it comes back.
+ */
+export async function pickProfilePhoto(
+  source: MediaSource,
+): Promise<ImagePicker.ImagePickerAsset | null> {
+  return pick(source, false, true);
+}
+
+async function pick(
+  source: MediaSource,
+  allowVideo: boolean,
+  square: boolean,
+): Promise<ImagePicker.ImagePickerAsset | null> {
   if (isWeb) throw new ApiError('APP_ONLY', 0);
   const common: ImagePicker.ImagePickerOptions = {
     quality: 1,
     exif: false,
-    allowsEditing: false,
+    allowsEditing: square,
+    ...(square ? { aspect: [1, 1] as [number, number] } : {}),
     // iPhone: HEIC photos and HEVC videos come as JPEG / H.264, readable by every phone.
     preferredAssetRepresentationMode:
       ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
@@ -125,6 +148,80 @@ async function jpegWithin(
     temp.push(out.uri);
   }
   return out;
+}
+
+/**
+ * A square cut from the middle of the image, at most `max` px a side, as a
+ * JPEG without metadata. The size is read from the image itself, once
+ * rotated: the picker may report it before rotation.
+ */
+async function squareJpeg(
+  uri: string,
+  max: number,
+  quality: number,
+  temp: string[],
+): Promise<Jpeg> {
+  const load = ImageManipulator.manipulate(uri);
+  try {
+    const original = await load.renderAsync();
+    try {
+      const cut = squareCut(original.width, original.height, max);
+      if (!cut) throw new ApiError('MEDIA_UNREADABLE', 0);
+      const context = ImageManipulator.manipulate(original);
+      try {
+        context.crop(cut.crop);
+        if (cut.size) context.resize({ width: cut.size, height: cut.size });
+        const image = await context.renderAsync();
+        try {
+          const out = await image.saveAsync({ format: SaveFormat.JPEG, compress: quality });
+          temp.push(out.uri);
+          return out;
+        } finally {
+          image.release();
+        }
+      } finally {
+        context.release();
+      }
+    } finally {
+      original.release();
+    }
+  } finally {
+    load.release();
+  }
+}
+
+/**
+ * The profile photo to send: the square (1024 px) and its thumbnail
+ * (256 px). Fails with MEDIA_UNREADABLE, leaving nothing behind.
+ */
+export async function prepareProfilePhoto(asset: ImagePicker.ImagePickerAsset): Promise<Prepared> {
+  if (isWeb) throw new ApiError('APP_ONLY', 0);
+  const temp = inCache(asset.uri) ? [asset.uri] : [];
+  try {
+    if (asset.type === 'video') throw new ApiError('MEDIA_INVALID', 0);
+    const full = await squareJpeg(asset.uri, PROFILE.photoMax, PROFILE.photoQuality, temp);
+    const thumb = await squareJpeg(full.uri, PROFILE.thumbMax, PROFILE.thumbQuality, temp);
+    const p: Prepared = {
+      kind: 'PHOTO',
+      mime: 'image/jpeg',
+      file: { uri: full.uri, bytes: sizeOf(full.uri) },
+      thumb: { uri: thumb.uri, bytes: sizeOf(thumb.uri) },
+      width: full.width,
+      height: full.height,
+      durationMs: null,
+      temp,
+    };
+    if (
+      !(p.file.bytes > 0 && p.file.bytes <= PROFILE.photoBytes) ||
+      !(p.thumb.bytes > 0 && p.thumb.bytes <= MEDIA.thumbBytes)
+    )
+      throw new ApiError('MEDIA_UNREADABLE', 0);
+    return p;
+  } catch (e) {
+    discardFiles(temp);
+    if (e instanceof ApiError) throw e;
+    throw new ApiError('MEDIA_UNREADABLE', 0);
+  }
 }
 
 async function preparePhoto(
@@ -278,7 +375,8 @@ export function discardMedia(prepared: Prepared | null | undefined): void {
 
 /** One photo or video on its way: keeps its link between two tries. */
 export interface UploadJob {
-  purpose: 'memory' | 'daily';
+  /** `profile`: my profile photo (PUT /api/me/photo confirms it). */
+  purpose: 'memory' | 'daily' | 'profile';
   prepared: Prepared;
   ticket: UploadTicket | null;
   /** Both files are in the storage: only the confirmation is left. */

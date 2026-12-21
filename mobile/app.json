@@ -56,8 +56,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Noidue apre le tue foto solo quando scegli cosa aggiungere ai vostri ricordi.",
-          "cameraPermission": "Noidue usa la fotocamera per la foto del giorno e per i vostri ricordi.",
+          "photosPermission": "Noidue apre le tue foto solo quando scegli cosa aggiungere ai vostri ricordi o come tua foto del profilo.",
+          "cameraPermission": "Noidue usa la fotocamera per la foto del giorno, per i vostri ricordi e per la tua foto del profilo.",
           "microphonePermission": false
         }
       ],

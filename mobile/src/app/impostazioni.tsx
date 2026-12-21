@@ -8,6 +8,7 @@ import { useCallback, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../api/client';
+import { usePhotos } from '../api/photo-hooks';
 import {
   useDeleteAccount,
   useExportMemories,
@@ -41,6 +42,7 @@ import {
   TimeChips,
 } from '../components/impostazioni';
 import { useToast } from '../components/inizio';
+import { ProfilePhotoSheet } from '../components/profile-photo';
 import { ConfirmSheet } from '../components/sheet';
 import { Notice } from '../components/ui';
 import { DEV_LOGIN } from '../lib/config';
@@ -89,8 +91,10 @@ export default function Impostazioni() {
   const leave = useLeaveCouple();
   const deleteAccount = useDeleteAccount();
   const exportMemories = useExportMemories();
+  const photos = usePhotos();
 
   const [timeOpen, setTimeOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [open, setOpen] = useState<Open>(null);
   const [understood, setUnderstood] = useState(false);
   const [phoneMuted, setPhoneMuted] = useState(false);
@@ -108,6 +112,8 @@ export default function Impostazioni() {
   const ritual = (setRitual.isPending ? setRitual.variables : null) ?? c?.ritualTime ?? null;
   const offline = codeOf(couple.error ?? profile.error) === 'OFFLINE';
   const leaving = leaveCopy(complete, partnerName);
+  // Each one chooses their own photo, once the space is there (not once closed).
+  const canPhoto = !!c && !closed && !!photos.data?.enabled;
 
   const fail = (e: unknown) => toast.show(messageFor(codeOf(e)));
   const close = () => setOpen(null);
@@ -243,6 +249,7 @@ export default function Impostazioni() {
                   ? `In attesa ${diPartner(null)}…`
                   : 'Lo spazio di coppia è chiuso'
             }
+            {...(canPhoto ? { onPhoto: () => setPhotoOpen(true) } : {})}
           />
         ) : null}
 
@@ -463,6 +470,14 @@ export default function Impostazioni() {
         cancel="Annulla"
         busy={signingOut}
         onConfirm={() => void doSignOut()}
+      />
+
+      <ProfilePhotoSheet
+        open={photoOpen && canPhoto}
+        onClose={() => setPhotoOpen(false)}
+        myName={myName}
+        partnerName={partnerName}
+        onDone={toast.show}
       />
       {toast.node}
     </View>

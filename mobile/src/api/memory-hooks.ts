@@ -74,7 +74,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * a lost connection or a file still being written is tried once more. A
  * refusal that makes the link useless sends both files again next time.
  */
-async function confirm<T>(job: UploadJob, send: () => Promise<T>): Promise<T> {
+export async function confirmUpload<T>(job: UploadJob, send: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await send();
@@ -113,7 +113,7 @@ export function useAddMemory() {
     mutationFn: async (input: NewMemory) => {
       const uploadId = await sendJob(api, input.job, input.onProgress, input.signal);
       const p = input.job.prepared;
-      return confirm(input.job, () =>
+      return confirmUpload(input.job, () =>
         api.post<MemoryDTO>('/api/couple/memories', {
           uploadId,
           title: input.title,
@@ -143,7 +143,7 @@ export function useAddDailyPhoto() {
     mutationFn: async (input: NewDailyPhoto) => {
       const uploadId = await sendJob(api, input.job, input.onProgress, input.signal);
       const p = input.job.prepared;
-      return confirm(input.job, () =>
+      return confirmUpload(input.job, () =>
         api.post<MemoryDTO>('/api/couple/daily-photo', {
           uploadId,
           caption: input.caption,

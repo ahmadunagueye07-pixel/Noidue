@@ -30,6 +30,7 @@ import {
   Sun,
   SunDim,
 } from './icons';
+import { FaceImage, useProfilePhoto, type Who } from './avatar';
 import { Sheet } from './sheet';
 import { useReducedMotion } from './motion';
 import { PrimaryButton, TextButton } from './ui';
@@ -172,15 +173,15 @@ export function FlameCard({
       <View style={{ alignItems: 'flex-end', gap: 5 }}>
         <View style={{ flexDirection: 'row' }}>
           {meHere ? (
-            <Avatar letter={me} bg={colors.terracottaText} />
+            <Avatar letter={me} who="me" bg={colors.terracottaText} />
           ) : (
-            <Avatar letter={me} bg={colors.creamWarm} dashed />
+            <Avatar letter={me} who="me" bg={colors.creamWarm} dashed />
           )}
           <View style={{ marginLeft: -6 }}>
             {partnerHere ? (
-              <Avatar letter={partner} bg={colors.bordeaux} ring />
+              <Avatar letter={partner} who="partner" bg={colors.bordeaux} ring />
             ) : (
-              <Avatar letter={partner} bg={colors.creamWarm} dashed />
+              <Avatar letter={partner} who="partner" bg={colors.creamWarm} dashed />
             )}
           </View>
         </View>
@@ -190,17 +191,21 @@ export function FlameCard({
   );
 }
 
+/** A round of the flame: solid when the person is here today, dashed (and faded) until then. */
 function Avatar({
   letter,
+  who,
   bg,
   ring,
   dashed,
 }: {
   letter: string;
+  who: Who;
   bg: string;
   ring?: boolean;
   dashed?: boolean;
 }) {
+  const photo = useProfilePhoto(who);
   return (
     <View
       style={[
@@ -213,6 +218,7 @@ function Avatar({
       <Text style={[styles.avatarText, { color: dashed ? colors.soft : colors.cream }]}>
         {(letter.charAt(0) || '·').toUpperCase()}
       </Text>
+      <FaceImage photo={photo} dim={dashed} />
     </View>
   );
 }
