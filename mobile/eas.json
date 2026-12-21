@@ -21,6 +21,10 @@
       "environment": "preview",
       "android": { "buildType": "apk" }
     },
+    "preview-second": {
+      "extends": "preview",
+      "env": { "HUSKY": "0", "NOIDUE_SECOND_COPY": "1" }
+    },
     "production": {
       "extends": "base",
       "environment": "production",

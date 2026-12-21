@@ -12,6 +12,7 @@ import {
   exportFileName,
   morningSub,
   ritualSub,
+  ritualTimeSoon,
   ritualToast,
   timeChoices,
   togetherSince,
@@ -33,6 +34,29 @@ describe('timeChoices', () => {
   });
   it('no current time: the base list alone', () => {
     expect(timeChoices(MORNING_TIMES, null)).toEqual(['07:00', '07:30', '08:00', '08:30', '09:00']);
+  });
+});
+
+describe('ritualTimeSoon (test builds)', () => {
+  it("the time in 2 minutes, on the couple's clock", () => {
+    const now = new Date('2026-12-21T11:18:30Z');
+    expect(ritualTimeSoon(now, 'Europe/Rome')).toBe('12:20');
+    expect(ritualTimeSoon(now, 'Africa/Dakar')).toBe('11:20');
+  });
+  it('nothing at 23:30 or later: the server would refuse it', () => {
+    expect(ritualTimeSoon(new Date('2026-12-21T22:27:59Z'), 'Europe/Rome')).toBe('23:29');
+    expect(ritualTimeSoon(new Date('2026-12-21T22:28:00Z'), 'Europe/Rome')).toBeNull();
+  });
+  it('never tomorrow', () => {
+    expect(ritualTimeSoon(new Date('2026-12-21T22:59:00Z'), 'Europe/Rome')).toBeNull();
+  });
+  it('just after midnight is still today', () => {
+    expect(ritualTimeSoon(new Date('2026-12-21T23:10:00Z'), 'Europe/Rome')).toBe('00:12');
+  });
+  it("an unknown zone: this phone's own clock", () => {
+    expect(ritualTimeSoon(new Date('2026-12-21T05:00:00Z'), 'Not/A_Zone')).toMatch(
+      /^([01]\d|2[0-3]):[0-5]\d$/,
+    );
   });
 });
 

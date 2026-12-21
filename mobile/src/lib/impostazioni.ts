@@ -19,6 +19,43 @@ export function timeChoices(base: readonly string[], current: string | null): st
   return all.sort();
 }
 
+/** The server refuses a ritual at this time or later (couple.ts LATEST_RITUAL). */
+const LATEST_RITUAL = '23:30';
+const SOON_MS = 2 * 60_000;
+
+/** Test builds only: the time in 2 minutes on the couple's clock, to try
+ * tonight's question now. Null when that is 23:30 or later, or tomorrow. */
+export function ritualTimeSoon(now: Date, timeZone: string): string | null {
+  const today = clockOf(now, timeZone);
+  const soon = clockOf(new Date(now.getTime() + SOON_MS), timeZone);
+  return soon.day === today.day && soon.time < LATEST_RITUAL ? soon.time : null;
+}
+
+/** Day and `HH:MM` in `timeZone`; this phone's own clock if the zone is unknown. */
+function clockOf(d: Date, timeZone: string): { day: string; time: string } {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(d);
+    const v = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+    const day = `${v('year')}-${v('month')}-${v('day')}`;
+    const time = `${v('hour')}:${v('minute')}`;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day) && /^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+      return { day, time };
+    }
+  } catch {
+    // Unknown zone, or no time zones in this phone's Intl: its own clock.
+  }
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return { day: localDay(d), time: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
+}
+
 export function ritualSub(fromTomorrow: boolean): string {
   return fromTomorrow ? 'Cambia da domani, per tutti e due' : 'La stessa ora per tutti e due';
 }

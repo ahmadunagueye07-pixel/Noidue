@@ -49,7 +49,9 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   21 décembre : souvenirs, photo du jour, jardin secret et passe design. Elle a
   été auditée : 44 essais en ligne passent (15 pour la boucle du soir à deux,
   29 pour les souvenirs), l'app ne contient aucun secret et elle remplace
-  l'ancienne version sans la désinstaller.
+  l'ancienne version sans la désinstaller. Pour essayer à deux avec un seul
+  téléphone : « Noidue 2 », une deuxième copie à installer à côté, et dans les
+  versions de test, la question du soir en 2 minutes.
 - **Écrans des maquettes :** le Chat (7 états) est gardé pour la V2, votre
   décision du 19 décembre. La V1 compte donc 93 états : 73 sont faits, 2 sont
   commencés et 18 restent à faire. Le détail est juste en dessous.

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { iosUrlScheme, withBuildSettings } from '../../app.config';
+import type { ExpoConfig } from 'expo/config';
+import { SECOND_COPY, iosUrlScheme, withBuildSettings, withSecondCopy } from '../../app.config';
+import eas from '../../eas.json';
 import { googleSignInAvailable } from './google-config';
 
 describe('googleSignInAvailable', () => {
@@ -69,5 +71,57 @@ describe('app.config', () => {
       package: 'app.noidue',
       googleServicesFile: '/tmp/google-services.json',
     });
+  });
+});
+
+describe('app.config : deuxième copie de test (« Noidue 2 »)', () => {
+  const base: ExpoConfig = {
+    name: 'Noidue',
+    slug: 'noidue',
+    scheme: 'noidue',
+    ios: { bundleIdentifier: 'app.noidue', supportsTablet: false },
+    android: {
+      package: 'app.noidue',
+      adaptiveIcon: { backgroundColor: '#FDF7EE', foregroundImage: './fg.png' },
+    },
+  };
+
+  it('sans la variable, l’app normale reste inchangée', () => {
+    expect(withSecondCopy(base, {})).toBe(base);
+    expect(withSecondCopy(base, { NOIDUE_SECOND_COPY: '0' })).toBe(base);
+  });
+
+  it('avec : autre nom, autre identifiant, même icône sur un autre fond', () => {
+    const cfg = withSecondCopy(base, {
+      NOIDUE_SECOND_COPY: '1',
+      EAS_BUILD_PROFILE: 'preview-second',
+    });
+    expect(cfg.name).toBe('Noidue 2');
+    expect(cfg.android?.package).toBe('app.noidue.test2');
+    expect(cfg.ios).toEqual({ bundleIdentifier: 'app.noidue.test2', supportsTablet: false });
+    expect(cfg.android?.adaptiveIcon).toEqual({
+      backgroundColor: SECOND_COPY.iconBackground,
+      foregroundImage: './fg.png',
+    });
+    // Même projet Expo et mêmes liens noidue:// (Android demande quelle app ouvrir).
+    expect(cfg.slug).toBe('noidue');
+    expect(cfg.scheme).toBe('noidue');
+    expect(SECOND_COPY.id).not.toBe(base.android?.package);
+  });
+
+  it('jamais pour les stores', () => {
+    expect(() =>
+      withSecondCopy(base, { NOIDUE_SECOND_COPY: '1', EAS_BUILD_PROFILE: 'production' }),
+    ).toThrow(/jamais pour les stores/);
+  });
+
+  it('seul le profil EAS « preview-second » la demande, en version de test', () => {
+    const profiles = eas.build as Record<
+      string,
+      { env?: Record<string, string>; extends?: string }
+    >;
+    const asking = Object.keys(profiles).filter((n) => profiles[n]?.env?.NOIDUE_SECOND_COPY);
+    expect(asking).toEqual(['preview-second']);
+    expect(profiles['preview-second']?.extends).toBe('preview');
   });
 });

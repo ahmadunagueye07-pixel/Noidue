@@ -43,6 +43,7 @@ import {
 import { useToast } from '../components/inizio';
 import { ConfirmSheet } from '../components/sheet';
 import { Notice } from '../components/ui';
+import { DEV_LOGIN } from '../lib/config';
 import { localDay } from '../lib/dates';
 import { messageFor } from '../lib/errors.it';
 import {
@@ -54,6 +55,7 @@ import {
   leaveCopy,
   morningSub,
   ritualSub,
+  ritualTimeSoon,
   ritualToast,
   timeChoices,
   togetherSince,
@@ -265,6 +267,25 @@ export default function Impostazioni() {
                   disabled={setRitual.isPending}
                   onPick={pickRitual}
                 />
+              ) : null}
+              {timeOpen && DEV_LOGIN && ritualTimeSoon(new Date(), c.timezone) ? (
+                <View style={st.muted}>
+                  <Text style={st.mutedText}>
+                    Versione di prova: per provare subito, senza aspettare la sera.
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={setRitual.isPending}
+                    onPress={() => {
+                      // The time is taken on tap, so it is always 2 minutes ahead.
+                      const soon = ritualTimeSoon(new Date(), c.timezone);
+                      if (soon) pickRitual(soon);
+                    }}
+                    style={st.mutedLink}
+                  >
+                    <Text style={st.mutedLinkText}>La domanda tra 2 minuti</Text>
+                  </Pressable>
+                </View>
               ) : null}
               <SettingsRow
                 divider

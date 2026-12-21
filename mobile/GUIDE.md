@@ -108,7 +108,38 @@ ne s'y mélange avec les vraies données.
 2. Ouvrez Noidue, touchez « Accesso di prova », tapez un prénom et le
    **codice di prova**. Les tirets et les majuscules ne comptent pas.
 3. Faites de même sur le deuxième téléphone, puis rejoignez l'espace avec le code
-   d'invitation.
+   d'invitation. Sans deuxième téléphone : « Noidue 2 », juste en dessous.
+
+### Essayer à deux avec un seul téléphone (« Noidue 2 »)
+
+**Noidue 2** est une deuxième copie de l'app de test, installée à côté de la
+première. Elle a son propre nom, un fond d'icône vert pâle et ses propres
+données : pour le téléphone, ce sont deux apps différentes, comme deux
+téléphones. Vous jouez une personne dans Noidue et l'autre dans Noidue 2, et vous
+passez de l'une à l'autre avec le bouton des apps récentes d'Android.
+
+1. Installez l'APK de Noidue 2 comme la première (lien donné par Claude, ou
+   expo.dev → projet `noidue` → **Builds**, profil `preview-second`).
+2. Dans **Noidue** : votre compte de test et votre espace. Prenez le code
+   d'invitation à 6 caractères : bouton « Copia » sur l'écran « Collega », ou
+   « Codice di riserva » une fois l'invitation envoyée.
+3. Dans **Noidue 2** : « Accesso di prova » avec **un autre prénom** (par exemple
+   Marco) et le codice di prova. Le même prénom ouvrirait le même compte. Puis
+   « Ho già un codice » : « Incolla il codice » si vous l'avez copié, sinon
+   tapez-le.
+4. Les deux apps sont reliées : chacune voit l'autre comme partenaire.
+
+La question du soir sans attendre 20 h : dans l'une des deux apps, Impostazioni
+→ « Domanda della sera » → « La domanda tra 2 minuti » (seulement dans les
+versions de test). Deux minutes plus tard, elle arrive dans les deux apps. Il y
+a une question par jour ; l'heure choisie reste pour les jours suivants, et le même
+menu remet une heure du soir (20:00 à 21:30).
+
+Comment c'est fait : le profil EAS `preview-second` est le profil `preview` plus
+`NOIDUE_SECOND_COPY=1`, que lit `app.config.ts` (nom « Noidue 2 », identifiant
+`app.noidue.test2`). Même code, même serveur de test. Avec le profil
+`production`, cette variable arrête le build : jamais sur les stores. Un lien
+`noidue://` (invitation) fait demander à Android quelle app l'ouvre.
 
 Comment ça marche :
 

@@ -2,6 +2,7 @@
 // dépend des comptes (identifiant Google iOS, fichier Firebase pour les
 // notifications Android). Les valeurs viennent des variables d'environnement
 // EAS — voir STORES.md. Sans elles, l'app se construit quand même.
+// Aussi : la deuxième copie de l'app de test (withSecondCopy, GUIDE.md).
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 const GOOGLE_SIGNIN = '@react-native-google-signin/google-signin';
@@ -31,5 +32,34 @@ export function withBuildSettings(config: ExpoConfig, env: Env): ExpoConfig {
   };
 }
 
+/** Deuxième copie de l'app de test (profil EAS « preview-second ») : un autre
+ * nom et un autre identifiant, pour l'installer à côté de la première sur le
+ * même téléphone et y jouer le partenaire. Jamais pour les stores. */
+export const SECOND_COPY = {
+  name: 'Noidue 2',
+  id: 'app.noidue.test2',
+  iconBackground: '#E3ECE4',
+} as const;
+
+export function withSecondCopy(config: ExpoConfig, env: Env): ExpoConfig {
+  if (env.NOIDUE_SECOND_COPY !== '1') return config;
+  if (env.EAS_BUILD_PROFILE === 'production') {
+    throw new Error('NOIDUE_SECOND_COPY : versions de test seulement, jamais pour les stores.');
+  }
+  return {
+    ...config,
+    name: SECOND_COPY.name,
+    ios: { ...config.ios, bundleIdentifier: SECOND_COPY.id },
+    android: {
+      ...config.android,
+      package: SECOND_COPY.id,
+      adaptiveIcon: {
+        ...config.android?.adaptiveIcon,
+        backgroundColor: SECOND_COPY.iconBackground,
+      },
+    },
+  };
+}
+
 export default ({ config }: ConfigContext): ExpoConfig =>
-  withBuildSettings(config as ExpoConfig, process.env);
+  withSecondCopy(withBuildSettings(config as ExpoConfig, process.env), process.env);
