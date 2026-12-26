@@ -30,6 +30,7 @@ describe('wipeAccountData', () => {
       [
         'draft:*',
         'queued:*',
+        'gioco:*',
         'last:*',
         'lostAnswer',
         'me',
@@ -54,7 +55,15 @@ describe('wipeAccountData', () => {
     );
     expect(cleared).toBe(true);
     expect(removed.sort()).toEqual(
-      ['draft:*', 'queued:*', 'last:*', 'lostAnswer', 'partnerName', 'inviteSent'].sort(),
+      [
+        'draft:*',
+        'queued:*',
+        'gioco:*',
+        'last:*',
+        'lostAnswer',
+        'partnerName',
+        'inviteSent',
+      ].sort(),
     );
   });
 });

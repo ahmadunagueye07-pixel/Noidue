@@ -107,10 +107,15 @@ export function DomandaSkeleton() {
   );
 }
 
-/** Giochi: tonight's game, the week's challenge, the grid. */
+/** Giochi: the moods, tonight's game, the week's challenge, the grid. */
 export function GiochiSkeleton() {
   return (
     <Pulse style={{ gap: 14 }}>
+      <View style={{ flexDirection: 'row', gap: 8, overflow: 'hidden' }}>
+        {[74, 70, 112, 98].map((w) => (
+          <Bone key={w} h={44} w={w} />
+        ))}
+      </View>
       <Bone h={186} r={28} />
       <Bone h={214} r={20} />
       {[0, 1].map((i) => (

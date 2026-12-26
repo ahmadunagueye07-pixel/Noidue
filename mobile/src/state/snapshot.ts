@@ -14,7 +14,7 @@ const KEPT: Record<string, { daily: boolean }> = {
  * First 12 characters of the SHA-256 of api/types.ts: a version of the app
  * that expects other fields never opens on what an older one wrote.
  */
-export const SHAPE = '67b20d9eb6b5';
+export const SHAPE = 'aef9f3280e97';
 
 /** Every key starts with it, to erase them together. */
 export const SNAPSHOT_PREFIX = 'last:';

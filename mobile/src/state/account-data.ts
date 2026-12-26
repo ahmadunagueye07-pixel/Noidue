@@ -19,6 +19,8 @@ export async function wipeSpaceData(
   await queue.clear();
   await prefs.removePrefix('draft:');
   await prefs.removePrefix('queued:');
+  // Games begun and not sealed yet (lib/partita.ts).
+  await prefs.removePrefix('gioco:');
   // The last space and evening shown (state/snapshot.ts).
   await prefs.removePrefix(SNAPSHOT_PREFIX);
   await prefs.remove('lostAnswer');

@@ -3,23 +3,27 @@ import type { Icon } from 'phosphor-react-native';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { GameDTO, GiochiDTO } from '../api/types';
+import { partitaLine, type UnderWay } from '../lib/giochi';
 import { colors } from '../theme/colors';
 import {
+  CaretRight,
   Check,
   Feather,
   Flame,
   HandHeart,
+  HourglassMedium,
   HouseLine,
   Images,
   LockSimple,
   MaskHappy,
   PencilSimpleLine,
+  PuzzlePiece,
   Question,
   Shuffle,
   Timer,
 } from './icons';
 import { Sheet } from './sheet';
-import { Notice, PrimaryButton, TextButton } from './ui';
+import { H1, IconBubble, Lead, Notice, PrimaryButton, TextButton } from './ui';
 
 export const GAME_ICON: Record<string, Icon> = {
   question: Question,
@@ -36,64 +40,145 @@ export const GAME_ICON: Record<string, Icon> = {
 
 export const TINT = { rose: 'rgba(233,195,192,.4)', sage: 'rgba(126,143,110,.17)' } as const;
 
-/** The short card of a game: rule in two sentences, length, « Iniziamo ». */
+/** Cards read together: one phone for two. */
+const ONE_PHONE = new Set(['ricordi', 'sfida']);
+
+/** What comes before « Iniziamo » in a Torrido: nobody is asked twice, or alone. */
+const CONSENT: Record<string, { note: string; go: string }> = {
+  sfida: { note: 'Solo se ne avete voglia tutti e due.', go: 'Sì, tutti e due' },
+  desideri: { note: 'Si apre solo se avete voglia di giocare tutti e due.', go: 'Iniziamo' },
+};
+
+/** The short card of a game: the rule in a few words, how long, « Iniziamo ». */
 export function GameSheet({
   game,
-  ricordo,
-  me,
+  partita,
   partner,
   busy,
   error,
   onStart,
+  onLast,
   onClose,
 }: {
   game: GameDTO | null;
-  ricordo: GiochiDTO['ricordo'];
-  me: string;
+  /** The one under way, when it is my turn: the button says so. */
+  partita: UnderWay | undefined;
   partner: string;
   busy: boolean;
   error: string | null;
   onStart: () => void;
+  /** Opens the last one the two of them finished, when there is one. */
+  onLast: (() => void) | null;
   onClose: () => void;
 }) {
   const g = game;
-  const noMemory = g?.id === 'ricordi' && !ricordo;
+  const consent = g ? CONSENT[g.id] : undefined;
+  const how = partita
+    ? partitaLine(partita, partner)
+    : g && !ONE_PHONE.has(g.id)
+      ? `Ognuno gioca sul suo telefono, quando vuole. Appena hai finito, avvisiamo ${partner}.`
+      : null;
   return (
     <Sheet open={!!g} onClose={onClose} title={g?.name ?? ''}>
       {g ? (
         <>
           <Text style={styles.meta}>{`2 giocatori · ${g.min} min`}</Text>
           <Text style={styles.rule}>{g.rule}</Text>
-          {g.id === 'ricordi' && ricordo ? (
-            <View style={styles.memory}>
-              <Text style={styles.memoryLabel}>{`N° ${ricordo.numero} · ${ricordo.tema}`}</Text>
-              <Text style={styles.memoryQ}>{ricordo.testo}</Text>
-              <Text style={styles.memoryA}>{`${me}: «${ricordo.mine}»`}</Text>
-              <Text style={styles.memoryA}>{`${partner}: «${ricordo.partner}»`}</Text>
-            </View>
-          ) : null}
-          {noMemory ? (
-            <Text style={styles.note}>
-              Il primo ricordo arriva dopo la vostra prima domanda insieme.
-            </Text>
-          ) : null}
+          {how ? <Text style={styles.how}>{how}</Text> : null}
+          {consent ? <Text style={styles.note}>{consent.note}</Text> : null}
           {error ? (
             <View style={{ marginTop: 12 }}>
               <Notice text={error} />
             </View>
           ) : null}
-          {!noMemory ? (
-            <PrimaryButton
-              label="Iniziamo"
-              busy={busy}
-              onPress={onStart}
-              style={{ marginTop: 18 }}
+          <PrimaryButton
+            label={partita ? 'Gioco la mia parte' : (consent?.go ?? 'Iniziamo')}
+            busy={busy}
+            onPress={onStart}
+            style={{ marginTop: 18 }}
+          />
+          {onLast ? (
+            <TextButton
+              label="Rivedete l'ultima partita"
+              onPress={onLast}
+              style={{ marginTop: 4 }}
             />
           ) : null}
           <TextButton label="Non ora" onPress={onClose} style={{ marginTop: 4 }} />
         </>
       ) : null}
     </Sheet>
+  );
+}
+
+/** Never more than this at the top of Giochi: the grid says the others too. */
+const ROWS = 3;
+
+/** « Partite aperte » : what waits for me first, then what waits for my partner. */
+export function UnderWayList({
+  v,
+  partner,
+  onOpen,
+}: {
+  v: GiochiDTO;
+  partner: string;
+  onOpen: (game: GameDTO) => void;
+}) {
+  const rows = v.partite.slice(0, ROWS).flatMap((p) => {
+    const game = v.games.find((g) => g.id === p.gameId);
+    return game ? [{ p, game }] : [];
+  });
+  if (!rows.length) return null;
+  return (
+    <View style={styles.rows}>
+      <Text style={styles.rowsLabel}>Partite aperte</Text>
+      {rows.map(({ p, game }, i) => {
+        const waiting = p.state === 'WAIT';
+        const I = waiting ? HourglassMedium : (GAME_ICON[game.icon] ?? PuzzlePiece);
+        const line = partitaLine(p, partner);
+        return (
+          <Pressable
+            key={p.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${game.name}. ${line}`}
+            onPress={() => onOpen(game)}
+            style={({ pressed }) => [
+              styles.row,
+              i > 0 && styles.rowRule,
+              pressed && { opacity: 0.6 },
+            ]}
+          >
+            <View
+              style={[
+                styles.rowIcon,
+                { backgroundColor: waiting ? 'rgba(107,94,87,.1)' : TINT.rose },
+              ]}
+            >
+              <I size={20} color={waiting ? colors.soft : colors.bordeaux} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowName}>{game.name}</Text>
+              <Text style={[styles.rowLine, !waiting && { color: colors.terracottaText }]}>
+                {line}
+              </Text>
+            </View>
+            <CaretRight size={18} color={colors.soft} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** No game to show: a calm word and a way to look again, never a blank page. */
+export function NoGames({ onRetry, busy }: { onRetry: () => void; busy: boolean }) {
+  return (
+    <View style={{ marginTop: 32 }}>
+      <IconBubble icon={PuzzlePiece} size={56} />
+      <H1 style={{ marginTop: 20 }}>I giochi stanno arrivando</H1>
+      <Lead>{"Per ora non ne troviamo nessuno. Date un'altra occhiata tra poco."}</Lead>
+      <PrimaryButton label="Aggiorna" busy={busy} onPress={onRetry} style={{ marginTop: 24 }} />
+    </View>
   );
 }
 
@@ -208,41 +293,54 @@ const styles = StyleSheet.create({
     lineHeight: 25,
     color: colors.ink,
   },
+  how: {
+    marginTop: 12,
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 14,
+    lineHeight: 21,
+    color: colors.soft,
+  },
   note: {
-    marginTop: 14,
+    marginTop: 12,
     fontFamily: 'Nunito_700Bold',
     fontSize: 14,
     lineHeight: 20,
     color: colors.bordeaux,
   },
-  memory: {
-    marginTop: 16,
-    padding: 16,
+  rows: {
+    marginTop: 18,
+    paddingTop: 16,
+    paddingBottom: 6,
+    paddingHorizontal: 16,
     borderRadius: 20,
     backgroundColor: colors.white,
     borderWidth: 1,
-    borderColor: 'rgba(201,168,106,.45)',
+    borderColor: 'rgba(196,102,59,.45)',
   },
-  memoryLabel: {
+  rowsLabel: {
+    marginBottom: 2,
     fontFamily: 'Nunito_800ExtraBold',
     fontSize: 11,
     letterSpacing: 0.9,
     textTransform: 'uppercase',
     color: colors.bordeaux,
   },
-  memoryQ: {
-    marginTop: 6,
-    fontFamily: 'CormorantGaramond_500Medium_Italic',
-    fontSize: 20,
-    lineHeight: 26,
-    color: colors.bordeaux,
+  row: { minHeight: 68, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowRule: { borderTopWidth: 1, borderTopColor: 'rgba(201,168,106,.3)' },
+  rowIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  memoryA: {
-    marginTop: 8,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 15,
-    lineHeight: 21,
-    color: colors.ink,
+  rowName: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, lineHeight: 20, color: colors.ink },
+  rowLine: {
+    marginTop: 1,
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.soft,
   },
   perk: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
   perkText: { fontFamily: 'Nunito_400Regular', fontSize: 16, color: colors.ink },

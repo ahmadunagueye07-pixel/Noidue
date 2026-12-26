@@ -32,6 +32,12 @@ describe('routeForPush', () => {
       expect(staleAfterPush({ kind })).toEqual(['couple']);
     }
   });
+  it('mène à Giochi quand une partie attend, et relit la partie ouverte', () => {
+    for (const kind of ['game_turn', 'game_ready']) {
+      expect(routeForPush({ kind })).toBe('/(tabs)/giochi');
+      expect(staleAfterPush({ kind })).toEqual(['giochi', 'partita']);
+    }
+  });
   it("l'espace qui change mène aux onglets, qui renvoient au bon écran", () => {
     expect(routeForPush({ kind: 'partner_joined' })).toBe('/(tabs)/oggi');
     expect(routeForPush({ kind: 'partner_left' })).toBe('/(tabs)/oggi');
@@ -84,6 +90,8 @@ describe('every kind the server sends', () => {
     'birthday_tomorrow',
     'date_tomorrow',
     'valentine_tomorrow',
+    'game_turn',
+    'game_ready',
   ];
   it('opens a screen', () => {
     for (const kind of SERVER_KINDS) expect(routeForPush({ kind }), kind).not.toBeNull();

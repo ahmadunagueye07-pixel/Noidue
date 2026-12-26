@@ -22,7 +22,7 @@ export const MESSAGES: Record<string, string> = {
   COUPLE_COMPLETE: 'Il vostro spazio è già completo.',
   NOT_YET: 'La domanda di stasera non è ancora arrivata.',
   PREMIUM_REQUIRED: 'Questo gioco fa parte di Premium.',
-  OUT_OF_ORDER: 'Una stanza alla volta: scegliete prima la precedente.',
+  OUT_OF_ORDER: 'Prima servono le due parti: riprova tra un attimo.',
   ALREADY_SEALED: 'La tua risposta è già custodita.',
   INVALID_DAY: 'Questa domanda è passata: ce ne sarà una nuova stasera.',
   INVALID_INPUT: 'Qualcosa non torna. Controlla e riprova.',

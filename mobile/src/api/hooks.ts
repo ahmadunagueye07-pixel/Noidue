@@ -1,15 +1,17 @@
 // Données de la boucle du soir : Oggi, humeur, Ti penso, réponse, archive.
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
+import { isWaiting, type PartBody } from '../lib/partita';
 import { useSession } from '../state/session';
+import type { Api } from './client';
 import { isOffline, pollEvery } from './retry';
 import type {
   ArchivePage,
-  CasaDTO,
   GiochiDTO,
   JourneyDTO,
   Mood,
   MoodBlock,
+  PartitaDTO,
   ReactionKind,
   ReactionsDTO,
   TodayDTO,
@@ -159,24 +161,19 @@ export function useReact() {
 // ── Giochi ─────────────────────────────────────────────────────────────────
 
 export const giochiKey = ['giochi'] as const;
-export const casaKey = ['casa'] as const;
+export const partitaKey = (id: string) => ['partita', id] as const;
 
-export function useGiochi() {
+/** While my partner's part is missing, the open game looks for it this often. */
+const PARTITA_POLL_MS = 4_000;
+
+/** `watching`: the page is on screen, and a game under way may move on. */
+export function useGiochi({ watching = false }: { watching?: boolean } = {}) {
   const { api, signedIn } = useSession();
   return useQuery({
     queryKey: giochiKey,
     enabled: signedIn,
     queryFn: () => api.get<GiochiDTO>('/api/couple/games'),
-  });
-}
-
-/** « Iniziamo » for a game played away from the phone. */
-export function usePlayed() {
-  const { api } = useSession();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (gameId: string) => api.post<GiochiDTO>('/api/couple/games/played', { gameId }),
-    onSuccess: (g) => qc.setQueryData(giochiKey, g),
+    refetchInterval: (q) => pollEvery(watching && q.state.data?.partite.length ? 15_000 : false)(q),
   });
 }
 
@@ -190,36 +187,57 @@ export function useSfida() {
   });
 }
 
-/** The couple's last Casa dei sogni; refreshed while waiting for the partner. */
-export function useCasa(waiting: boolean) {
+export function usePartita(id: string) {
   const { api, signedIn } = useSession();
   return useQuery({
-    queryKey: casaKey,
+    queryKey: partitaKey(id),
     enabled: signedIn,
-    queryFn: () => api.get<CasaDTO | null>('/api/couple/games/casa'),
-    refetchInterval: pollEvery(waiting ? 2500 : false),
+    queryFn: () => api.get<PartitaDTO>(`/api/couple/games/partite/${encodeURIComponent(id)}`),
+    refetchInterval: (q) =>
+      pollEvery(q.state.data && isWaiting(q.state.data) ? PARTITA_POLL_MS : false)(q),
   });
 }
 
-export function useStartCasa() {
+/** Every step answers with the whole game; Giochi then shows where it stands. */
+function usePartitaCall<T>(call: (api: Api, input: T) => Promise<PartitaDTO>) {
   const { api } = useSession();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post<CasaDTO>('/api/couple/games/casa'),
-    onSuccess: (c) => {
-      qc.setQueryData(casaKey, c);
+    mutationFn: (input: T) => call(api, input),
+    onSuccess: async (p) => {
+      // A look that left before this step must not land after it.
+      await qc.cancelQueries({ queryKey: partitaKey(p.id) });
+      qc.setQueryData(partitaKey(p.id), p);
       void qc.invalidateQueries({ queryKey: giochiKey });
     },
   });
 }
 
-export function usePickCasa() {
+/** « Iniziamo » : the game under way, or a new one. `again`: other cards tonight. */
+export const useStartPartita = () =>
+  usePartitaCall((api, input: { gameId: string; again?: boolean }) =>
+    api.post('/api/couple/games/partite', input),
+  );
+
+/** My whole part, sealed for good. Sent twice, the server keeps the first. */
+export const useSealPart = (id: string) =>
+  usePartitaCall((api, part: PartBody) =>
+    api.post(`/api/couple/games/partite/${encodeURIComponent(id)}/parte`, part),
+  );
+
+/** The second step: the lie I found, the wish I chose. */
+export const useChooseInPartita = (id: string) =>
+  usePartitaCall((api, choice: number) =>
+    api.post(`/api/couple/games/partite/${encodeURIComponent(id)}/scelta`, { choice }),
+  );
+
+/** I have seen how it ended: the game leaves the top of Giochi. */
+export function useSeenPartita(id: string) {
   const { api } = useSession();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { sessionId: string; round: number; choice: number }) =>
-      api.post<CasaDTO>('/api/couple/games/casa/pick', input),
-    onSuccess: (c) => qc.setQueryData(casaKey, c),
+    mutationFn: () => api.post<null>(`/api/couple/games/partite/${encodeURIComponent(id)}/vista`),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: giochiKey }),
   });
 }
 

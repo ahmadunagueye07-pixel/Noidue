@@ -1,9 +1,10 @@
 // Giochi — « 10 jeux, choisis selon l'envie du soir » (maquette 06).
-// On choisit une envie, l'app propose un jeu ; la sfida della settimana se
-// coche à deux ; les Torridi sont voilés avec un cadenas doré.
+// En haut, les parties ouvertes : ce qui attend mon tour d'abord. Puis on
+// choisit une envie, l'app propose un jeu ; la sfida della settimana se coche
+// à deux ; les Torridi sont voilés avec un cadenas doré.
 import { useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -13,12 +14,20 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
-import { giochiKey, useGiochi, usePlayed, useSfida } from '../../api/hooks';
+import { giochiKey, useGiochi, useSfida, useStartPartita } from '../../api/hooks';
 import type { GameDTO } from '../../api/types';
-import { GAME_ICON, GameSheet, PremiumSheet, TINT } from '../../components/giochi';
+import {
+  GAME_ICON,
+  GameSheet,
+  NoGames,
+  PremiumSheet,
+  TINT,
+  UnderWayList,
+} from '../../components/giochi';
 import { CheckCircle, LockSimple, PuzzlePiece, Trophy, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import { GiochiSkeleton } from '../../components/skeleton';
@@ -31,29 +40,35 @@ import {
   gamesFor,
   heroFor,
   isLocked,
+  partitaBadge,
   sfidaView,
+  underWay,
   type Filter,
 } from '../../lib/giochi';
 import { connectionLead, messageFor } from '../../lib/errors.it';
+import { draftKey } from '../../lib/partita';
+import { prefs } from '../../lib/storage';
 import { usePull, useShownError } from '../../state/live';
-import { useCouple, useSession } from '../../state/session';
+import { useCouple } from '../../state/session';
 import { colors } from '../../theme/colors';
 
 const codeOf = (e: unknown) => (e instanceof ApiError ? e.code : e ? 'UNKNOWN' : null);
 
 export default function Giochi() {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const qc = useQueryClient();
-  const { me } = useSession();
   const couple = useCouple().data;
-  const giochi = useGiochi();
-  const played = usePlayed();
+  const giochi = useGiochi({ watching: useIsFocused() });
+  const start = useStartPartita();
   const sfida = useSfida();
   const toast = useToast({ tabs: true });
   const [filter, setFilter] = useState<Filter>('Tutti');
   const [sheet, setSheet] = useState<GameDTO | null>(null);
   const [paywall, setPaywall] = useState(false);
   const fade = useRef(new Animated.Value(1)).current;
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const played = useRef(false);
 
   const v = giochi.data;
   const shown = useShownError(giochi);
@@ -61,8 +76,17 @@ export default function Giochi() {
   const alone = err === 'COUPLE_INCOMPLETE' || couple?.status === 'WAITING';
   const refresh = () => qc.invalidateQueries({ queryKey: giochiKey });
   const pull = usePull(refresh);
-  const myName = couple?.me.firstName ?? me?.firstName ?? '';
-  const partner = couple?.partner?.firstName ?? '';
+  const partner = couple?.partner?.firstName ?? 'chi ami';
+
+  // Back on this tab: my partner may have played meanwhile. Back from a game,
+  // « Partite aperte » comes first: it says what happens next.
+  useFocusEffect(
+    useCallback(() => {
+      if (played.current) page.current?.scrollTo({ y: 0, animated: false });
+      played.current = false;
+      void qc.refetchQueries({ queryKey: giochiKey, stale: true }, { cancelRefetch: false });
+    }, [qc]),
+  );
 
   const pickFilter = (f: Filter) => {
     if (f === filter) return;
@@ -72,35 +96,41 @@ export default function Giochi() {
     });
   };
 
-  const open = (g: GameDTO) => {
-    if (v && isLocked(g, v.premium)) setPaywall(true);
-    else {
-      played.reset();
-      setSheet(g);
-    }
+  const enter = (id: string, again = false) => {
+    setSheet(null);
+    played.current = true;
+    router.push(again ? `/gioco/${id}?rivedi=1` : `/gioco/${id}`);
   };
 
-  const start = () => {
-    const g = sheet;
-    if (!g) return;
-    if (g.id === 'casa') {
-      setSheet(null);
-      router.push('/gioco/casa');
-      return;
-    }
-    played.mutate(g.id, {
-      onSuccess: () => {
-        setSheet(null);
-        toast.show('Buon gioco, a voi due.');
+  /** Under way, it opens where it stands; else its card first, with the rule. */
+  const open = async (g: GameDTO) => {
+    if (!v) return;
+    const p = underWay(v, g.id);
+    if (!p && isLocked(g, v.premium)) return setPaywall(true);
+    // My turn: the rule first, unless I have already begun on this phone.
+    if (p && (p.state !== 'PLAY' || !g.rule || (await prefs.get(draftKey(p.id), null))))
+      return enter(p.id);
+    start.reset();
+    setSheet(g);
+  };
+
+  const onStart = () => {
+    if (!sheet || !v) return;
+    const p = underWay(v, sheet.id);
+    if (p) return enter(p.id);
+    start.mutate(
+      { gameId: sheet.id },
+      {
+        onSuccess: (n) => enter(n.id),
+        onError: (e) => {
+          // The trial ended meanwhile: the offer, not an error.
+          if (codeOf(e) === 'PREMIUM_REQUIRED') {
+            setSheet(null);
+            setPaywall(true);
+          }
+        },
       },
-      onError: (e) => {
-        // The trial ended meanwhile: the offer, not an error.
-        if (codeOf(e) === 'PREMIUM_REQUIRED') {
-          setSheet(null);
-          setPaywall(true);
-        }
-      },
-    });
+    );
   };
 
   let body: React.ReactNode;
@@ -117,29 +147,36 @@ export default function Giochi() {
       ) : (
         <GiochiSkeleton />
       );
+  } else if (!v.games.length) {
+    body = <NoGames busy={giochi.isFetching} onRetry={() => void refresh()} />;
   } else {
     const hero = heroFor(v, filter);
     const sf = sfidaView(v);
     const list = gamesFor(v, filter);
+    // Two columns exactly as wide as the cards above (the app is 640 wide at most).
+    const col = (Math.min(width, 640) - 40 - 12) / 2;
     body = (
       <Animated.View style={{ opacity: fade }}>
-        <View style={styles.hero}>
-          <Text style={styles.heroLabel}>{hero.label}</Text>
-          <Text style={styles.heroName}>{hero.game.name}</Text>
-          <Text style={styles.heroLine}>{hero.line}</Text>
-          <View style={styles.heroRow}>
-            <View style={styles.heroDur}>
-              <Text style={styles.heroDurText}>{`${hero.game.min} min`}</Text>
+        {hero ? (
+          <View style={styles.hero}>
+            <Text style={styles.heroLabel}>{hero.label}</Text>
+            <Text style={styles.heroName}>{hero.game.name}</Text>
+            <Text style={styles.heroLine}>{hero.line}</Text>
+            <View style={styles.heroRow}>
+              <View style={styles.heroDur}>
+                <Text style={styles.heroDurText}>{`${hero.game.min} min`}</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${hero.cta}: ${hero.game.name}`}
+                onPress={() => void open(hero.game)}
+                style={({ pressed }) => [styles.heroCta, pressed && { opacity: 0.88 }]}
+              >
+                <Text style={styles.heroCtaText}>{hero.cta}</Text>
+              </Pressable>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => open(hero.game)}
-              style={({ pressed }) => [styles.heroCta, pressed && { opacity: 0.88 }]}
-            >
-              <Text style={styles.heroCtaText}>{hero.cta}</Text>
-            </Pressable>
           </View>
-        </View>
+        ) : null}
 
         <View style={styles.sfida}>
           <View style={styles.sfidaHead}>
@@ -164,7 +201,7 @@ export default function Giochi() {
             ))}
           </View>
           <Text style={styles.sfidaLine}>{sf.line}</Text>
-          {sf.canMark ? (
+          {sf.mark ? (
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ busy: sfida.isPending }}
@@ -185,7 +222,7 @@ export default function Giochi() {
               {sfida.isPending ? (
                 <ActivityIndicator color={colors.bordeaux} />
               ) : (
-                <Text style={styles.outlineText}>Fatto stasera, insieme</Text>
+                <Text style={styles.outlineText}>{sf.mark}</Text>
               )}
             </Pressable>
           ) : sf.won ? (
@@ -198,16 +235,22 @@ export default function Giochi() {
 
         <View style={styles.grid}>
           {list.map((g) => {
-            const locked = isLocked(g, v.premium);
-            const done = v.playedToday.includes(g.id) && !locked;
+            const p = underWay(v, g.id);
+            const locked = !p && isLocked(g, v.premium);
+            const badge = p
+              ? partitaBadge(p)
+              : v.playedToday.includes(g.id) && !locked
+                ? 'Giocato oggi'
+                : null;
+            const mine = !!p && p.state !== 'WAIT';
             const I = GAME_ICON[g.icon] ?? PuzzlePiece;
             return (
               <Pressable
                 key={g.id}
                 accessibilityRole="button"
-                accessibilityLabel={`${g.name}${locked ? ', Premium' : ''}${done ? ', giocato oggi' : ''}`}
-                onPress={() => open(g)}
-                style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+                accessibilityLabel={`${g.name}, ${g.min} minuti${locked ? ', Premium' : ''}${badge ? `, ${badge}` : ''}`}
+                onPress={() => void open(g)}
+                style={({ pressed }) => [styles.card, { width: col }, pressed && styles.pressed]}
               >
                 <View style={{ opacity: locked ? 0.55 : 1 }}>
                   <View style={[styles.bubble, { backgroundColor: TINT[g.tint] }]}>
@@ -221,9 +264,9 @@ export default function Giochi() {
                     <LockSimple size={12} color={colors.gold} weight="bold" />
                     <Text style={styles.premiumText}>Premium</Text>
                   </View>
-                ) : done ? (
-                  <View style={styles.playedBadge}>
-                    <Text style={styles.playedText}>Giocato oggi</Text>
+                ) : badge ? (
+                  <View style={[styles.badge, mine && styles.badgeMine]}>
+                    <Text style={[styles.badgeText, mine && { color: colors.cream }]}>{badge}</Text>
                   </View>
                 ) : null}
               </Pressable>
@@ -237,9 +280,11 @@ export default function Giochi() {
     );
   }
 
+  const last = sheet ? v?.ultime[sheet.id] : undefined;
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
       <ScrollView
+        ref={page}
         contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 16 }]}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -260,43 +305,53 @@ export default function Giochi() {
             />
           </View>
         ) : null}
-        <Text accessibilityRole="header" style={styles.title}>
-          Giochi per voi due
-        </Text>
-        <Text style={styles.lead}>Scegliete in base a come vi sentite stasera.</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filters}
-          contentContainerStyle={{ gap: 8, paddingRight: 20 }}
-        >
-          {FILTERS.map((f) => {
-            const on = f === filter;
-            return (
-              <Pressable
-                key={f}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                onPress={() => pickFilter(f)}
-                style={[styles.chip, on ? styles.chipOn : styles.chipOff]}
-              >
-                <Text style={[styles.chipText, { color: on ? colors.cream : colors.bordeaux }]}>
-                  {f}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        {/* A page that speaks for itself (alone, no network, no game) has its own title. */}
+        {alone || (!v && err === 'OFFLINE') || v?.games.length === 0 ? null : (
+          <>
+            <Text accessibilityRole="header" style={styles.title}>
+              Giochi per voi due
+            </Text>
+            <Text style={styles.lead}>Scegliete in base a come vi sentite stasera.</Text>
+          </>
+        )}
+        {v?.games.length && !alone ? (
+          <>
+            <UnderWayList v={v} partner={partner} onOpen={(g) => void open(g)} />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.filters}
+              contentContainerStyle={{ gap: 8, paddingRight: 20 }}
+            >
+              {FILTERS.map((f) => {
+                const on = f === filter;
+                return (
+                  <Pressable
+                    key={f}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => pickFilter(f)}
+                    style={[styles.chip, on ? styles.chipOn : styles.chipOff]}
+                  >
+                    <Text style={[styles.chipText, { color: on ? colors.cream : colors.bordeaux }]}>
+                      {f}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </>
+        ) : null}
         {body}
       </ScrollView>
       <GameSheet
         game={sheet}
-        ricordo={v?.ricordo ?? null}
-        me={myName}
+        partita={sheet && v ? underWay(v, sheet.id) : undefined}
         partner={partner}
-        busy={played.isPending}
-        error={played.error ? messageFor(codeOf(played.error) ?? 'UNKNOWN') : null}
-        onStart={start}
+        busy={start.isPending}
+        error={start.error ? messageFor(codeOf(start.error) ?? 'UNKNOWN') : null}
+        onStart={onStart}
+        onLast={last ? () => enter(last.id, true) : null}
         onClose={() => setSheet(null)}
       />
       <PremiumSheet open={paywall} onClose={() => setPaywall(false)} />
@@ -429,7 +484,7 @@ const styles = StyleSheet.create({
   },
   wonText: { flex: 1, fontFamily: 'Nunito_700Bold', fontSize: 14, color: colors.ink },
   grid: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  card: { ...CARD, width: '47.5%', minHeight: 132, padding: 16, justifyContent: 'space-between' },
+  card: { ...CARD, minHeight: 132, padding: 16, justifyContent: 'space-between' },
   pressed: { backgroundColor: 'rgba(196,102,59,.08)' },
   bubble: {
     width: 38,
@@ -461,7 +516,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   premiumText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 11, color: colors.bordeaux },
-  playedBadge: {
+  badge: {
     marginTop: 10,
     alignSelf: 'flex-start',
     height: 24,
@@ -470,7 +525,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(126,143,110,.18)',
     justifyContent: 'center',
   },
-  playedText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 11, color: colors.ink },
+  badgeMine: { backgroundColor: colors.terracottaText },
+  badgeText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 11, color: colors.ink },
   foot: {
     marginTop: 18,
     textAlign: 'center',

@@ -22,7 +22,9 @@ export type PushKind =
   | 'anniversary_tomorrow'
   | 'birthday_tomorrow'
   | 'date_tomorrow'
-  | 'valentine_tomorrow';
+  | 'valentine_tomorrow'
+  | 'game_turn'
+  | 'game_ready';
 
 export function routeForPush(data: unknown): PushRoute | null {
   const kind = (data as { kind?: unknown } | null | undefined)?.kind;
@@ -49,6 +51,10 @@ export function routeForPush(data: unknown): PushRoute | null {
     case 'date_tomorrow':
     case 'valentine_tomorrow':
       return '/(tabs)/noi';
+    // The game waits at the top of Giochi.
+    case 'game_turn':
+    case 'game_ready':
+      return '/(tabs)/giochi';
     // The space changed: the tabs open, or send on to the closed space or the start.
     case 'partner_joined':
     case 'partner_left':
@@ -59,7 +65,7 @@ export function routeForPush(data: unknown): PushRoute | null {
   }
 }
 
-export type StaleKey = 'today' | 'couple' | 'archive' | 'memories' | 'album';
+export type StaleKey = 'today' | 'couple' | 'archive' | 'memories' | 'album' | 'giochi' | 'partita';
 
 /** Ce qu'une notification rend périmé sur le téléphone : on recharge sans attendre. */
 export function staleAfterPush(data: unknown): StaleKey[] {
@@ -84,6 +90,10 @@ export function staleAfterPush(data: unknown): StaleKey[] {
     // The day's two photos are now a memory: Noi and the album both show it.
     case 'photo_saved':
       return ['memories', 'album'];
+    // Also the game open on screen, if it is the one the partner has just played.
+    case 'game_turn':
+    case 'game_ready':
+      return ['giochi', 'partita'];
     case 'ritual_time':
     case 'partner_joined':
     case 'partner_left':

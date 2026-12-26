@@ -25,7 +25,7 @@ export function nextRoute(state: {
  * Ouverture depuis une notification (app fermée) : on va droit à l'écran
  * qu'elle annonce, mais seulement quand l'accueil mène de toute façon aux onglets.
  */
-export type PushRoute = '/(tabs)/domanda' | '/(tabs)/oggi' | '/(tabs)/noi';
+export type PushRoute = '/(tabs)/domanda' | '/(tabs)/oggi' | '/(tabs)/giochi' | '/(tabs)/noi';
 
 export function entryWithPush(
   entry: EntryRoute,

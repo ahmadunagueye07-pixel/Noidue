@@ -303,25 +303,85 @@ export interface GameDTO {
 export interface GiochiDTO {
   day: string;
   premium: boolean;
+  /** No game played yet: the first suggestion is « Quanto mi conosci ». */
   firstTime: boolean;
   playedToday: string[];
   hasCasaProject: boolean;
   games: GameDTO[];
-  sfida: { title: string; text: string; week: string; days: string[]; target: number };
-  ricordo: {
-    day: string;
-    numero: number;
-    tema: string;
-    testo: string;
-    mine: string;
-    partner: string;
-  } | null;
+  /**
+   * Games for two under way, those that wait for me first. `PLAY`, `GUESS`: it
+   * is up to me; `OPEN`: over, and I have not looked yet; `WAIT`: up to my partner.
+   */
+  partite: { id: string; gameId: string; state: PartitaState; partnerSealed: boolean }[];
+  /** The last finished game of each kind, to look at again. */
+  ultime: Record<string, { id: string; day: string }>;
+  sfida: {
+    title: string;
+    text: string;
+    week: string;
+    /** What is counted: three evenings, mornings or days. */
+    unit: SfidaUnit;
+    /** Days ticked this week, oldest first. */
+    days: string[];
+    target: number;
+  };
 }
 
-export interface CasaDTO {
+export type SfidaUnit = 'SERA' | 'MATTINA' | 'GIORNO';
+
+/** `choices`: one per round; `lie`, `wishes`: a second step; `cards`: one phone for two. */
+export type PartitaKind = 'choices' | 'text' | 'words' | 'drawing' | 'lie' | 'wishes' | 'cards';
+
+export type PartitaState = 'PLAY' | 'WAIT' | 'GUESS' | 'OPEN';
+
+export interface PartitaRoundDTO {
+  /** Above the question: « La cucina », « N° 12 · Famiglia ». */
+  title?: string;
+  text: string;
+  opts?: string[];
+  /** Quanto mi conosci: is this question about me, or about my partner? */
+  about?: 'ME' | 'PARTNER';
+  /** Casa dei sogni: the room inside a sentence, « la cucina ». */
+  short?: string;
+  /** Cards with a timer. */
+  seconds?: number;
+  /** Ricordi a sorpresa: both answers of a past evening. */
+  quotes?: { mine: string; partner: string };
+}
+
+/** What one person sealed. */
+export interface PartitaPartDTO {
+  /** One choice per round. */
+  choices?: number[];
+  /** One text, or three (words, sentences, wishes). */
+  texts?: string[];
+  /** Strokes as x, y, x, y… in a square of 1000 by 1000. */
+  drawing?: number[][];
+}
+
+export interface PartitaDTO {
   id: string;
-  rounds: { title: string; short: string; q: string; opts: string[] }[];
-  /** `partner` only once I have chosen for that round (golden rule). */
-  picks: { mine: number | null; partnerPicked: boolean; partner?: number }[];
+  gameId: string;
+  name: string;
+  kind: PartitaKind;
+  /** The couple's day it started on. */
+  day: string;
+  state: PartitaState;
+  /** Both went to the end. */
   finished: boolean;
+  rounds: PartitaRoundDTO[];
+  mine: PartitaPartDTO | null;
+  /** My partner has already played: that much is said, never what. */
+  partnerSealed: boolean;
+  /** Only once both have sealed their part (golden rule). */
+  partner: PartitaPartDTO | null;
+  /** `lie` and `wishes`, once both parts are open. */
+  second?: {
+    /** What I chose among my partner's three. */
+    mine: number | null;
+    /** What my partner chose among mine: once I have chosen too. */
+    partner: number | null;
+    /** `lie`: which sentence is false, mine and (once I have guessed) theirs. */
+    lies?: { mine: number; partner: number | null };
+  };
 }
