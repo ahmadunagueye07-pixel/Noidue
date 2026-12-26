@@ -5,7 +5,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Icon } from 'phosphor-react-native';
 import { ApiError } from '../../api/client';
@@ -107,9 +107,13 @@ export default function Privacy() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.cream }}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.cream }} behavior="padding">
       <StepHeader step={joiner ? 3 : 4} of={joiner ? 3 : 4} />
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <H1>Tutto resta tra voi due.</H1>
         <View style={{ marginTop: 14 }}>
           <Pledge
@@ -255,7 +259,7 @@ export default function Privacy() {
         {err ? <Notice icon={offline ? WifiSlash : undefined} text={err} /> : null}
         <PrimaryButton label="Iniziamo" busy={busy} onPress={start} />
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

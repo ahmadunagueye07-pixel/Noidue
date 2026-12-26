@@ -1,7 +1,7 @@
 // Passo 1 · Accedi — Apple ou Google, sans mot de passe.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LockSimple } from '../../components/icons';
 import { StepHeader } from '../../components/inizio';
@@ -32,7 +32,7 @@ export default function Accedi() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.cream }}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.cream }} behavior="padding">
       <StepHeader step={1} back={false} />
       <ScrollView
         contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 28 }]}
@@ -53,7 +53,7 @@ export default function Accedi() {
           <LegalLine lead="Nessuna password da inventare né da ricordare." />
         </View>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
