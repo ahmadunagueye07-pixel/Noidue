@@ -4,6 +4,7 @@ import 'server-only';
 import { Prisma, type Couple } from '@prisma/client';
 import { prisma } from '@/lib/server/prisma';
 import { coupleDay, isCalendarDate, isValidTimeZone } from './day';
+import { isConflict } from './db-errors';
 import { displayInviteCode, makeInviteCode, normalizeInviteCode } from './invite-code';
 import { nextCycleStart } from './cycle-math';
 import { toCoupleDateDTO } from './couple-date-dto';
@@ -247,18 +248,18 @@ export async function clearCycleShare(
 }
 
 /**
- * Postgres aborts a serializable transaction (P2034) that crosses another one:
- * the same code typed twice, but also unrelated couples joining at the same
- * moment. Try again after a short random pause, longer each time, so that a
- * crowd spreads out instead of colliding again.
+ * Postgres aborts a serializable transaction that crosses another one: the
+ * same code typed twice, but also unrelated couples joining at the same
+ * moment; and one of two transactions that block each other. Try again after a
+ * short random pause, longer each time, so that a crowd spreads out instead of
+ * colliding again.
  */
 export async function withSerializableRetry<T>(run: () => Promise<T>, attempts = 10): Promise<T> {
   for (let i = 1; ; i++) {
     try {
       return await run();
     } catch (err) {
-      const conflict = err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2034';
-      if (!conflict || i >= attempts) throw err;
+      if (!isConflict(err) || i >= attempts) throw err;
       await new Promise((r) => setTimeout(r, Math.random() * Math.min(20 * 2 ** i, 400)));
     }
   }

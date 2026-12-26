@@ -37,9 +37,24 @@ export async function leaveCouple(userId: string, now = new Date()): Promise<voi
   await withSerializableRetry(() => leaveTx(userId, now));
 }
 
+/**
+ * My space, and those I had left: locked before anything in them is read or
+ * written, always the space first. My partner may be leaving, or erasing their
+ * account, at this very moment: one of the two waits, neither blocks the other.
+ */
+async function lockSpaces(tx: Prisma.TransactionClient, userId: string): Promise<string[]> {
+  const spaces = await tx.$queryRaw<{ id: string }[]>`
+    SELECT c."id" FROM "Couple" c
+    WHERE c."formerMemberId" = ${userId}
+       OR c."id" IN (SELECT m."coupleId" FROM "CoupleMember" m WHERE m."userId" = ${userId})
+    ORDER BY c."id" FOR UPDATE OF c`;
+  return spaces.map((c) => c.id);
+}
+
 function leaveTx(userId: string, now: Date): Promise<void> {
   return prisma.$transaction(
     async (tx) => {
+      await lockSpaces(tx, userId);
       const mine = await tx.coupleMember.findUnique({
         where: { userId },
         select: {
@@ -112,46 +127,30 @@ export async function deleteAccount(userId: string, now = new Date()): Promise<v
   if (user.appleRefreshToken && !(await revokeAppleToken(user.appleRefreshToken)))
     log.warn('account: Apple token not revoked', { userId });
 
-  await prisma.$transaction(async (tx) => {
-    const mine = await tx.coupleMember.findUnique({
-      where: { userId },
-      select: { coupleId: true, couple: { select: { members: { select: { userId: true } } } } },
-    });
-    if (mine) {
-      const partner = mine.couple.members.find((m) => m.userId !== userId);
-      if (partner)
+  await withSerializableRetry(() =>
+    prisma.$transaction(async (tx) => {
+      // Both partners at once: the second finds no space here any more.
+      const ids = await lockSpaces(tx, userId);
+      // My partner, or whoever still waits in a space I had left, is told.
+      const others = await tx.coupleMember.findMany({
+        where: { coupleId: { in: ids }, userId: { not: userId } },
+        select: { coupleId: true, userId: true },
+      });
+      for (const other of others)
         await enqueuePush(tx, {
-          userId: partner.userId,
+          userId: other.userId,
           kind: 'space_closed',
-          dedupeKey: `closed:${mine.coupleId}`,
+          dedupeKey: `closed:${other.coupleId}`,
           nome: user.firstName,
           scheduledAt: now,
         });
-      await tx.couple.delete({ where: { id: mine.coupleId } });
-      await enqueueCouplePurge(tx, mine.coupleId);
-    }
-    // Spaces this user had left: whoever still waits there is told too.
-    const left = await tx.couple.findMany({
-      where: { formerMemberId: userId },
-      select: { id: true, members: { select: { userId: true } } },
-    });
-    for (const c of left)
-      for (const member of c.members)
-        await enqueuePush(tx, {
-          userId: member.userId,
-          kind: 'space_closed',
-          dedupeKey: `closed:${c.id}`,
-          nome: user.firstName,
-          scheduledAt: now,
-        });
-    // RETURNING: the files of exactly the spaces erased here are deleted.
-    const gone = await tx.$queryRaw<{ id: string }[]>`
-      DELETE FROM "Couple" WHERE "formerMemberId" = ${userId} RETURNING "id"`;
-    for (const { id } of gone) await enqueueCouplePurge(tx, id);
-    // My profile photo, and whatever else is in my own folder.
-    await enqueuePurge(tx, userPrefix(userId));
-    await tx.pushJob.deleteMany({ where: { userId } });
-  });
+      await tx.couple.deleteMany({ where: { id: { in: ids } } });
+      for (const id of ids) await enqueueCouplePurge(tx, id);
+      // My profile photo, and whatever else is in my own folder.
+      await enqueuePurge(tx, userPrefix(userId));
+      await tx.pushJob.deleteMany({ where: { userId } });
+    }),
+  );
 
   try {
     await prisma.user.delete({ where: { id: userId } });

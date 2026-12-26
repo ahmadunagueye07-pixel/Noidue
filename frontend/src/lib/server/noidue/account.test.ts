@@ -1,3 +1,4 @@
+import { PrismaClient } from '@prisma/client';
 import { expect, it, vi } from 'vitest';
 import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
 import { createCouple, getCoupleState, joinCouple } from './couple';
@@ -149,6 +150,43 @@ describeDb('leaving the couple space', () => {
     expect(await testDb.pushJob.count({ where: { kind: 'partner_left' } })).toBe(0);
   });
 
+  it('leaving while my partner erases their account: neither blocks the other', async () => {
+    const { g } = await paired();
+    const { coupleId } = await testDb.coupleMember.findUniqueOrThrow({ where: { userId: g } });
+    const other = new PrismaClient({
+      datasources: { db: { url: process.env.NOIDUE_TEST_DATABASE_URL! } },
+    });
+    let release!: () => void;
+    const hold = new Promise<void>((r) => (release = r));
+    let locked!: () => void;
+    const isLocked = new Promise<void>((r) => (locked = r));
+    const theirs = other.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT "id" FROM "Couple" WHERE "id" = ${coupleId} FOR UPDATE`;
+        locked();
+        await hold;
+        await tx.couple.delete({ where: { id: coupleId } });
+      },
+      { timeout: 15_000 },
+    );
+    try {
+      await isLocked;
+      const mine = leaveCouple(g, rome('21:00')).then(
+        () => 'left',
+        (e: { code?: string }) => e.code ?? 'error',
+      );
+      await new Promise((r) => setTimeout(r, 400));
+      release();
+      await theirs;
+      // Nothing left to leave: the space went with their account.
+      expect(await mine).toBe('NO_COUPLE');
+      expect(await testDb.couple.count()).toBe(0);
+    } finally {
+      release();
+      await other.$disconnect();
+    }
+  });
+
   it('a shared cycle is never carried to the next partner', async () => {
     const { g, m } = await paired();
     await shareCycle(m, { lastStart: '2026-12-01', length: 28 }, rome('11:00'));
@@ -245,6 +283,48 @@ describeDb('deleting the account', () => {
     await leaveCouple(g, rome('21:10'));
     await deleteAccount(m, rome('21:30'));
     expect(await testDb.pushJob.count({ where: { kind: 'space_closed' } })).toBe(0);
+  });
+
+  it.each([
+    ['their space is going', false],
+    ['their account is gone too', true],
+  ])('both at the same moment, %s: mine still goes', async (_, accountToo) => {
+    const { g, m } = await paired();
+    const { coupleId } = await testDb.coupleMember.findUniqueOrThrow({ where: { userId: g } });
+    // The tests share one connection: my partner's phone gets its own, erases
+    // first and holds everything, uncommitted, for a while.
+    const other = new PrismaClient({
+      datasources: { db: { url: process.env.NOIDUE_TEST_DATABASE_URL! } },
+    });
+    let release!: () => void;
+    const hold = new Promise<void>((r) => (release = r));
+    let erased!: () => void;
+    const isErased = new Promise<void>((r) => (erased = r));
+    const theirs = other.$transaction(
+      async (tx) => {
+        await tx.couple.delete({ where: { id: coupleId } });
+        if (accountToo) await tx.user.delete({ where: { id: m } });
+        erased();
+        await hold;
+      },
+      { timeout: 15_000 },
+    );
+    try {
+      await isErased;
+      const mine = deleteAccount(g).then(
+        () => 'done',
+        (e: { code?: string }) => e.code ?? 'error',
+      );
+      await new Promise((r) => setTimeout(r, 400));
+      release();
+      await theirs;
+      expect(await mine).toBe('done');
+      expect(await testDb.user.findUnique({ where: { id: g } })).toBeNull();
+      expect(await testDb.couple.count()).toBe(0);
+    } finally {
+      release();
+      await other.$disconnect();
+    }
   });
 
   it('a staff account with audit records is anonymised instead of removed', async () => {

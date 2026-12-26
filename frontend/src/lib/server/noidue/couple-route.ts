@@ -2,8 +2,11 @@
 // authentification, CSRF, et traduction des CoupleError en codes HTTP.
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
+import { log } from '@/lib/server/observability/log';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
+import { prisma } from '@/lib/server/prisma';
 import { COUPLE_ERROR_STATUS, CoupleError } from './couple';
+import { isConflict, isGone } from './db-errors';
 import { GAME_ERROR_STATUS, GameError } from './game-access';
 import { GARDEN_ERROR_STATUS, GardenError } from './garden';
 import { apiError } from './http';
@@ -37,6 +40,24 @@ export function coupleRoute<P extends object = Record<string, never>>(
         if (err instanceof GameError) return apiError(err.code, GAME_ERROR_STATUS[err.code]);
         if (err instanceof MediaError) return apiError(err.code, MEDIA_ERROR_STATUS[err.code]);
         if (err instanceof GardenError) return apiError(err.code, GARDEN_ERROR_STATUS[err.code]);
+        // It went away while it was being written on: my partner erased their
+        // account, or deleted the same thing. The answer is the one of a
+        // moment later, not a technical error.
+        if (isGone(err) || isConflict(err)) {
+          const mine = await prisma.coupleMember.findUnique({
+            where: { userId },
+            select: { userId: true },
+          });
+          const code = !mine ? 'NO_COUPLE' : isGone(err) ? 'NOT_FOUND' : null;
+          if (code) {
+            log.warn('couple: gone while being written', {
+              userId,
+              code,
+              cause: (err as { code?: string }).code ?? 'conflict',
+            });
+            return apiError(code, COUPLE_ERROR_STATUS[code]);
+          }
+        }
         throw err;
       }
     });

@@ -270,6 +270,20 @@ describe('withSerializableRetry', () => {
     expect(r).toBe('joined');
   });
 
+  it('two people blocking each other (a deadlock, which Prisma does not name): tries again', async () => {
+    let tries = 0;
+    const r = await withSerializableRetry(async () => {
+      if (++tries < 3)
+        throw new Prisma.PrismaClientUnknownRequestError(
+          'ConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: "40P01", message: "deadlock detected" }) })',
+          { clientVersion: 'x' },
+        );
+      return 'left';
+    });
+    expect(r).toBe('left');
+    expect(tries).toBe(3);
+  });
+
   it('gives up in the end, and lets any other error through at once', async () => {
     let tries = 0;
     await expect(
