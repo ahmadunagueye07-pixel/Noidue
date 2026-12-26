@@ -1,0 +1,660 @@
+{
+  "daRivedere": true,
+  "quanto": [
+    {
+      "id": "q01",
+      "io": "La tua colazione perfetta?",
+      "tu": "La colazione perfetta di {nome}?",
+      "opts": [
+        "Cappuccino e cornetto al bar",
+        "Un caffè in piedi, di corsa",
+        "Colazione lenta, a casa",
+        "Salto, ci penso a pranzo"
+      ]
+    },
+    {
+      "id": "q02",
+      "io": "Sabato mattina, niente sveglia: cosa fai?",
+      "tu": "Sabato mattina, niente sveglia: cosa fa {nome}?",
+      "opts": [
+        "Dormo finché posso",
+        "Esco presto, la città è mia",
+        "Giro al mercato",
+        "Metto a posto casa"
+      ]
+    },
+    {
+      "id": "q03",
+      "io": "Dopo una giornata storta, cosa mangi?",
+      "tu": "Dopo una giornata storta, cosa mangia {nome}?",
+      "opts": ["Un piatto di pasta", "Una pizza", "Qualcosa di dolce", "Niente, mi passa la fame"]
+    },
+    {
+      "id": "q04",
+      "io": "Che superpotere sceglieresti?",
+      "tu": "Che superpotere sceglierebbe {nome}?",
+      "opts": ["Volare", "Fermare il tempo", "Leggere nel pensiero", "Diventare invisibile"]
+    },
+    {
+      "id": "q05",
+      "io": "La tua vacanza ideale?",
+      "tu": "La vacanza ideale di {nome}?",
+      "opts": [
+        "Mare, e nessun orario",
+        "Montagna e silenzio",
+        "Una città da scoprire a piedi",
+        "Un viaggio lontano, zaino in spalla"
+      ]
+    },
+    {
+      "id": "q06",
+      "io": "Quale regalo ti emoziona di più?",
+      "tu": "Quale regalo emoziona di più {nome}?",
+      "opts": [
+        "Qualcosa fatto a mano",
+        "Un'esperienza da vivere insieme",
+        "Una cosa che desideravo da tempo",
+        "Una lettera"
+      ]
+    },
+    {
+      "id": "q07",
+      "io": "Cosa ti fa più paura?",
+      "tu": "Cosa fa più paura a {nome}?",
+      "opts": ["Gli insetti", "L'altezza", "Parlare in pubblico", "Il buio"]
+    },
+    {
+      "id": "q08",
+      "io": "Quando qualcosa non va, qual è la tua prima reazione?",
+      "tu": "Quando qualcosa non va, qual è la prima reazione di {nome}?",
+      "opts": [
+        "Ne parlo subito",
+        "Resto un po' in silenzio",
+        "Ci dormo sopra",
+        "Faccio una battuta"
+      ]
+    },
+    {
+      "id": "q09",
+      "io": "Serata film: cosa scegli?",
+      "tu": "Serata film: cosa sceglie {nome}?",
+      "opts": [
+        "Una commedia italiana",
+        "Un thriller che non fa dormire",
+        "Una storia d'amore",
+        "Un documentario"
+      ]
+    },
+    {
+      "id": "q10",
+      "io": "Cosa ascolti in macchina o per strada?",
+      "tu": "Cosa ascolta {nome} in macchina o per strada?",
+      "opts": [
+        "Le canzoni di sempre",
+        "Le novità del momento",
+        "Un podcast",
+        "Niente, penso ai fatti miei"
+      ]
+    },
+    {
+      "id": "q11",
+      "io": "In pizzeria, cosa ordini di solito?",
+      "tu": "In pizzeria, cosa ordina di solito {nome}?",
+      "opts": [
+        "Margherita, un classico",
+        "Diavola",
+        "Una bianca, con tante cose sopra",
+        "Ogni volta una diversa"
+      ]
+    },
+    {
+      "id": "q12",
+      "io": "I tuoi due gusti di gelato?",
+      "tu": "I due gusti di gelato di {nome}?",
+      "opts": [
+        "Pistacchio e nocciola",
+        "Cioccolato e crema",
+        "Frutta, sempre",
+        "I più strani che trovo"
+      ]
+    },
+    {
+      "id": "q13",
+      "io": "La tua stagione del cuore?",
+      "tu": "La stagione del cuore di {nome}?",
+      "opts": ["Primavera", "Estate", "Autunno", "Inverno"]
+    },
+    {
+      "id": "q14",
+      "io": "La prima cosa che fai appena apri gli occhi?",
+      "tu": "La prima cosa che fa {nome} appena apre gli occhi?",
+      "opts": ["Guardo il telefono", "Cerco il caffè", "Rimando la sveglia", "Apro la finestra"]
+    },
+    {
+      "id": "q15",
+      "io": "Vinci alla lotteria: prima spesa?",
+      "tu": "{nome} vince alla lotteria: prima spesa?",
+      "opts": ["Una casa", "Un viaggio lungo", "Un regalo alla famiglia", "Nessuna, metto da parte"]
+    },
+    {
+      "id": "q16",
+      "io": "Una cena con chi vuoi: chi inviti?",
+      "tu": "Una cena con chi vuole: chi invita {nome}?",
+      "opts": [
+        "Un personaggio della storia",
+        "Una star della musica",
+        "Chi non c'è più e mi manca",
+        "Te, come sempre"
+      ]
+    },
+    {
+      "id": "q17",
+      "io": "Cosa vorresti saper fare benissimo?",
+      "tu": "Cosa vorrebbe saper fare benissimo {nome}?",
+      "opts": ["Suonare uno strumento", "Ballare", "Cucinare", "Parlare cinque lingue"]
+    },
+    {
+      "id": "q18",
+      "io": "Quale faccenda di casa ti pesa di meno?",
+      "tu": "Quale faccenda di casa pesa di meno a {nome}?",
+      "opts": ["Cucinare", "Fare il bucato", "Lavare i piatti", "Passare l'aspirapolvere"]
+    },
+    {
+      "id": "q19",
+      "io": "Appuntamento alle otto: quando arrivi?",
+      "tu": "Appuntamento alle otto: quando arriva {nome}?",
+      "opts": [
+        "Alle otto meno dieci",
+        "Alle otto in punto",
+        "Alle otto e un quarto",
+        "Quando ho trovato le chiavi"
+      ]
+    },
+    {
+      "id": "q20",
+      "io": "A una festa piena di gente, dove ti si trova?",
+      "tu": "A una festa piena di gente, dove si trova {nome}?",
+      "opts": [
+        "In mezzo a tutti",
+        "Con le due persone che conosco",
+        "In cucina, a chiacchierare",
+        "Già sulla via di casa"
+      ]
+    },
+    {
+      "id": "q21",
+      "io": "Quale complimento ti fa più piacere?",
+      "tu": "Quale complimento fa più piacere a {nome}?",
+      "opts": ["«Mi fai ridere»", "«Mi fido di te»", "«Come ti sta bene»", "«Che testa che hai»"]
+    },
+    {
+      "id": "q22",
+      "io": "A otto anni, cosa sognavi di fare?",
+      "tu": "A otto anni, cosa sognava di fare {nome}?",
+      "opts": [
+        "Un mestiere con gli animali",
+        "Cantare, ballare o recitare",
+        "Lo sport, con tanto di medaglie",
+        "Cambiavo idea ogni settimana"
+      ]
+    },
+    {
+      "id": "q23",
+      "io": "Al supermercato, cosa finisce sempre nel tuo carrello?",
+      "tu": "Al supermercato, cosa finisce sempre nel carrello di {nome}?",
+      "opts": [
+        "Qualcosa di dolce",
+        "Un formaggio nuovo",
+        "Solo quello che c'è sulla lista",
+        "Cose che non servivano"
+      ]
+    },
+    {
+      "id": "q24",
+      "io": "La tua domenica perfetta?",
+      "tu": "La domenica perfetta di {nome}?",
+      "opts": [
+        "Pranzo lungo in famiglia",
+        "Gita fuori porta",
+        "Divano e coperta",
+        "Sport, da fare o da guardare"
+      ]
+    },
+    {
+      "id": "q25",
+      "io": "Che animale saresti?",
+      "tu": "Che animale sarebbe {nome}?",
+      "opts": ["Un gatto", "Un cane", "Un gufo", "Un delfino"]
+    },
+    {
+      "id": "q26",
+      "io": "Come prendi il caffè?",
+      "tu": "Come prende il caffè {nome}?",
+      "opts": ["Espresso, amaro", "Macchiato", "Con lo zucchero, senza pentirmene", "Non lo bevo"]
+    },
+    {
+      "id": "q27",
+      "io": "In un viaggio lungo in macchina, qual è il tuo ruolo?",
+      "tu": "In un viaggio lungo in macchina, qual è il ruolo di {nome}?",
+      "opts": [
+        "Al volante, sempre",
+        "Alla musica",
+        "Dormo dopo dieci minuti",
+        "Agli spuntini e alle soste"
+      ]
+    },
+    {
+      "id": "q28",
+      "io": "Trovi cento euro in una tasca: cosa ne fai?",
+      "tu": "{nome} trova cento euro in una tasca: cosa ne fa?",
+      "opts": [
+        "Cena fuori, in due",
+        "Nel salvadanaio",
+        "Un capriccio, subito",
+        "Un regalo a qualcuno"
+      ]
+    },
+    {
+      "id": "q29",
+      "io": "Venerdì sera, dopo una settimana piena?",
+      "tu": "Il venerdì sera di {nome}, dopo una settimana piena?",
+      "opts": [
+        "Aperitivo con gli amici",
+        "Cena a casa, noi due",
+        "Una serie e a letto presto",
+        "Fuori, fino a tardi"
+      ]
+    },
+    {
+      "id": "q30",
+      "io": "Quale cielo ti mette di buonumore?",
+      "tu": "Quale cielo mette di buonumore {nome}?",
+      "opts": ["Sole pieno", "Pioggia sui vetri", "Neve", "Vento, in riva al mare"]
+    },
+    {
+      "id": "q31",
+      "io": "Quale profumo ti riporta a casa?",
+      "tu": "Quale profumo riporta a casa {nome}?",
+      "opts": ["Il sugo della domenica", "Il bucato steso", "Il mare", "Il caffè appena fatto"]
+    },
+    {
+      "id": "q32",
+      "io": "Come rispondi ai messaggi?",
+      "tu": "Come risponde ai messaggi {nome}?",
+      "opts": ["Subito", "Dopo ore, ma con un romanzo", "Con un vocale", "Con un'emoji, e via"]
+    },
+    {
+      "id": "q33",
+      "io": "Cosa non può mancare nel tuo frigorifero?",
+      "tu": "Cosa non può mancare nel frigorifero di {nome}?",
+      "opts": ["Il formaggio", "Le verdure", "Qualcosa di dolce", "Una bottiglia per gli ospiti"]
+    },
+    {
+      "id": "q34",
+      "io": "C'è Sanremo in tv: cosa fai?",
+      "tu": "C'è Sanremo in tv: cosa fa {nome}?",
+      "opts": [
+        "Lo guardo tutto e do i voti",
+        "Solo la finale",
+        "Mi bastano i commenti degli altri",
+        "Cambio canale"
+      ]
+    },
+    {
+      "id": "q35",
+      "io": "Il tuo Ferragosto ideale?",
+      "tu": "Il Ferragosto ideale di {nome}?",
+      "opts": [
+        "Grigliata con gli amici",
+        "In spiaggia, dalla mattina alla sera",
+        "Al fresco, in montagna",
+        "In città, finalmente vuota"
+      ]
+    },
+    {
+      "id": "q36",
+      "io": "Cosa ami di più del Natale?",
+      "tu": "Cosa ama di più del Natale {nome}?",
+      "opts": [
+        "I pranzi che non finiscono mai",
+        "Scegliere i regali",
+        "Le luci e l'albero",
+        "Il giorno in cui finisce"
+      ]
+    },
+    {
+      "id": "q37",
+      "io": "Come te la cavi in cucina?",
+      "tu": "Come se la cava in cucina {nome}?",
+      "opts": [
+        "Seguo la ricetta alla lettera",
+        "Vado a occhio",
+        "Un solo piatto, ma perfetto",
+        "Apparecchio io"
+      ]
+    },
+    {
+      "id": "q38",
+      "io": "Cosa ti rilassa davvero?",
+      "tu": "Cosa rilassa davvero {nome}?",
+      "opts": [
+        "Una doccia lunghissima",
+        "Muovermi all'aria aperta",
+        "Un libro",
+        "Una bella chiacchierata"
+      ]
+    },
+    {
+      "id": "q39",
+      "io": "Su un'isola deserta, cosa porti?",
+      "tu": "Su un'isola deserta, cosa porta {nome}?",
+      "opts": ["Un libro infinito", "La musica", "Qualcosa da mangiare", "Te"]
+    },
+    {
+      "id": "q40",
+      "io": "Cosa ti riesce meglio?",
+      "tu": "Cosa riesce meglio a {nome}?",
+      "opts": ["Ascoltare", "Organizzare", "Far ridere", "Risolvere i problemi"]
+    }
+  ],
+  "scegli": [
+    { "id": "s01", "a": "Mare", "b": "Montagna" },
+    { "id": "s02", "a": "Colazione al bar", "b": "Colazione a letto" },
+    { "id": "s03", "a": "Pizza sul divano", "b": "Cena fuori" },
+    { "id": "s04", "a": "Carbonara", "b": "Pasta al pomodoro" },
+    { "id": "s05", "a": "Partire senza programma", "b": "Organizzare tutto" },
+    { "id": "s06", "a": "Città d'arte", "b": "Agriturismo" },
+    { "id": "s07", "a": "Alba", "b": "Tramonto" },
+    { "id": "s08", "a": "Cucinare insieme", "b": "Farsi portare la cena" },
+    { "id": "s09", "a": "Concerto sotto le stelle", "b": "Cinema all'aperto" },
+    { "id": "s10", "a": "Gelato nel cono", "b": "Gelato in coppetta" },
+    { "id": "s11", "a": "Ferragosto in spiaggia", "b": "Ferragosto al fresco" },
+    { "id": "s12", "a": "Panettone", "b": "Pandoro" },
+    { "id": "s13", "a": "Un messaggio lungo", "b": "Un vocale" },
+    { "id": "s14", "a": "Un abbraccio lungo", "b": "Un bacio rubato" },
+    { "id": "s15", "a": "Casa in centro", "b": "Casa con giardino" },
+    { "id": "s16", "a": "Cane", "b": "Gatto" },
+    { "id": "s17", "a": "Aperitivo con gli amici", "b": "Cena a lume di candela" },
+    { "id": "s18", "a": "In Vespa lungo la costa", "b": "In treno, posto finestrino" },
+    { "id": "s19", "a": "Cantare in macchina", "b": "Guardare fuori in silenzio" },
+    { "id": "s20", "a": "Svegliarsi presto", "b": "Dormire fino a tardi" },
+    { "id": "s21", "a": "Sagra di paese", "b": "Ristorante elegante" },
+    { "id": "s22", "a": "Natale con tutta la famiglia", "b": "Natale in viaggio" },
+    { "id": "s23", "a": "Una sorpresa", "b": "Sapere tutto prima" },
+    { "id": "s24", "a": "Foto stampate", "b": "Foto sul telefono" },
+    { "id": "s25", "a": "Dolce", "b": "Salato" },
+    { "id": "s26", "a": "Spritz", "b": "Un bicchiere di vino rosso" },
+    { "id": "s27", "a": "Mercato del sabato", "b": "Spesa online" },
+    { "id": "s28", "a": "Piumone d'inverno", "b": "Lenzuola d'estate" },
+    { "id": "s29", "a": "Trekking", "b": "Terme" },
+    { "id": "s30", "a": "Ballare in cucina", "b": "Ballare a un matrimonio" },
+    { "id": "s31", "a": "Una lettera scritta a mano", "b": "Un messaggio a metà giornata" },
+    { "id": "s32", "a": "Un viaggio lontano", "b": "Un angolo d'Italia mai visto" },
+    { "id": "s33", "a": "Una festa con cento persone", "b": "Una cena con dieci" },
+    { "id": "s34", "a": "Tiramisù", "b": "Cannoli" },
+    { "id": "s35", "a": "Pioggia sui vetri", "b": "Sole in faccia" },
+    { "id": "s36", "a": "Cucinare", "b": "Lavare i piatti" },
+    { "id": "s37", "a": "Un regalo pensato per mesi", "b": "Un regalo trovato per caso" },
+    { "id": "s38", "a": "Un film che fa ridere", "b": "Un film che fa piangere" },
+    { "id": "s39", "a": "Karaoke", "b": "Giochi da tavolo" },
+    { "id": "s40", "a": "Focaccia", "b": "Cornetto" },
+    { "id": "s41", "a": "Dire «ti amo»", "b": "Sentirselo dire" },
+    { "id": "s42", "a": "Mano nella mano", "b": "Sottobraccio" },
+    { "id": "s43", "a": "Tornare in un posto del cuore", "b": "Un posto nuovo ogni volta" },
+    { "id": "s44", "a": "Una serie, tutta in un weekend", "b": "Un episodio a sera" },
+    { "id": "s45", "a": "Lasagne", "b": "Sushi" },
+    { "id": "s46", "a": "Fare pace ridendo", "b": "Fare pace parlando" },
+    { "id": "s47", "a": "Museo", "b": "Mercatino dell'usato" },
+    { "id": "s48", "a": "Primavera", "b": "Autunno" },
+    { "id": "s49", "a": "Una giornata senza telefono", "b": "Una giornata senza orologio" },
+    { "id": "s50", "a": "Pranzo della domenica", "b": "Picnic sull'erba" }
+  ],
+  "casa": [
+    {
+      "id": "c01",
+      "title": "La cucina",
+      "short": "la cucina",
+      "q": "Come la immagini, la vostra cucina?",
+      "opts": [
+        "Aperta sul soggiorno",
+        "Grande, con un tavolo per gli amici",
+        "Piccola, ma piena di luce"
+      ]
+    },
+    {
+      "id": "c02",
+      "title": "La vista",
+      "short": "la vista",
+      "q": "Dalla finestra, cosa vedete la mattina?",
+      "opts": ["Le colline", "I tetti della città", "Un giardino tutto vostro"]
+    },
+    {
+      "id": "c03",
+      "title": "Una stanza in più",
+      "short": "la stanza in più",
+      "q": "Se ci fosse una stanza in più, sarebbe…",
+      "opts": ["Uno studio per due", "Una camera per gli ospiti", "La cameretta, un giorno"]
+    },
+    {
+      "id": "c04",
+      "title": "Il soggiorno",
+      "short": "il soggiorno",
+      "q": "In soggiorno, cosa non può mancare?",
+      "opts": ["Un divano enorme", "Una libreria fino al soffitto", "Un tavolo lungo, per tutti"]
+    },
+    {
+      "id": "c05",
+      "title": "La camera",
+      "short": "la camera",
+      "q": "Come vi svegliate, in quella casa?",
+      "opts": [
+        "Con il sole in faccia",
+        "Al buio, il più tardi possibile",
+        "Con il profumo del caffè"
+      ]
+    },
+    {
+      "id": "c06",
+      "title": "Il bagno",
+      "short": "il bagno",
+      "q": "Un piccolo lusso, per il bagno?",
+      "opts": ["Una vasca vicino alla finestra", "Una doccia grande", "Due lavandini, e pace fatta"]
+    },
+    {
+      "id": "c07",
+      "title": "Fuori",
+      "short": "lo spazio fuori",
+      "q": "Un pezzetto di fuori tutto vostro: cosa ci mettete?",
+      "opts": ["Un orto, anche in vaso", "Un tavolo per le cene d'estate", "Un'amaca"]
+    },
+    {
+      "id": "c08",
+      "title": "La domenica",
+      "short": "la domenica",
+      "q": "Com'è la domenica, in quella casa?",
+      "opts": [
+        "Pranzo lungo con la famiglia",
+        "In pigiama fino alle due",
+        "Porta aperta agli amici"
+      ]
+    },
+    {
+      "id": "c09",
+      "title": "Il quartiere",
+      "short": "il quartiere",
+      "q": "Appena fuori dal portone, cosa c'è?",
+      "opts": [
+        "Il centro, tutto a piedi",
+        "Un paese dove ci si saluta",
+        "La campagna, e un po' di silenzio"
+      ]
+    },
+    {
+      "id": "c10",
+      "title": "L'ingresso",
+      "short": "l'ingresso",
+      "q": "Entrando, cosa si vede per prima cosa?",
+      "opts": ["Le vostre foto", "Una pianta che ce l'ha fatta", "Scarpe e cappotti di tutti"]
+    },
+    {
+      "id": "c11",
+      "title": "Le regole di casa",
+      "short": "le regole di casa",
+      "q": "La prima regola di casa?",
+      "opts": [
+        "Niente telefoni a tavola",
+        "Chi cucina non lava i piatti",
+        "Non si va a dormire con il muso"
+      ]
+    },
+    {
+      "id": "c12",
+      "title": "Il profumo",
+      "short": "il profumo",
+      "q": "Di cosa profuma, la vostra casa?",
+      "opts": ["Di caffè", "Di sugo, la domenica", "Di bucato pulito"]
+    },
+    {
+      "id": "c13",
+      "title": "Il primo acquisto",
+      "short": "il primo acquisto",
+      "q": "La prima cosa che comprate insieme?",
+      "opts": ["Il letto", "La moka", "Qualcosa da appendere alle pareti"]
+    },
+    {
+      "id": "c14",
+      "title": "Chi altro ci vive",
+      "short": "chi altro ci vive",
+      "q": "Chi vi aspetta sulla porta?",
+      "opts": ["Un cane", "Un gatto, se ne ha voglia", "Le piante, per ora"]
+    },
+    {
+      "id": "c15",
+      "title": "Le pareti",
+      "short": "i colori delle pareti",
+      "q": "Di che colore sono le pareti?",
+      "opts": ["Bianche, luminose", "Calde: terracotta, ocra", "Una diversa per ogni stanza"]
+    }
+  ],
+  "disegna": [
+    { "id": "d01", "text": "{nome}, così com'è adesso." },
+    { "id": "d02", "text": "{nome}, appena apre gli occhi la mattina." },
+    { "id": "d03", "text": "{nome} in cucina." },
+    { "id": "d04", "text": "{nome} in vacanza." },
+    { "id": "d05", "text": "{nome} tra cinquant'anni." },
+    { "id": "d06", "text": "{nome} mentre ride." },
+    { "id": "d07", "text": "{nome} il giorno del vostro primo incontro." },
+    { "id": "d08", "text": "{nome} con un superpotere." },
+    { "id": "d09", "text": "{nome} sotto l'ombrellone." },
+    { "id": "d10", "text": "{nome}, a occhi chiusi: i tuoi." },
+    { "id": "d11", "text": "{nome} davanti al suo piatto preferito." },
+    { "id": "d12", "text": "{nome} mentre balla." }
+  ],
+  "verita": [
+    { "id": "v01", "text": "Tre frasi sulla tua infanzia." },
+    { "id": "v02", "text": "Tre frasi sui tuoi viaggi." },
+    { "id": "v03", "text": "Tre frasi sui tuoi anni di scuola." },
+    { "id": "v04", "text": "Tre frasi sul tuo lavoro o sui tuoi studi." },
+    { "id": "v05", "text": "Tre cose che sai fare." },
+    { "id": "v06", "text": "Tre frasi sulle tue estati, quando avevi dieci anni." },
+    { "id": "v07", "text": "Tre frasi sui tuoi gusti a tavola." },
+    { "id": "v08", "text": "Tre figuracce." },
+    { "id": "v09", "text": "Tre frasi sulla tua famiglia." },
+    { "id": "v10", "text": "Tre cose che non hai mai raccontato a {nome}." }
+  ],
+  "complimento": [
+    { "id": "k01", "text": "Una cosa che fa ogni giorno, e che forse non sa che noti." },
+    { "id": "k02", "text": "Il suo modo di stare con le persone a cui vuole bene." },
+    { "id": "k03", "text": "Una cosa che ti ha insegnato, magari senza saperlo." },
+    { "id": "k04", "text": "Un momento difficile in cui hai ammirato la sua forza." },
+    { "id": "k05", "text": "Un dettaglio del suo viso, o della sua voce." },
+    { "id": "k06", "text": "Il suo modo di farti ridere." },
+    { "id": "k07", "text": "Come si prende cura di te." },
+    { "id": "k08", "text": "Una scelta che ha fatto, e che rispetti." },
+    { "id": "k09", "text": "Una sua qualità che vorresti avere anche tu." },
+    { "id": "k10", "text": "Quello che racconti di {nome} agli altri." },
+    { "id": "k11", "text": "Una sera in cui, guardando {nome}, hai pensato: che fortuna." },
+    { "id": "k12", "text": "Il suo talento più nascosto." },
+    { "id": "k13", "text": "Quanta strada ha fatto da quando vi conoscete." },
+    { "id": "k14", "text": "Una sua piccola abitudine che ti fa sorridere." }
+  ],
+  "parole": [
+    { "id": "p01", "text": "Tre parole per {nome}, così com'è oggi." },
+    { "id": "p02", "text": "Tre parole per il vostro primo incontro." },
+    { "id": "p03", "text": "Tre parole per {nome}, la mattina presto." },
+    { "id": "p04", "text": "Tre parole per {nome} quando ride." },
+    { "id": "p05", "text": "Tre parole per quello che provi quando torna a casa." },
+    { "id": "p06", "text": "Tre parole per voi due, quest'anno." },
+    { "id": "p07", "text": "Tre parole per {nome} in vacanza." },
+    { "id": "p08", "text": "Tre parole per il vostro prossimo viaggio." },
+    { "id": "p09", "text": "Tre parole che {nome} dice sempre." },
+    { "id": "p10", "text": "Tre parole per la casa che sognate." }
+  ],
+  "desideri": [
+    { "id": "w01", "text": "Tre desideri per una serata solo vostra." },
+    { "id": "w02", "text": "Tre desideri per una notte senza sveglia." },
+    { "id": "w03", "text": "Tre desideri per un fine settimana lontano da tutti." },
+    { "id": "w04", "text": "Tre cose che vorresti fare più spesso, voi due e nessun altro." },
+    { "id": "w05", "text": "Tre sorprese che vorresti trovare, una volta chiusa la porta." },
+    { "id": "w06", "text": "Tre desideri per una camera d'albergo con le tende tirate." },
+    { "id": "w07", "text": "Tre desideri da dire sottovoce." },
+    { "id": "w08", "text": "Tre desideri per la prossima sera di pioggia." }
+  ],
+  "ricordi": [
+    { "id": "r01", "text": "Il vostro primo incontro: chi ha parlato per primo?" },
+    { "id": "r02", "text": "Il primo messaggio tra voi due. Ve lo ricordate, parola per parola?" },
+    { "id": "r03", "text": "La prima volta che avete riso fino alle lacrime." },
+    { "id": "r04", "text": "Un posto che vi ha fatto bene, e dove vorreste tornare." },
+    {
+      "id": "r05",
+      "text": "Il primo viaggio insieme: cosa è andato storto, e adesso fa sorridere?"
+    },
+    { "id": "r06", "text": "La prima cena che avete cucinato insieme." },
+    { "id": "r07", "text": "Il giorno in cui avete capito che era una cosa seria." },
+    { "id": "r08", "text": "Una canzone che è diventata vostra. Dove eravate?" },
+    { "id": "r09", "text": "Il giorno in cui avete conosciuto le vostre famiglie." },
+    { "id": "r10", "text": "Una giornata di pioggia finita bene." },
+    { "id": "r11", "text": "Il regalo più bello: quale, e perché?" },
+    { "id": "r12", "text": "Una figuraccia che ormai vi fa ridere." },
+    { "id": "r13", "text": "Un'estate insieme: quale vi torna in mente per prima?" },
+    { "id": "r14", "text": "Una foto di voi due: cosa è successo un minuto prima?" },
+    { "id": "r15", "text": "La prima volta che la distanza si è fatta sentire." },
+    { "id": "r16", "text": "Un piatto che vi ricorda un momento preciso." },
+    { "id": "r17", "text": "Il primo fine settimana fuori, voi due." },
+    { "id": "r18", "text": "Un momento difficile che avete superato insieme." },
+    { "id": "r19", "text": "Una sorpresa riuscita. O quasi." },
+    { "id": "r20", "text": "Il vostro ultimo Natale: il momento più bello." },
+    { "id": "r21", "text": "Chi, guardandovi insieme, ha capito tutto prima di voi?" },
+    { "id": "r22", "text": "Una volta che avete sbagliato strada, e ne è valsa la pena." },
+    { "id": "r23", "text": "Una frase che non avete mai dimenticato." },
+    { "id": "r24", "text": "Un San Valentino, bello o disastroso." },
+    { "id": "r25", "text": "Una cosa che facevate all'inizio, e che vorreste rifare." },
+    { "id": "r26", "text": "Un odore, un sapore, una voce: cosa vi riporta ai primi mesi?" },
+    { "id": "r27", "text": "La cosa più buffa che vi è capitata in viaggio." },
+    { "id": "r28", "text": "Un giorno qualunque che, chissà perché, non avete dimenticato." }
+  ],
+  "sfida": [
+    { "id": "t01", "text": "Guardatevi negli occhi, senza parlare.", "seconds": 60 },
+    {
+      "id": "t02",
+      "text": "Un ballo lento, qui dove siete. La canzone la sceglie chi ha il telefono in mano.",
+      "seconds": 180
+    },
+    { "id": "t03", "text": "Un bacio, dove decide chi lo riceve." },
+    { "id": "t04", "text": "All'orecchio, sottovoce: la cosa che ti piace di più." },
+    { "id": "t05", "text": "Un abbraccio, senza dire niente.", "seconds": 30 },
+    { "id": "t06", "text": "Un massaggio alle spalle. Poi si fa cambio.", "seconds": 120 },
+    { "id": "t07", "text": "Racconta il bacio che ricordi meglio." },
+    { "id": "t08", "text": "Fronte contro fronte, respirando allo stesso ritmo.", "seconds": 60 },
+    { "id": "t09", "text": "Dieci baci, in dieci punti diversi. Senza fretta." },
+    { "id": "t10", "text": "Una cosa che vorresti fare più tardi. Una sola." },
+    { "id": "t11", "text": "Mano nella mano, a occhi chiusi.", "seconds": 60 },
+    { "id": "t12", "text": "Spegnete la luce più forte della stanza." },
+    { "id": "t13", "text": "Un bacio sul collo. Poi si fa cambio." },
+    { "id": "t14", "text": "Racconta quando hai pensato per la prima volta: adesso un bacio." },
+    { "id": "t15", "text": "Una carezza sul viso, lentissima.", "seconds": 30 },
+    { "id": "t16", "text": "Un bacio lungo quanto questa sfida.", "seconds": 45 },
+    { "id": "t17", "text": "Dite insieme, nello stesso momento, una parola per stasera." },
+    { "id": "t18", "text": "Le sue mani tra le tue: scaldale.", "seconds": 60 }
+  ]
+}

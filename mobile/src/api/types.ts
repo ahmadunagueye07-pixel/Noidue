@@ -1,0 +1,398 @@
+// Contrat JSON avec le serveur Noidue — copie de
+// frontend/src/lib/server/noidue/types.ts (+ Mood/Sky de content.ts).
+// Toute modification côté serveur se reporte ici.
+
+export type Mood = 'SERENO' | 'FELICE' | 'STANCO' | 'PIOVOSO' | 'TEMPESTOSO';
+export const MOODS: readonly Mood[] = ['SERENO', 'FELICE', 'STANCO', 'PIOVOSO', 'TEMPESTOSO'];
+
+export interface Sky {
+  testo: string;
+  icona: string;
+}
+
+export interface Tokens {
+  accessToken: string;
+  refreshToken: string;
+}
+
+export interface MobileSession extends Tokens {
+  user: { id: string; firstName: string | null };
+}
+
+export interface Partner {
+  id: string;
+  firstName: string | null;
+}
+
+export type ProjectType =
+  | 'MATRIMONIO'
+  | 'VIAGGIO'
+  | 'CASA'
+  | 'BEBE'
+  | 'STUDI'
+  | 'NUOVA_VITA'
+  | 'ALTRO';
+
+export interface ProjectStepDTO {
+  id: string;
+  title: string;
+  /** null = insieme. */
+  ownerId: string | null;
+  dueLabel: string | null;
+  done: boolean;
+}
+
+export interface LifeProjectDTO {
+  id: string;
+  type: ProjectType;
+  title: string;
+  targetLabel: string | null;
+  firstStep: string | null;
+  /** `YYYY-MM-DD` exacte, pour le compte à rebours. */
+  targetDate: string | null;
+  /** null = pas de fonds d'épargne. */
+  goalCents: number | null;
+  savedCents: number;
+  /** « Ne parliamo » : une question du soir sur ce projet arrive. */
+  discuss: boolean;
+  steps: ProjectStepDTO[];
+}
+
+export interface CoupleState {
+  id: string;
+  status: 'WAITING' | 'COMPLETE';
+  inviteCode: string;
+  inviteDisplay: string;
+  inviteUrl: string;
+  inviteExpired: boolean;
+  me: Partner & {
+    /** CREATOR opened the space; JOINER came with the invite. */
+    role: 'CREATOR' | 'JOINER';
+    /** My cycle dates are shared with my partner (cycle.ts). */
+    cycleShared: boolean;
+    /** « Le vostre date » : my birthday, `MM-DD` (never the year); null = not given. */
+    birthday: string | null;
+  };
+  partner: (Partner & { birthday: string | null }) | null;
+  /** Only while the partner shares it: their next cycle start. */
+  partnerCycle: { nextStart: string } | null;
+  ritualTime: string;
+  /** The new time only starts tomorrow (tonight's question was already out). */
+  ritualTimeFromTomorrow: boolean;
+  timezone: string;
+  startedAt: string | null;
+  /** « Insieme da » (`YYYY-MM-DD`) and city, shown at the top of Noi. */
+  since: string | null;
+  city: string | null;
+  /** The partner left: the space waits 30 days for them, then is erased. */
+  closed: { at: string; formerMemberName: string | null } | null;
+  projects: LifeProjectDTO[];
+  /** « Le vostre date » : the couple's own dates, celebrated every year. */
+  dates: CoupleDateDTO[];
+}
+
+/** A date of the couple (il primo bacio…): `MM-DD`, and the year of the first time if known. */
+export interface CoupleDateDTO {
+  id: string;
+  title: string;
+  monthDay: string;
+  year: number | null;
+}
+
+/** GET /api/invite/:code — all an invitation shows before signing in. */
+export interface InvitePreview {
+  /** null when the space is full: nothing is revealed. */
+  inviter: string | null;
+  status: 'OPEN' | 'EXPIRED' | 'FULL';
+}
+
+/** GET / PATCH /api/me/profile. */
+export interface Profile {
+  firstName: string | null;
+  /** Mirror of this phone's lock (the lock itself lives on the phone). */
+  lockEnabled: boolean;
+  notificationsEnabled: boolean;
+  /** 'HH:MM' (05:00–12:00) or null: no morning weather reminder. */
+  morningMoodTime: string | null;
+}
+export interface MoodBlock {
+  mine: Mood | null;
+  partner: Mood | null;
+  sky: Sky | null;
+  partnerLow: boolean;
+  week: WeekDay[];
+}
+
+export interface WeekDay {
+  day: string;
+  label: 'LUN' | 'MAR' | 'MER' | 'GIO' | 'VEN' | 'SAB' | 'DOM';
+  /** The two moods of that day, seen from me. */
+  mine: Mood | null;
+  partner: Mood | null;
+  sky: Sky | null;
+  isToday: boolean;
+}
+
+export interface FlameDTO {
+  days: number;
+  streak: number;
+  todayDone: boolean;
+  atRisk: boolean;
+  /** Présence d'aujourd'hui (humeur ou réponse) : la mienne, celle de l'autre. */
+  mePresent: boolean;
+  partnerPresent: boolean;
+}
+
+/** An evening of the week; `both`: each of us answered. */
+export interface EveningDTO {
+  day: string;
+  both: boolean;
+}
+
+export interface TodayDTO {
+  day: string;
+  phase: 'MORNING' | 'EVENING';
+  ritualTime: string;
+  question: { numero: number; tema: string; testo: string } | null;
+  mine: { text: string; sealedAt: string } | null;
+  partner: { firstName: string | null; hasAnswered: boolean; text?: string };
+  mood: MoodBlock | null;
+  /** When my partner last sent me a « Ti penso » today (ISO), notification or not. */
+  tiPenso: string | null;
+  flame: FlameDTO | null;
+  /** `evenings`: how many we both answered, since the beginning. */
+  couple: { daysTogether: number; evenings: number };
+  /** This week, Monday first. */
+  week: EveningDTO[];
+  journey: JourneyDTO;
+  /** Only once both answers are open (golden rule). */
+  reactions?: ReactionsDTO;
+}
+
+/** Il vostro percorso : this week's theme, one step per evening, shared by both. */
+export interface JourneyDTO {
+  theme: string;
+  title: string;
+  startDay: string;
+  /** Tonight's evening, 0 to 6 (6 = the riepilogo). */
+  dayIndex: number;
+  doneDays: number[];
+  steps: { t: string; d: string }[];
+  phrase: string | null;
+  next: { title: string; startDay: string; fromProject: boolean };
+}
+
+export type ReactionKind = 'CUORE' | 'ANCHIO' | 'SORRISO' | 'GRAZIE';
+
+/** `mine`: my reaction to the partner's answer; `partner`: theirs to mine. */
+export interface ReactionsDTO {
+  mine: ReactionKind | null;
+  partner: ReactionKind | null;
+}
+
+export interface ArchiveItem {
+  day: string;
+  numero: number;
+  tema: string;
+  testo: string;
+  mine?: string;
+  partner?: string;
+  reactions?: ReactionsDTO;
+}
+
+export interface ArchivePage {
+  items: ArchiveItem[];
+  nextCursor: string | null;
+  stats: { together: number; streak: number };
+}
+
+// ── I vostri ricordi, foto del giorno, giardino segreto ────────────────────
+
+export type MediaKind = 'PHOTO' | 'VIDEO';
+
+export interface MediaDTO {
+  kind: MediaKind;
+  /** image/jpeg, video/mp4 ou video/quicktime : l'extension d'une copie partagée. */
+  mime: string;
+  /** Lien signé, valable une heure : l'image se garde par `cacheKey`, pas par l'URL. */
+  url: string;
+  thumbUrl: string;
+  width: number | null;
+  height: number | null;
+  durationMs: number | null;
+}
+
+export interface MemoryDTO {
+  id: string;
+  kind: MediaKind;
+  /** `YYYY-MM-DD` : la date du souvenir (le jour, pour une foto del giorno). */
+  day: string;
+  daily: boolean;
+  title: string | null;
+  place: string | null;
+  caption: string | null;
+  projectId: string | null;
+  /** Ajouté par moi : je peux le modifier ou le supprimer. */
+  mine: boolean;
+  /** `HH:MM` du partage, dans le fuseau du couple. */
+  time: string;
+  createdAt: string;
+  media: MediaDTO;
+}
+
+/** Un souvenir, et l'autre photo du même jour quand il fait partie d'une paire. */
+export interface MemoryDetailDTO {
+  memory: MemoryDTO;
+  pair: MemoryDTO[];
+}
+
+/** Une entrée de l'album : un souvenir, ou les deux photos d'un jour. */
+export type AlbumEntryDTO =
+  | { type: 'memory'; memory: MemoryDTO }
+  | { type: 'daily'; day: string; photos: MemoryDTO[] };
+
+export interface ProjectPhotosDTO {
+  count: number;
+  photos: { id: string; title: string | null; kind: MediaKind; thumbUrl: string }[];
+}
+
+export interface MemoriesDTO {
+  /** false : le serveur n'a pas de stockage (rien à montrer ni à ajouter). */
+  enabled: boolean;
+  today: string;
+  daily: { mine: MemoryDTO | null; partner: MemoryDTO | null };
+  items: AlbumEntryDTO[];
+  nextCursor: string | null;
+  /** Première page seulement : les 3 derniers souvenirs de chaque projet. */
+  projects: Record<string, ProjectPhotosDTO>;
+}
+
+// ── Foto del profilo ───────────────────────────────────────────────────────
+
+/** Lien signé, valable une heure ; une nouvelle photo a un nouvel `id` (cacheKey). */
+export interface ProfilePhoto {
+  id: string;
+  url: string;
+  thumbUrl: string;
+}
+
+/** La mienne et celle de mon partenaire ; null : l'initiale. */
+export interface CouplePhotos {
+  /** false : le serveur n'a pas de stockage (pas de photo à ajouter). */
+  enabled: boolean;
+  me: ProfilePhoto | null;
+  partner: ProfilePhoto | null;
+}
+
+export interface UploadTicket {
+  uploadId: string;
+  expiresAt: string;
+  file: { url: string; mime: string; bytes: number };
+  thumb: { url: string; mime: 'image/jpeg'; bytes: number };
+}
+
+export interface GardenNoteDTO {
+  id: string;
+  text: string;
+  createdAt: string;
+}
+
+// ── Giochi ─────────────────────────────────────────────────────────────────
+
+export interface GameDTO {
+  id: string;
+  name: string;
+  icon: string;
+  tint: 'rose' | 'sage';
+  min: number;
+  tags: string[];
+  premium: boolean;
+  /** `null` for a Premium game the couple has not unlocked. */
+  rule: string | null;
+}
+
+export interface GiochiDTO {
+  day: string;
+  premium: boolean;
+  /** No game played yet: the first suggestion is « Quanto mi conosci ». */
+  firstTime: boolean;
+  playedToday: string[];
+  hasCasaProject: boolean;
+  games: GameDTO[];
+  /**
+   * Games for two under way, those that wait for me first. `PLAY`, `GUESS`: it
+   * is up to me; `OPEN`: over, and I have not looked yet; `WAIT`: up to my partner.
+   */
+  partite: { id: string; gameId: string; state: PartitaState; partnerSealed: boolean }[];
+  /** The last finished game of each kind, to look at again. */
+  ultime: Record<string, { id: string; day: string }>;
+  sfida: {
+    title: string;
+    text: string;
+    week: string;
+    /** What is counted: three evenings, mornings or days. */
+    unit: SfidaUnit;
+    /** Days ticked this week, oldest first. */
+    days: string[];
+    target: number;
+  };
+}
+
+export type SfidaUnit = 'SERA' | 'MATTINA' | 'GIORNO';
+
+/** `choices`: one per round; `lie`, `wishes`: a second step; `cards`: one phone for two. */
+export type PartitaKind = 'choices' | 'text' | 'words' | 'drawing' | 'lie' | 'wishes' | 'cards';
+
+export type PartitaState = 'PLAY' | 'WAIT' | 'GUESS' | 'OPEN';
+
+export interface PartitaRoundDTO {
+  /** Above the question: « La cucina », « N° 12 · Famiglia ». */
+  title?: string;
+  text: string;
+  opts?: string[];
+  /** Quanto mi conosci: is this question about me, or about my partner? */
+  about?: 'ME' | 'PARTNER';
+  /** Casa dei sogni: the room inside a sentence, « la cucina ». */
+  short?: string;
+  /** Cards with a timer. */
+  seconds?: number;
+  /** Ricordi a sorpresa: both answers of a past evening. */
+  quotes?: { mine: string; partner: string };
+}
+
+/** What one person sealed. */
+export interface PartitaPartDTO {
+  /** One choice per round. */
+  choices?: number[];
+  /** One text, or three (words, sentences, wishes). */
+  texts?: string[];
+  /** Strokes as x, y, x, y… in a square of 1000 by 1000. */
+  drawing?: number[][];
+}
+
+export interface PartitaDTO {
+  id: string;
+  gameId: string;
+  name: string;
+  kind: PartitaKind;
+  /** The couple's day it started on. */
+  day: string;
+  state: PartitaState;
+  /** Both went to the end. */
+  finished: boolean;
+  rounds: PartitaRoundDTO[];
+  mine: PartitaPartDTO | null;
+  /** My partner has already played: that much is said, never what. */
+  partnerSealed: boolean;
+  /** Only once both have sealed their part (golden rule). */
+  partner: PartitaPartDTO | null;
+  /** `lie` and `wishes`, once both parts are open. */
+  second?: {
+    /** What I chose among my partner's three. */
+    mine: number | null;
+    /** What my partner chose among mine: once I have chosen too. */
+    partner: number | null;
+    /** `lie`: which sentence is false, mine and (once I have guessed) theirs. */
+    lies?: { mine: number; partner: number | null };
+  };
+}

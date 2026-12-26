@@ -9,30 +9,47 @@ datasource db {
 }
 
 model User {
-  id                String    @id @default(cuid())
-  email             String    @unique
+  id                   String    @id @default(cuid())
+  email                String    @unique
   // Nullable: OAuth-only users (e.g. signed up with Google) never set a
   // password. Email/password signup still requires it; the auth route
   // enforces presence at runtime.
-  passwordHash      String?
-  emailVerifiedAt   DateTime?
-  tokenVersion      Int       @default(0)
-  withdrawalPinHash String? // bcrypt hash of withdrawal PIN; null = no PIN set
+  passwordHash         String?
+  emailVerifiedAt      DateTime?
+  tokenVersion         Int       @default(0)
+  withdrawalPinHash    String? // bcrypt hash of withdrawal PIN; null = no PIN set
   // Optional display name — populated from OAuth profile on first sign-in.
   // Email/password users can fill it later via /api/auth/me PATCH (future).
-  name              String?
+  name                 String?
   // Optional avatar URL — populated from OAuth profile on first sign-in.
-  avatarUrl         String?
+  avatarUrl            String?
+  // Noidue — prénom affiché, jeton push Expo, verrou Face ID.
+  firstName            String?
+  pushToken            String?
+  lockEnabled          Boolean   @default(true)
+  // Noidue — avvisi (« Avvisi »), meteo del mattino (HH:MM, null = spento),
+  // ciclo condiviso (solo mentre è condiviso), token Apple per la revoca.
+  notificationsEnabled Boolean   @default(true)
+  morningMoodTime      String?
+  cycleLastStart       String? // YYYY-MM-DD, présent seulement pendant le partage
+  cycleLength          Int?
+  appleRefreshToken    String? // chiffré (NOIDUE_DATA_KEY)
+  // Noidue — foto del profilo : id de l'envoi (MediaUpload) qui a fixé ses
+  // clés, users/<id>/photo/<photoId>/ ; null = l'initiale.
+  photoId              String?
+  // Noidue — « Le vostre date » : jour et mois du compleanno (MM-DD), jamais
+  // l'année ; le partenaire le voit, comme le prénom. null = pas indiqué.
+  birthday             String?
   // App-wide role. USER is the default; ADMIN unlocks /admin back-office;
   // SUPERADMIN can promote/demote other admins. Bootstrap an initial
   // SUPERADMIN via `pnpm db:make-superadmin <email>` (see scripts).
-  role              String    @default("USER") // USER | ADMIN | SUPERADMIN
+  role                 String    @default("USER") // USER | ADMIN | SUPERADMIN
   // Account status. ACTIVE = login + refresh allowed; SUSPENDED = both
   // refused with 403 ACCOUNT_SUSPENDED. Mutated via /api/admin/users/[id]/status
   // (ADMIN can suspend; only SUPERADMIN can restore).
-  status            String    @default("ACTIVE") // ACTIVE | SUSPENDED
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  status               String    @default("ACTIVE") // ACTIVE | SUSPENDED
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   verificationCodes VerificationCode[]
   uploads           FileUpload[]
@@ -42,16 +59,20 @@ model User {
   withdrawals       Withdrawal[]
   oauthAccounts     OAuthAccount[]
   adminActions      AdminAction[]
+  coupleMember      CoupleMember?
+  gardenNotes       GardenNote[]
+  clientWrites      ClientWrite[]
 
   // Multi-tenancy is opt-in per project: by default no resource is org-scoped.
   // Apps that need it (marketplace, B2B SaaS, classifieds) wire owner relations
   // on their domain models.
-  ownedOrganizations Organization[]      @relation("OrgOwner")
+  ownedOrganizations Organization[]       @relation("OrgOwner")
   memberships        OrganizationMember[] @relation("OrgMembership")
 
   @@index([email])
   @@index([role])
   @@index([status])
+  @@index([birthday])
 }
 
 // ───────────────────────────────────────────────────────────────────────
@@ -95,14 +116,14 @@ model AdminAction {
 // used as a stable URL segment.
 // ───────────────────────────────────────────────────────────────────────
 model Organization {
-  id        String   @id @default(cuid())
-  slug      String   @unique
+  id        String               @id @default(cuid())
+  slug      String               @unique
   name      String
   ownerId   String
-  owner     User     @relation("OrgOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  owner     User                 @relation("OrgOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   members   OrganizationMember[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
 
   @@index([ownerId])
 }
@@ -273,21 +294,21 @@ model WebhookLog {
 // at the call site — the schema is currency-agnostic.
 // ───────────────────────────────────────────────────────────────────────
 model Order {
-  id              String    @id @default(cuid())
-  userId          String? // nullable — guest checkout supported
-  user            User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
-  amount          Int // gross amount, smallest unit
-  currency        String    @default("XOF") // ISO 4217
-  status          String    @default("PENDING") // PENDING | PAID | EXPIRED | FAILED | REFUNDED
-  customerEmail   String?
-  customerPhone   String?
-  customerName    String?
-  metadata        Json? // app-specific fields
+  id            String  @id @default(cuid())
+  userId        String? // nullable — guest checkout supported
+  user          User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  amount        Int // gross amount, smallest unit
+  currency      String  @default("XOF") // ISO 4217
+  status        String  @default("PENDING") // PENDING | PAID | EXPIRED | FAILED | REFUNDED
+  customerEmail String?
+  customerPhone String?
+  customerName  String?
+  metadata      Json? // app-specific fields
 
   // Stripe-grade idempotency. Required header on POST /api/orders; replay
   // with same value returns the original Order row instead of double-charging.
   // Nullable so existing rows pre-migration don't break the @unique constraint.
-  idempotencyKey  String?   @unique
+  idempotencyKey String? @unique
 
   // Provider reference
   provider         String // e.g. "bictorys"
@@ -311,12 +332,12 @@ model Order {
 }
 
 model Withdrawal {
-  id          String   @id @default(cuid())
+  id          String @id @default(cuid())
   userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user        User   @relation(fields: [userId], references: [id], onDelete: Restrict)
   amount      Int // requested amount, smallest unit
-  currency    String   @default("XOF")
-  status      String   @default("PENDING") // PENDING | PROCESSING | COMPLETED | FAILED | CANCELLED
+  currency    String @default("XOF")
+  status      String @default("PENDING") // PENDING | PROCESSING | COMPLETED | FAILED | CANCELLED
   destination Json // { method: "WAVE" | "ORANGE_MONEY" | ..., phone: "+221...", accountName?: "..." }
 
   // Provider reference
@@ -331,4 +352,379 @@ model Withdrawal {
   @@index([userId, requestedAt])
   @@index([status, requestedAt])
   @@index([provider, providerPayoutId])
+}
+
+// ───────────────────────────────────────────────────────────────────────
+// Noidue — domaine couple
+// ───────────────────────────────────────────────────────────────────────
+
+model Couple {
+  id                   String    @id @default(cuid())
+  inviteCode           String    @unique
+  inviteExpiresAt      DateTime
+  startedAt            String? // YYYY-MM-DD, jour du couple où les deux sont reliés
+  timezone             String    @default("Europe/Rome")
+  ritualTime           String    @default("20:30")
+  trialEndsAt          DateTime?
+  premiumUntil         DateTime?
+  createdAt            DateTime  @default(now())
+  // La vostra storia : data d'inizio (YYYY-MM-DD) e città.
+  since                String?
+  city                 String?
+  // Cambio d'orario : il giorno del cambio vale ancora l'orario precedente
+  // se la domanda era già arrivata (vedi ritual-time.ts).
+  ritualTimePrev       String?
+  ritualTimeChangedDay String?
+  // Spazio chiuso da un partner : archiviato 30 giorni, riapribile solo da lui.
+  closedAt             DateTime?
+  formerMemberId       String?
+
+  members      CoupleMember[]
+  projects     LifeProject[]
+  questions    DailyQuestion[]
+  answers      Answer[]
+  moods        Mood[]
+  days         DayRecord[]
+  journeys     Journey[]
+  reactions    Reaction[]
+  gamePlays    GamePlay[]
+  sfidaMarks   SfidaMark[]
+  gameSessions GameSession[]
+  memories     Memory[]
+  gardenNotes  GardenNote[]
+  dates        CoupleDate[]
+}
+
+model CoupleMember {
+  id       String   @id @default(cuid())
+  coupleId String
+  userId   String   @unique
+  joinedAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([coupleId])
+}
+
+model LifeProject {
+  id          String   @id @default(cuid())
+  coupleId    String
+  type        String // MATRIMONIO | VIAGGIO | CASA | BEBE | STUDI | NUOVA_VITA | ALTRO
+  title       String
+  targetLabel String?
+  firstStep   String?
+  targetDate  String? // YYYY-MM-DD esatta, per il conto alla rovescia
+  goalCents   Int? // null = progetto senza fondo
+  savedCents  Int      @default(0)
+  discuss     Boolean  @default(false) // « Ne parliamo » : domanda della sera
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  couple   Couple        @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  steps    ProjectStep[]
+  memories Memory[]
+
+  @@index([coupleId])
+}
+
+model ProjectStep {
+  id        String    @id @default(cuid())
+  projectId String
+  position  Int
+  title     String
+  ownerId   String? // null = insieme
+  dueLabel  String? // « 12 ott », « gennaio »…
+  doneAt    DateTime?
+  doneById  String?
+  createdAt DateTime  @default(now())
+
+  project LifeProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, position])
+}
+
+model DailyQuestion {
+  id         String   @id @default(cuid())
+  coupleId   String
+  day        String // YYYY-MM-DD dans le fuseau du couple
+  questionId String
+  createdAt  DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleId, day])
+  @@index([coupleId, questionId])
+}
+
+model Answer {
+  id       String   @id @default(cuid())
+  coupleId String
+  day      String
+  userId   String
+  text     String
+  clientId String   @unique
+  sealedAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleId, day, userId])
+  @@index([coupleId, day])
+}
+
+model Mood {
+  id        String    @id @default(cuid())
+  coupleId  String
+  userId    String
+  day       String
+  value     String // SERENO | FELICE | STANCO | PIOVOSO | TEMPESTOSO
+  clientId  String
+  /// When it was chosen on the phone: one sent late never replaces a newer one.
+  chosenAt  DateTime?
+  updatedAt DateTime  @updatedAt
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleId, userId, day])
+  @@index([coupleId, day])
+}
+
+model DayRecord {
+  coupleId        String
+  day             String
+  presentUserIds  String[]
+  answeredUserIds String[]
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@id([coupleId, day])
+}
+
+model PushJob {
+  id          String    @id @default(cuid())
+  userId      String
+  kind        String
+  title       String
+  body        String
+  data        Json      @default("{}")
+  dedupeKey   String    @unique
+  status      String    @default("PENDING") // PENDING | SENDING | SENT | SKIPPED | DEAD
+  attempts    Int       @default(0)
+  lastError   String?
+  scheduledAt DateTime  @default(now())
+  sentAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([status, scheduledAt])
+}
+
+// Il vostro percorso : un thème par semaine, une étape par soir, partagée par
+// les deux. `doneDays` : les soirs faits (0 = premier soir, 6 = le riepilogo).
+model Journey {
+  id        String   @id @default(cuid())
+  coupleId  String
+  theme     String
+  startDay  String // YYYY-MM-DD dans le fuseau du couple
+  doneDays  Int[]
+  phrase    String?
+  createdAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleId, startDay])
+}
+
+// Une réaction à la réponse du partenaire, une seule par personne et par jour,
+// possible seulement quand les deux réponses sont ouvertes (règle d'or).
+model Reaction {
+  coupleId  String
+  day       String
+  userId    String
+  kind      String
+  updatedAt DateTime @updatedAt
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@id([coupleId, day, userId])
+}
+
+// Giochi : un jeu joué ce jour-là par le couple (« Giocato oggi »).
+model GamePlay {
+  coupleId  String
+  day       String
+  gameId    String
+  createdAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@id([coupleId, day, gameId])
+}
+
+// Sfida della settimana : un soir coché ensemble (lundi → dimanche).
+model SfidaMark {
+  coupleId  String
+  day       String
+  week      String // le lundi de la semaine, YYYY-MM-DD
+  createdAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@id([coupleId, day])
+  @@index([coupleId, week])
+}
+
+// Une partie à deux : chacun joue toute sa part en secret, à son rythme, puis
+// les deux s'ouvrent ensemble (règle d'or, comme Domanda).
+model GameSession {
+  id         String    @id @default(cuid())
+  coupleId   String
+  gameId     String
+  // Ce qui a été tiré : { items: string[], first?: userId, day?: YYYY-MM-DD }
+  // (games-decks.ts). Nul pour les parties d'avant le 26/12/2026.
+  deck       Json?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  // Qui a déjà découvert le résultat.
+  seenBy     String[]  @default([])
+
+  couple Couple     @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  picks  GamePick[]
+
+  @@index([coupleId, gameId, startedAt])
+}
+
+model GamePick {
+  sessionId String
+  userId    String
+  round     Int
+  choice    Int
+  // Mots, phrases ou traits du dessin, en JSON (partite.ts).
+  text      String?
+  createdAt DateTime @default(now())
+
+  session GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, userId, round])
+}
+
+// ─── Souvenirs (tranche 5) ─────────────────────────────────────────────────
+
+enum MemoryKind {
+  PHOTO
+  VIDEO
+}
+
+// Un ricordo : une photo ou une courte vidéo du couple, dans le stockage privé
+// (mediaKey, thumbKey). La foto del giorno est un ricordo avec dailyDay : une
+// par partenaire et par jour du couple ; quand les deux l'ont partagée, la
+// première entre dans l'album (inAlbum) et porte la paire.
+model Memory {
+  id         String     @id // = id de l'envoi (MediaUpload), qui a fixé les clés
+  coupleId   String
+  authorId   String
+  kind       MemoryKind
+  day        String // YYYY-MM-DD, la date du souvenir
+  dailyDay   String? // YYYY-MM-DD pour une foto del giorno, sinon null
+  inAlbum    Boolean    @default(true)
+  title      String?
+  place      String?
+  caption    String?
+  projectId  String?
+  mediaKey   String
+  thumbKey   String
+  mime       String
+  bytes      Int // fichier + vignette, pour le quota
+  width      Int?
+  height     Int?
+  durationMs Int?
+  createdAt  DateTime   @default(now())
+
+  couple  Couple       @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  project LifeProject? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@unique([coupleId, authorId, dailyDay])
+  @@index([coupleId, inAlbum, day])
+  @@index([projectId])
+}
+
+// Un envoi en cours : les deux URL signées sont valables 15 minutes ; la
+// confirmation vérifie les fichiers puis crée le Memory du même id. Gardé un
+// jour après usage pour la limite d'envois par heure.
+// Sans clé étrangère vers Couple : un envoi survit à l'effacement de son espace
+// (ou du compte), pour que purgeExpiredUploads retrouve ses fichiers, même
+// arrivés après l'effacement, et les supprime une fois le lien expiré.
+model MediaUpload {
+  id         String     @id @default(cuid())
+  coupleId   String
+  userId     String
+  purpose    String // memory | daily | profile (photo du profil, dossier de la personne)
+  kind       MemoryKind
+  mime       String
+  bytes      Int
+  thumbBytes Int
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([userId, createdAt])
+  @@index([coupleId])
+  @@index([expiresAt])
+}
+
+// Boîte d'envoi des suppressions dans le stockage : écrite dans la même
+// transaction que la suppression en base, vidée après la réponse et par le
+// cron du soir (le stockage n'est pas transactionnel).
+model StoragePurge {
+  id        String   @id @default(cuid())
+  prefix    String
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// Il tuo giardino segreto : des notes pour soi seul, chiffrées en base
+// (AES-256-GCM, NOIDUE_DATA_KEY), jamais visibles par le partenaire.
+model GardenNote {
+  id        String   @id @default(cuid())
+  coupleId  String
+  userId    String
+  text      String // chiffré : iv:tag:data
+  createdAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([coupleId, userId, createdAt])
+  @@index([userId])
+}
+
+// « Le vostre date » : les dates du couple, fêtées chaque année (il primo
+// bacio, il primo appuntamento…). `year` facultative : l'année de la première
+// fois (une année future = la première fois sera ce jour-là).
+model CoupleDate {
+  id        String   @id @default(cuid())
+  coupleId  String
+  couple    Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  title     String
+  monthDay  String // MM-DD ; le 29/02 se fête le 28/02 les années non bissextiles
+  year      Int?
+  createdAt DateTime @default(now())
+
+  @@index([coupleId])
+  @@index([monthDay])
+}
+
+/// Ce qu'un téléphone a déjà ajouté (`clientId`) : renvoyé parce que la réponse
+/// s'est perdue, il ne compte qu'une fois. Gardé deux jours.
+model ClientWrite {
+  userId    String
+  clientId  String
+  refId     String // ce qui a été écrit : la date, le projet, la note…
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, clientId])
+  @@index([createdAt])
 }

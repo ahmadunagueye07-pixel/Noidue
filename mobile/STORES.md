@@ -1,0 +1,239 @@
+# Noidue — mettre l'app sur l'App Store et le Play Store
+
+Ce guide liste les comptes à créer, leur prix, et **où va chaque clé**.
+Le code est déjà prêt à les recevoir : il reste à remplir les cases, dans l'ordre.
+
+> **Quand l'utiliser :** à la fin de la [feuille de route](FEUILLE-DE-ROUTE.md),
+> une fois la V1 terminée et auditée. Une seule exception : les comptes Apple
+> Developer et Google Play peuvent être créés dès maintenant, car leur
+> vérification prend plusieurs jours.
+
+> **Sécurité :** ne collez jamais une clé ou un mot de passe dans la conversation
+> avec Claude. Quand il faut un jeton, Claude ouvre un **formulaire sécurisé** :
+> la valeur va directement au bon endroit, sans passer par la conversation.
+
+## 1. Les comptes et leur prix
+
+| Service | À quoi il sert | Prix | Délai |
+|---|---|---|---|
+| **Apple Developer Program** | Publier sur l'App Store, connexion Apple, notifications iPhone | 99 $ par an | 1 à 2 jours (vérification d'identité) |
+| **Google Play Console** | Publier sur le Play Store | 25 $ une seule fois | quelques jours (vérification d'identité) |
+| **Expo (EAS)** | Construire l'app dans le cloud et l'envoyer aux stores | gratuit pour commencer | immédiat |
+| **Google Cloud** | Le bouton « Continua con Google » | gratuit | immédiat |
+| **Firebase** | Les notifications sur Android | gratuit | immédiat |
+| **Vercel** | Héberger le serveur de Noidue | **Pro : 20 $ par mois** | immédiat |
+| **Neon** | La base de données (déjà créée) | gratuit pour commencer | — |
+| **Upstash** | Limiter les abus (essais de codes d'invitation) | gratuit pour commencer | immédiat |
+| **Domaine `noidue.app`** | Adresse du serveur, pages légales, liens d'invitation | environ 15 $ par an | immédiat |
+
+**À lancer tout de suite :** Apple et Google Play, car leur vérification prend
+plusieurs jours.
+
+**Pourquoi Vercel Pro :** le plan gratuit est réservé aux projets non commerciaux
+et refuse les tâches qui tournent plus d'une fois par jour. Or Noidue prépare la
+question du soir toutes les 5 minutes et envoie les notifications chaque minute.
+
+## 2. L'ordre conseillé
+
+1. Acheter le domaine `noidue.app` (chez un registrar, ou directement sur Vercel).
+2. Mettre le serveur en ligne : étape 3.
+3. Créer le compte Expo : étape 4.
+4. Créer les identifiants Google : étape 5.
+5. Configurer Firebase pour les notifications Android : étape 6.
+6. Remplir les variables de l'app sur Expo : étape 7.
+7. Construire l'app et l'envoyer aux stores : étape 8.
+
+## 3. Le serveur en ligne (Vercel)
+
+1. Sur vercel.com : **Add New → Project**, importez le dépôt GitHub `Noidue`,
+   avec **Root Directory** = `frontend`.
+2. Dans **Settings → Environment Variables**, ajoutez :
+
+| Variable | Valeur | D'où elle vient |
+|---|---|---|
+| `DATABASE_URL` | `postgresql://…-pooler…` | Neon → **Connect** (connexion « pooled ») |
+| `DIRECT_URL` | la même adresse sans `-pooler` | Neon → **Connect** (connexion directe) |
+| `JWT_SECRET` | longue valeur aléatoire | Claude peut la générer |
+| `CRON_SECRET` | longue valeur aléatoire | Claude peut la générer |
+| `APP_URL` | `https://noidue.app` | votre domaine |
+| `APPLE_BUNDLE_ID` | `app.noidue` | toujours cette valeur |
+| `GOOGLE_MOBILE_CLIENT_IDS` | `identifiant-web,identifiant-ios` | étape 5 |
+| `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN` | les deux valeurs « REST » | upstash.com → votre base Redis |
+| `NOIDUE_IOS_URL` et `NOIDUE_ANDROID_URL` | liens des fiches dans les stores | après la publication |
+| `NOIDUE_DATA_KEY` | clé aléatoire (32 octets en base64) | Claude peut la générer ; **ne plus jamais la changer** ensuite |
+| `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | identifiant d'équipe, identifiant de clé, contenu du fichier `.p8` | Apple Developer → **Keys → +** → cochez « Sign in with Apple » (App ID `app.noidue`) → téléchargez le `.p8` (une seule fois possible) |
+| `LEGAL_NAME`, `LEGAL_EMAIL`, `LEGAL_ADDRESS` | votre nom ou votre société, l'e-mail de contact « vie privée », l'adresse postale | vous ; affichés dans les pages légales |
+
+Ne mettez **jamais** `NOIDUE_DEV_LOGIN` ni `NOIDUE_DEV_LOGIN_CODE` dans les
+variables **Production** : c'est l'accès de test. Le serveur le refuse de toute
+façon en production. Il n'a sa place que sur le serveur de test (variables
+« Preview », voir [GUIDE.md](GUIDE.md)).
+
+Les clés Apple servent à la suppression de compte : Apple exige qu'on révoque
+l'accès « Se connecter avec Apple » quand quelqu'un supprime son compte.
+
+3. Dans **Settings → Domains**, ajoutez `noidue.app`.
+4. La base de production doit recevoir les tables une première fois, puis à
+   chaque nouvelle version : c'est la commande `pnpm db:migrate:deploy`, lancée
+   avec l'adresse de production. Claude peut s'en charger.
+
+## 4. Expo (la construction de l'app)
+
+1. Créez un compte sur expo.dev.
+2. Créez un **jeton d'accès** : expo.dev → votre avatar →
+   **Account settings → Access tokens → Create token**.
+3. Dites à Claude « jeton Expo prêt » : il vous ouvre le formulaire sécurisé, et
+   vous y collez le jeton. Avec ce jeton, Claude peut, depuis ici :
+   - créer le projet Noidue sur Expo et enregistrer son numéro dans l'app
+     (les notifications en ont besoin) ;
+   - remplir les variables de l'étape 7 ;
+   - lancer les builds et suivre leur avancement.
+
+## 5. Google : le bouton « Continua con Google »
+
+Sur console.cloud.google.com, créez un projet **Noidue**, puis :
+
+1. **Google Auth Platform → Branding** : nom « Noidue », e-mail d'assistance,
+   liens vers la politique de confidentialité (`https://noidue.app/privacy`) et
+   les conditions (`https://noidue.app/termini`), domaine autorisé `noidue.app`.
+2. **Audience** : choisissez « Externe », puis **Publier l'application**.
+   Sinon, seuls les comptes de test peuvent se connecter.
+3. **Clients → Créer un client**, trois fois :
+
+| Type de client | Ce qu'on vous demande | Où va l'identifiant obtenu |
+|---|---|---|
+| **Application Web** | un nom, par exemple « Noidue serveur » | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (Expo) **et** `GOOGLE_MOBILE_CLIENT_IDS` (Vercel) |
+| **iOS** | ID du bundle : `app.noidue` | `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` (Expo) **et** `GOOGLE_MOBILE_CLIENT_IDS` (Vercel) |
+| **Android** | nom du package : `app.noidue`, plus l'**empreinte SHA-1** | nulle part : Google reconnaît l'app grâce à l'empreinte |
+
+- Un identifiant ressemble à `123456-abcdef.apps.googleusercontent.com`.
+  Ce n'est pas un secret.
+- **L'empreinte SHA-1** s'affiche après le premier build Android, sur expo.dev →
+  projet Noidue → **Credentials → Android**.
+- Quand l'app est sur le Play Store, Google la signe avec sa propre clé. Créez
+  alors un **2e client Android** avec l'empreinte de Google Play : Play Console →
+  **Intégrité de l'application → Signature de l'application**.
+
+## 6. Firebase : les notifications sur Android
+
+1. Sur console.firebase.google.com : **Ajouter un projet**, et choisissez le
+   projet Google Cloud **Noidue** de l'étape 5. Google Analytics n'est pas utile.
+2. **Ajouter une application → Android**, nom du package `app.noidue`.
+   Téléchargez le fichier **`google-services.json`**.
+3. Sur expo.dev → projet Noidue → **Environment variables → Add variable** :
+   - nom : `GOOGLE_SERVICES_JSON` ;
+   - type : **File** (envoyez le fichier) ;
+   - visibilité : **Secret** ;
+   - cochez les trois environnements.
+4. Dans Firebase → **Paramètres du projet → Comptes de service → Générer une
+   nouvelle clé privée** : vous obtenez un fichier `.json`. Envoyez-le sur
+   expo.dev → projet Noidue → **Credentials → Android → app.noidue →
+   FCM V1 service account key → Upload**. Ce fichier est secret : ne le donnez à
+   personne d'autre.
+
+Sur iPhone, il n'y a rien à faire ici : la clé des notifications Apple est créée
+automatiquement au premier build iOS (étape 8).
+
+## 7. Les variables de l'app (sur expo.dev)
+
+expo.dev → projet Noidue → **Environment variables**. Pour chaque variable,
+cochez **development**, **preview** et **production**.
+
+| Variable | Valeur | Visibilité |
+|---|---|---|
+| `EXPO_PUBLIC_API_URL` | `https://noidue.app` (l'adresse du serveur) | Plain text |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | l'identifiant Web (étape 5) | Plain text |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | l'identifiant iOS (étape 5) | Plain text |
+| `GOOGLE_SERVICES_JSON` | le fichier de l'étape 6 | Secret |
+
+Les trois premières valeurs sont publiques : elles finissent dans l'app.
+Avec le jeton Expo, Claude peut remplir ce tableau pour vous.
+
+## 8. Construire l'app et l'envoyer aux stores
+
+Les commandes se lancent depuis le dossier `mobile` du projet, sur votre
+ordinateur (Node.js est déjà installé si vous avez suivi le GUIDE).
+Connectez-vous d'abord à Expo :
+
+```bash
+cd mobile
+```
+
+```bash
+npx eas-cli@latest login
+```
+
+### iPhone (App Store)
+
+La toute première fois, Apple vous demande votre identifiant Apple et un code
+reçu sur votre iPhone :
+
+```bash
+npx eas-cli@latest build --platform ios --profile production
+```
+
+Répondez **oui** quand on vous propose de créer les certificats et de configurer
+les notifications push. Ensuite :
+
+```bash
+npx eas-cli@latest submit --platform ios --latest
+```
+
+- L'app arrive dans **TestFlight**. Installez l'app TestFlight sur votre iPhone,
+  testez Noidue à deux, puis cliquez sur **Soumettre pour vérification** dans
+  App Store Connect.
+- Si le nom « Noidue » est déjà pris sur l'App Store, choisissez par exemple
+  « Noidue – Rituale di coppia ».
+- Les fois suivantes, Claude peut lancer les builds depuis ici.
+
+### Android (Play Store)
+
+```bash
+npx eas-cli@latest build --platform android --profile production
+```
+
+- Le premier fichier (`.aab`) s'envoie **à la main** dans la Play Console :
+  **Tester → Tests internes → Créer une version**.
+- Pour un compte personnel récent, Google exige aujourd'hui un **test fermé
+  avec au moins 12 testeurs pendant 14 jours** avant d'autoriser la
+  publication. Commencez tôt.
+- Pour essayer sur un téléphone Android sans passer par le store, utilisez
+  `--profile preview` : vous obtenez un fichier `.apk` à installer directement.
+  Ce profil lit les variables EAS de l'environnement « preview »
+  (`EXPO_PUBLIC_API_URL` vers le serveur de test, `EXPO_PUBLIC_DEV_LOGIN=1`) :
+  l'app se connecte avec le **codice di prova** (voir [GUIDE.md](GUIDE.md)).
+  La clé de signature Android est gardée par Expo.
+
+Le projet Expo est `@ahmaduna39/noidue` : `owner` et `extra.eas.projectId` sont
+écrits dans `app.json`.
+
+## 9. Avant de soumettre quoi que ce soit
+
+**Les pages légales** sont servies par le serveur : `https://noidue.app/privacy`
+(Informativa sulla privacy) et `https://noidue.app/termini` (Termini di
+servizio). L'app y renvoie depuis l'écran de connexion et depuis Impostazioni ;
+les deux stores demandent l'adresse de la première. Avant la soumission :
+
+- remplissez `LEGAL_NAME`, `LEGAL_EMAIL` et `LEGAL_ADDRESS` (sinon les pages
+  affichent « [titolare da indicare] ») ;
+- **faites relire les deux textes par un juriste** (fichier
+  `frontend/src/lib/server/noidue/legal.ts`) : c'est un brouillon sérieux,
+  pas un avis juridique ;
+- la politique promet que les copies de sauvegarde de la base disparaissent
+  en 30 jours et les journaux techniques en 90 jours : dans les paramètres du
+  projet Neon, gardez la fenêtre de restauration à 30 jours au plus, et la
+  conservation des journaux (Vercel, suivi des erreurs) à 90 jours au plus.
+
+Rien ne part sur les stores tant que la V1 du cahier des charges n'est pas
+terminée, testée et auditée. L'état des lieux, les tranches restantes et ce que
+les stores exigent encore (suppression de compte, pages légales, accès de
+démonstration…) sont dans **[FEUILLE-DE-ROUTE.md](FEUILLE-DE-ROUTE.md)**.
+
+## 10. Qui fait quoi
+
+| Vous seul | Claude, avec votre accord |
+|---|---|
+| Créer et payer les comptes (Apple, Google Play, Vercel, domaine) | Créer le projet Expo, remplir les variables, lancer les builds |
+| Les vérifications d'identité | Générer les secrets du serveur |
+| Le premier build iPhone (code Apple sur votre téléphone) | Configurer Vercel, avec un jeton Vercel donné par le formulaire sécurisé |
+| Le premier envoi Android dans la Play Console | Préparer les textes des fiches des stores |

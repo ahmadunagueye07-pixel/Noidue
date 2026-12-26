@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addDays,
+  daysBetween,
+  formatItalianDate,
+  greeting,
+  isCalendarDate,
+  localDay,
+  longItalianDate,
+  parseDateInput,
+  shortItalianDate,
+  toDateInput,
+} from './dates';
+
+describe('dates', () => {
+  it('data italiana per esteso', () => {
+    expect(formatItalianDate('2026-12-12')).toBe('Sabato 12 dicembre');
+    expect(formatItalianDate('2026-12-15')).toBe('Martedì 15 dicembre');
+    expect(formatItalianDate('2027-01-01')).toBe('Venerdì 1 gennaio');
+  });
+  it('data breve per l’archivio', () => {
+    expect(shortItalianDate('2026-12-12')).toBe('12 dic');
+  });
+  it('saluto secondo l’ora', () => {
+    expect(greeting(8)).toBe('Buongiorno');
+    expect(greeting(13)).toBe('Buon pomeriggio');
+    expect(greeting(17)).toBe('Buon pomeriggio');
+    expect(greeting(18)).toBe('Buonasera');
+    expect(greeting(20)).toBe('Buonasera');
+    expect(greeting(2)).toBe('Buonasera');
+  });
+});
+
+describe('typing and counting days', () => {
+  it('reads a date typed by hand, refuses impossible ones', () => {
+    expect(parseDateInput('14/02/2024')).toBe('2024-02-14');
+    expect(parseDateInput('7-8-2025')).toBe('2025-08-07');
+    expect(parseDateInput('29.02.28')).toBe('2028-02-29');
+    expect(parseDateInput('31/02/2027')).toBeNull();
+    expect(parseDateInput('29/02/2027')).toBeNull();
+    expect(parseDateInput('2027-02-14')).toBeNull();
+    expect(parseDateInput('domani')).toBeNull();
+  });
+  it('round trip for an edit field', () => {
+    expect(toDateInput('2027-02-14')).toBe('14/02/2027');
+    expect(parseDateInput(toDateInput('2027-02-14'))).toBe('2027-02-14');
+  });
+  it('day arithmetic across months and leap years', () => {
+    expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(daysBetween('2026-12-12', '2027-06-16')).toBe(186);
+    expect(isCalendarDate('2027-02-29')).toBe(false);
+  });
+  it('long date and the phone’s day', () => {
+    expect(longItalianDate('2026-08-07')).toBe('7 agosto 2026');
+    expect(localDay(new Date(2026, 11, 19, 23, 30))).toBe('2026-12-19');
+  });
+});

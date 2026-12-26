@@ -1,0 +1,67 @@
+// Dates du couple : tout « jour » Noidue est une date calendaire dans le
+// fuseau du couple (Europe/Rome par défaut), jamais le jour UTC.
+
+function parts(now: Date, timeZone: string): Record<string, string> {
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  return Object.fromEntries(fmt.formatToParts(now).map((p) => [p.type, p.value]));
+}
+
+/** `YYYY-MM-DD` of `now` in `timeZone`. */
+export function coupleDay(now: Date, timeZone: string): string {
+  const p = parts(now, timeZone);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+/** `HH:MM` (24 h) of `now` in `timeZone`. */
+export function localTime(now: Date, timeZone: string): string {
+  const p = parts(now, timeZone);
+  return `${p.hour}:${p.minute}`;
+}
+
+/** Calendar day before `day` (`YYYY-MM-DD`). */
+export function previousDay(day: string): string {
+  return addDays(day, -1);
+}
+
+/** Calendar arithmetic on `YYYY-MM-DD`, timezone-free. */
+export function addDays(day: string, delta: number): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Monday of the week of `day`. */
+export function weekStart(day: string): string {
+  const dow = new Date(`${day}T12:00:00Z`).getUTCDay(); // 0 = Sunday
+  return addDays(day, -((dow + 6) % 7));
+}
+
+/** Whole days from `from` to `to` (both `YYYY-MM-DD`). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
+}
+
+/** True if `timeZone` is an IANA zone the runtime knows. */
+export function isValidTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-CA', { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** True for a real calendar date written `YYYY-MM-DD` (2027-02-30 is false). */
+export function isCalendarDate(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T12:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}

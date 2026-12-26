@@ -1,0 +1,79 @@
+[
+  {
+    "id": "progetto-matrimonio",
+    "tipo": "MATRIMONIO",
+    "numero": 0,
+    "tema": "Progetti",
+    "registro": "Futuro",
+    "ordine": 0,
+    "livello": 1,
+    "testo": "Quando pensi al nostro matrimonio, qual è il dettaglio che ti sta più a cuore? E quello che ti preoccupa un po'?",
+    "daRivedere": true
+  },
+  {
+    "id": "progetto-viaggio",
+    "tipo": "VIAGGIO",
+    "numero": 0,
+    "tema": "Progetti",
+    "registro": "Futuro",
+    "ordine": 0,
+    "livello": 1,
+    "testo": "Il viaggio che stiamo sognando: che cosa non può mancare, per te? E a che cosa potresti rinunciare?",
+    "daRivedere": true
+  },
+  {
+    "id": "progetto-casa",
+    "tipo": "CASA",
+    "numero": 0,
+    "tema": "Progetti",
+    "registro": "Futuro",
+    "ordine": 0,
+    "livello": 1,
+    "testo": "Com'è, per te, una casa in cui stiamo bene insieme? Raccontami una stanza, un'abitudine, una luce.",
+    "daRivedere": true
+  },
+  {
+    "id": "progetto-bebe",
+    "tipo": "BEBE",
+    "numero": 0,
+    "tema": "Progetti",
+    "registro": "Futuro",
+    "ordine": 0,
+    "livello": 1,
+    "testo": "Quando pensi a un bebè, che cosa ti emoziona? E che cosa ti fa ancora un po' paura?",
+    "daRivedere": true
+  },
+  {
+    "id": "progetto-studi",
+    "tipo": "STUDI",
+    "numero": 0,
+    "tema": "Progetti",
+    "registro": "Futuro",
+    "ordine": 0,
+    "livello": 1,
+    "testo": "Per arrivare al tuo traguardo, di che cosa hai bisogno da me? E che cosa ti pesa di più, adesso?",
+    "daRivedere": true
+  },
+  {
+    "id": "progetto-nuova-vita",
+    "tipo": "NUOVA_VITA",
+    "numero": 0,
+    "tema": "Progetti",
+    "registro": "Futuro",
+    "ordine": 0,
+    "livello": 1,
+    "testo": "Una nuova vita insieme: che cosa ti attira di più? E che cosa ti mancherà di quella di adesso?",
+    "daRivedere": true
+  },
+  {
+    "id": "progetto-altro",
+    "tipo": "ALTRO",
+    "numero": 0,
+    "tema": "Progetti",
+    "registro": "Futuro",
+    "ordine": 0,
+    "livello": 1,
+    "testo": "C'è una parte del nostro progetto di cui vorresti parlare con calma? Che cosa ti sta a cuore?",
+    "daRivedere": true
+  }
+]
