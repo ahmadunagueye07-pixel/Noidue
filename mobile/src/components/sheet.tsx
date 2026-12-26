@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -35,10 +34,8 @@ export function Sheet({
   const animation = useSheetAnimation();
   return (
     <Modal visible={open} transparent animationType={animation} onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      {/* Edge to edge, Android no longer shrinks the window either: same rule as iOS. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <Pressable
           style={sheet.scrim}
           onPress={onClose}

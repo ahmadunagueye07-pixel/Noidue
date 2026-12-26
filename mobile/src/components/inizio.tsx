@@ -283,10 +283,7 @@ export function InviteSheet({
   };
   return (
     <Modal visible={open} transparent animationType={animation} onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
-      >
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <Pressable
           style={st.scrim}
           onPress={onClose}
