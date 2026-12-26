@@ -18,6 +18,7 @@ const drainPushJobs = vi.fn(async () => {
   return { sent: 3, failed: 0, dead: 0 };
 });
 const purgeOldPushJobs = vi.fn(async () => 4);
+const purgeOldMarks = vi.fn(async () => 10);
 const purgeExpiredUploads = vi.fn(async () => 5);
 const drainStoragePurges = vi.fn(async () => {
   calls.push('files');
@@ -26,6 +27,7 @@ const drainStoragePurges = vi.fn(async () => {
 vi.mock('@/lib/server/noidue/account', () => ({ purgeClosedCouples: vi.fn(async () => 0) }));
 vi.mock('@/lib/server/noidue/memories', () => ({ purgeExpiredUploads }));
 vi.mock('@/lib/server/noidue/couple-dates', () => ({ runDatesTick }));
+vi.mock('@/lib/server/noidue/once', () => ({ purgeOldMarks }));
 vi.mock('@/lib/server/noidue/storage-purge', () => ({ drainStoragePurges }));
 vi.mock('@/lib/server/noidue/push-delivery', () => ({
   runRitualTick,
@@ -64,7 +66,7 @@ describe('Noidue crons', () => {
       morning: 1,
       dates: 7,
       sent: 3,
-      forgotten: 4,
+      forgotten: 14,
       uploads: 5,
       files: 6,
     });

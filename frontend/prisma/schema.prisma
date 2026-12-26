@@ -61,6 +61,7 @@ model User {
   adminActions      AdminAction[]
   coupleMember      CoupleMember?
   gardenNotes       GardenNote[]
+  clientWrites      ClientWrite[]
 
   // Multi-tenancy is opt-in per project: by default no resource is org-scoped.
   // Apps that need it (marketplace, B2B SaaS, classifieds) wire owner relations
@@ -712,4 +713,18 @@ model CoupleDate {
 
   @@index([coupleId])
   @@index([monthDay])
+}
+
+/// Ce qu'un téléphone a déjà ajouté (`clientId`) : renvoyé parce que la réponse
+/// s'est perdue, il ne compte qu'une fois. Gardé deux jours.
+model ClientWrite {
+  userId    String
+  clientId  String
+  refId     String // ce qui a été écrit : la date, le projet, la note…
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, clientId])
+  @@index([createdAt])
 }

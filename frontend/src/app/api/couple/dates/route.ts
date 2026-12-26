@@ -9,7 +9,11 @@ import { addCoupleDate } from '@/lib/server/noidue/couple-dates';
 import { coupleRoute } from '@/lib/server/noidue/couple-route';
 import { apiError, readBody } from '@/lib/server/noidue/http';
 
-const Body = z.object({ title: z.string().max(200), date: z.string().max(10) });
+const Body = z.object({
+  title: z.string().max(200),
+  date: z.string().max(10),
+  clientId: z.string().uuid().optional(),
+});
 
 export const POST = coupleRoute(async (req, userId) => {
   const body = await readBody(req, Body);

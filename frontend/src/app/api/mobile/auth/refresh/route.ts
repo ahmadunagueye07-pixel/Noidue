@@ -26,8 +26,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       where: { id: payload.sub },
       select: { id: true, email: true, tokenVersion: true, firstName: true, status: true },
     });
-    if (!user || user.tokenVersion !== payload.tokenVersion)
-      return apiError('INVALID_REFRESH', 401);
+    // Only said to who holds a token signed for this account: the app then
+    // knows that a deletion whose answer was lost did go through.
+    if (!user) return apiError('ACCOUNT_GONE', 401);
+    if (user.tokenVersion !== payload.tokenVersion) return apiError('INVALID_REFRESH', 401);
     const release = await acquireRefreshLock(user.id);
     if (!release) return apiError('CONFLICT', 409);
     try {

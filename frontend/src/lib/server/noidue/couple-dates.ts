@@ -5,6 +5,7 @@ import 'server-only';
 import { prisma } from '@/lib/server/prisma';
 import { CoupleError, getCoupleState } from './couple';
 import { addDays, coupleDay, isCalendarDate, localTime } from './day';
+import { sentBefore } from './once';
 import { enqueuePush, type EnqueuePushInput } from './push';
 import type { CoupleState } from './types';
 
@@ -71,13 +72,14 @@ async function stateFor(userId: string, now: Date): Promise<CoupleState> {
 
 export async function addCoupleDate(
   userId: string,
-  input: { title: string; date: string },
+  input: { title: string; date: string; clientId?: string | undefined },
   now = new Date(),
 ): Promise<CoupleState> {
   const title = cleanTitle(input.title);
   const { coupleId, today } = await openCouple(userId, now);
   const when = parseDateOfCouple(input.date, today) ?? invalid();
   await prisma.$transaction(async (tx) => {
+    if (await sentBefore(tx, userId, input.clientId, coupleId)) return;
     // Two additions at once never make 21: count and insert under the couple's lock.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`dates:${coupleId}`}))`;
     if ((await tx.coupleDate.count({ where: { coupleId } })) >= DATE_LIMITS.dates)

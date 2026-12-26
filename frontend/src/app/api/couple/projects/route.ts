@@ -31,6 +31,7 @@ const NewProject = z.object({
   targetLabel: z.string().max(PROJECT_LIMITS.label).nullish(),
   targetDate: z.string().max(10).nullish(),
   firstStep: z.string().max(PROJECT_LIMITS.stepTitle).nullish(),
+  clientId: z.string().uuid().optional(),
 });
 
 export const PUT = coupleRoute(async (req, userId) => {

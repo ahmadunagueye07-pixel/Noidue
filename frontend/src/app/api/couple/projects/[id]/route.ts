@@ -18,6 +18,7 @@ const Patch = z.object({
   savedCents: z.number().int().optional(),
   addCents: z.number().int().optional(),
   discuss: z.boolean().optional(),
+  clientId: z.string().uuid().optional(),
 });
 
 export const PATCH = coupleRoute<{ id: string }>(async (req, userId, { id }) => {

@@ -2,10 +2,12 @@
 // responsabile e scadenza, fondo comune, celebrazione con avviso al partner.
 // Un id di un altro couple risponde sempre NOT_FOUND, mai 403.
 import 'server-only';
+import { randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/server/prisma';
 import { CoupleError, getCoupleState, PROJECT_TYPES } from './couple';
 import { isCalendarDate } from './day';
+import { sentBefore } from './once';
 import { projectsInclude, toProjectDTO } from './project-dto';
 import { initialSteps, VERSO } from './project-templates';
 import { enqueuePush } from './push';
@@ -34,6 +36,8 @@ export interface NewProjectInput {
   targetLabel?: string | null | undefined;
   targetDate?: string | null | undefined;
   firstStep?: string | null | undefined;
+  /** The mark of this addition: sent again, it counts once (see `once.ts`). */
+  clientId?: string | undefined;
 }
 
 export interface ProjectPatch {
@@ -44,12 +48,15 @@ export interface ProjectPatch {
   savedCents?: number | undefined;
   addCents?: number | undefined;
   discuss?: boolean | undefined;
+  /** The mark of `addCents`. */
+  clientId?: string | undefined;
 }
 
 export interface StepInput {
   title: string;
   ownerId?: string | null | undefined;
   dueLabel?: string | null | undefined;
+  clientId?: string | undefined;
 }
 
 export interface StepPatch {
@@ -128,9 +135,9 @@ function owner(id: string | null | undefined, m: Membership): string | null {
   return id;
 }
 
-async function projectDTO(id: string): Promise<LifeProjectDTO> {
+async function projectDTO(id: string, coupleId: string): Promise<LifeProjectDTO> {
   const p = await prisma.lifeProject.findUniqueOrThrow({
-    where: { id },
+    where: { id, coupleId },
     include: { steps: projectsInclude.include.steps },
   });
   return toProjectDTO(p);
@@ -243,13 +250,17 @@ export async function addProject(userId: string, input: NewProjectInput): Promis
   };
   if (data.targetDate !== null && !isCalendarDate(data.targetDate)) invalid();
   const { coupleId } = await membership(userId);
-  if ((await prisma.lifeProject.count({ where: { coupleId } })) >= PROJECT_LIMITS.projects)
-    invalid();
-  const p = await prisma.lifeProject.create({
-    data: { coupleId, ...data, steps: stepsCreate(type, data.firstStep) },
-    select: { id: true },
+  const id = randomUUID();
+  const first = await prisma.$transaction(async (tx) => {
+    const before = await sentBefore(tx, userId, input.clientId, id);
+    if (before) return before;
+    if ((await tx.lifeProject.count({ where: { coupleId } })) >= PROJECT_LIMITS.projects) invalid();
+    await tx.lifeProject.create({
+      data: { id, coupleId, ...data, steps: stepsCreate(type, data.firstStep) },
+    });
+    return id;
   });
-  return projectDTO(p.id);
+  return projectDTO(first, coupleId);
 }
 
 export async function updateProject(
@@ -280,12 +291,16 @@ export async function updateProject(
     data.savedCents = { increment: add };
     where.savedCents = { lte: PROJECT_LIMITS.maxCents - add };
   }
-  const r = await prisma.lifeProject.updateMany({ where, data });
-  if (r.count === 0) {
-    const exists = await prisma.lifeProject.count({ where: { id, coupleId } });
-    throw new CoupleError(exists ? 'INVALID_INPUT' : 'NOT_FOUND');
-  }
-  return projectDTO(id);
+  await prisma.$transaction(async (tx) => {
+    const mine = () => tx.lifeProject.count({ where: { id, coupleId } });
+    if (patch.addCents !== undefined) {
+      if (!(await mine())) throw new CoupleError('NOT_FOUND');
+      if (await sentBefore(tx, userId, patch.clientId, id)) return;
+    }
+    const r = await tx.lifeProject.updateMany({ where, data });
+    if (r.count === 0) throw new CoupleError((await mine()) ? 'INVALID_INPUT' : 'NOT_FOUND');
+  });
+  return projectDTO(id, coupleId);
 }
 
 export async function deleteProject(userId: string, id: string): Promise<void> {
@@ -311,6 +326,7 @@ export async function addStep(
       select: { _count: { select: { steps: true } } },
     });
     if (!p) throw new CoupleError('NOT_FOUND');
+    if (await sentBefore(tx, userId, input.clientId, projectId)) return;
     if (p._count.steps >= PROJECT_LIMITS.steps) invalid();
     const last = await tx.projectStep.aggregate({
       where: { projectId },
@@ -320,7 +336,7 @@ export async function addStep(
       data: { projectId, ...data, position: (last._max.position ?? -1) + 1 },
     });
   });
-  return projectDTO(projectId);
+  return projectDTO(projectId, m.coupleId);
 }
 
 /** `done: true` celebrates: the partner is told once per step, ever. */
@@ -356,7 +372,7 @@ export async function updateStep(
         scheduledAt: now,
       });
   });
-  return projectDTO(projectId);
+  return projectDTO(projectId, m.coupleId);
 }
 
 export async function deleteStep(
@@ -369,5 +385,5 @@ export async function deleteStep(
     where: { id: stepId, projectId, project: { coupleId } },
   });
   if (r.count === 0) throw new CoupleError('NOT_FOUND');
-  return projectDTO(projectId);
+  return projectDTO(projectId, coupleId);
 }

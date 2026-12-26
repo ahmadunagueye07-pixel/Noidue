@@ -191,6 +191,13 @@ describe('POST /api/mobile/auth/refresh', () => {
     expect(await res.json()).toEqual({ error: 'INVALID_REFRESH' });
   });
 
+  it('401 ACCOUNT_GONE when the account was erased since: the app can say so', async () => {
+    prismaMock.user.findUnique.mockResolvedValue(null);
+    const res = await refresh(req('refresh', { refreshToken: await createRefreshToken('u1', 0) }));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'ACCOUNT_GONE' });
+  });
+
   it('401 INVALID_REFRESH for garbage', async () => {
     const res = await refresh(req('refresh', { refreshToken: 'nope' }));
     expect(res.status).toBe(401);

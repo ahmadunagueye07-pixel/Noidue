@@ -4,10 +4,12 @@
 // partenaire, jamais dans une notification ni dans les journaux. Dans l'app,
 // le jardin ne s'ouvre qu'à travers le verrou (Face ID ou le code de Noidue).
 import 'server-only';
+import { randomUUID } from 'node:crypto';
 import { decrypt, encrypt } from '@/lib/server/crypto';
 import { createLogger } from '@/lib/server/logger';
 import { prisma } from '@/lib/server/prisma';
 import { loadCoupleContext } from './couple';
+import { sentBefore } from './once';
 import type { GardenNoteDTO } from './types';
 
 const log = createLogger();
@@ -67,20 +69,27 @@ export async function listGarden(userId: string): Promise<GardenNoteDTO[]> {
 
 export async function addGardenNote(
   userId: string,
-  text: string,
+  input: { text: string; clientId?: string | undefined },
   now = new Date(),
 ): Promise<GardenNoteDTO> {
   const key = dataKey();
-  const t = text.replace(/\s+/g, ' ').trim();
+  const t = input.text.replace(/\s+/g, ' ').trim();
   if (!t || t.length > GARDEN_LIMITS.text) throw new GardenError('INVALID_INPUT');
   const ctx = await loadCoupleContext(userId);
   const coupleId = ctx.couple.id;
-  const count = await prisma.gardenNote.count({ where: { coupleId, userId } });
-  if (count >= GARDEN_LIMITS.notes) throw new GardenError('GARDEN_FULL');
-  const row = await prisma.gardenNote.create({
-    data: { coupleId, userId, text: encrypt(t, key), createdAt: now },
+  const id = randomUUID();
+  const row = await prisma.$transaction(async (tx) => {
+    const before = await sentBefore(tx, userId, input.clientId, id);
+    if (before) return tx.gardenNote.findFirst({ where: { id: before, coupleId, userId } });
+    const count = await tx.gardenNote.count({ where: { coupleId, userId } });
+    if (count >= GARDEN_LIMITS.notes) throw new GardenError('GARDEN_FULL');
+    return tx.gardenNote.create({
+      data: { id, coupleId, userId, text: encrypt(t, key), createdAt: now },
+    });
   });
-  return { id: row.id, text: t, createdAt: row.createdAt.toISOString() };
+  const [note] = row ? readable([row], key) : [];
+  if (!note) throw new GardenError('NOT_FOUND');
+  return note;
 }
 
 /** Only my own note: anyone else's id answers 404. */

@@ -12,6 +12,7 @@ const NewStep = z.object({
   title: z.string().max(PROJECT_LIMITS.stepTitle),
   ownerId: z.string().max(64).nullish(),
   dueLabel: z.string().max(PROJECT_LIMITS.due).nullish(),
+  clientId: z.string().uuid().optional(),
 });
 
 export const POST = coupleRoute<{ id: string }>(async (req, userId, { id }) => {

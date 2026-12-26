@@ -12,7 +12,10 @@ import { apiError, readBody } from '@/lib/server/noidue/http';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
-const Note = z.object({ text: z.string().max(GARDEN_LIMITS.text + 40) });
+const Note = z.object({
+  text: z.string().max(GARDEN_LIMITS.text + 40),
+  clientId: z.string().uuid().optional(),
+});
 
 export const GET = coupleRoute(async (_req, userId) =>
   NextResponse.json({ notes: await listGarden(userId) }, { headers: NO_STORE }),
@@ -21,7 +24,7 @@ export const GET = coupleRoute(async (_req, userId) =>
 export const POST = coupleRoute(async (req, userId) => {
   const body = await readBody(req, Note);
   if (!body) return apiError('INVALID_INPUT', 400);
-  return NextResponse.json(await addGardenNote(userId, body.text), {
+  return NextResponse.json(await addGardenNote(userId, body), {
     status: 201,
     headers: NO_STORE,
   });
