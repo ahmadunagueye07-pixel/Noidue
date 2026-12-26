@@ -17,14 +17,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
-import {
-  todayKey,
-  useGiochi,
-  useReact,
-  useSealAnswer,
-  useTiPenso,
-  useToday,
-} from '../../api/hooks';
+import { todayKey, useGiochi, useReact, useSealAnswer, useToday } from '../../api/hooks';
+import { lastTouch, playHearts } from '../../components/cuori';
 import { ClockCounterClockwise, Heart, Quotes, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import {
@@ -50,6 +44,7 @@ import { domandaState, veilModel } from '../../lib/sealed';
 import { prefs } from '../../lib/storage';
 import { usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
+import { useSendTiPenso } from '../../state/ti-penso';
 import { tonightKey, useTonight } from '../../state/tonight';
 import { colors } from '../../theme/colors';
 
@@ -71,7 +66,6 @@ export default function Domanda() {
   const today = useToday();
   const couple = useCouple().data;
   const seal = useSealAnswer();
-  const tiPenso = useTiPenso();
   const toast = useToast({ tabs: true });
   const react = useReact();
   const played = !!useGiochi().data?.playedToday.length;
@@ -179,12 +173,7 @@ export default function Domanda() {
     );
   };
 
-  const sendTiPenso = () =>
-    tiPenso.mutate(undefined, {
-      onSuccess: () => toast.show(`«Ti penso» inviato a ${partner}`),
-      onError: (e) => toast.show(messageFor(e instanceof ApiError ? e.code : 'UNKNOWN')),
-    });
-
+  const tiPenso = useSendTiPenso(partner, toast.show);
   const offline = err === 'OFFLINE' || !!queued;
   const refresh = async () => {
     await queue.flush();
@@ -192,7 +181,7 @@ export default function Domanda() {
   };
   const pull = usePull(refresh);
   const discover = () => {
-    buzz();
+    playHearts({ kind: 'join' });
     setJustOpened(t?.day ?? null);
     open();
   };
@@ -200,13 +189,10 @@ export default function Domanda() {
   const tiPensoButton = (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ busy: tiPenso.isPending, disabled: tiPenso.isPending }}
-      disabled={tiPenso.isPending}
-      onPress={sendTiPenso}
-      style={({ pressed }) => [
-        styles.afterBtn,
-        (pressed || tiPenso.isPending) && { opacity: 0.75 },
-      ]}
+      accessibilityState={{ busy: tiPenso.busy, disabled: tiPenso.busy }}
+      disabled={tiPenso.busy}
+      onPress={tiPenso.send}
+      style={({ pressed }) => [styles.afterBtn, (pressed || tiPenso.busy) && { opacity: 0.75 }]}
     >
       <Heart size={18} color={colors.bordeaux} />
       <Text style={styles.afterText}>Manda un «Ti penso»</Text>
@@ -298,15 +284,16 @@ export default function Domanda() {
               partner={partner}
               theirs={t.partner.text}
               reactions={t.reactions}
-              onReact={(kind) =>
+              onReact={(kind) => {
+                if (kind === 'CUORE') playHearts({ kind: 'burst', from: lastTouch() });
                 react.mutate(
                   { day: t.day, kind },
                   {
                     onError: (e) =>
                       toast.show(messageFor(e instanceof ApiError ? e.code : 'UNKNOWN')),
                   },
-                )
-              }
+                );
+              }}
             />
             {tiPensoButton}
             <EveningDone

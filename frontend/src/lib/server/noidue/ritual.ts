@@ -10,7 +10,7 @@ import { loadCoupleContext, type CoupleContext } from './couple';
 import { getProjectQuestion, getQuestion, type Question } from './content';
 import { coupleDay, daysBetween, localTime, previousDay } from './day';
 import { markDay } from './day-record';
-import { diaryFor, moodBlock } from './mood';
+import { diaryFor, heartOfDay, moodBlock } from './mood';
 import { enqueuePush } from './push';
 import { chooseQuestion } from './question-choice';
 import { journeyFor, journeyThemeOn } from './journey';
@@ -121,11 +121,12 @@ async function todayFor(ctx: CoupleContext, now: Date): Promise<TodayDTO> {
   const { couple, partnerId } = ctx;
   const day = coupleDay(now, couple.timezone);
   const evening = isEvening(couple, now);
-  const [question, answers, partner, mood, diary, journey, reactions] = await Promise.all([
+  const [question, answers, partner, mood, tiPenso, diary, journey, reactions] = await Promise.all([
     questionFor(couple.id, day, evening),
     prisma.answer.findMany({ where: { coupleId: couple.id, day } }),
     prisma.user.findUnique({ where: { id: partnerId }, select: { firstName: true } }),
     moodBlock(ctx, day),
+    heartOfDay(ctx, day),
     diaryFor(ctx, day),
     journeyFor(couple.id, day),
     prisma.reaction.findMany({
@@ -152,6 +153,7 @@ async function todayFor(ctx: CoupleContext, now: Date): Promise<TodayDTO> {
     mine: view.mine,
     partner: partnerDto,
     mood,
+    tiPenso,
     flame: diary.flame,
     couple: {
       daysTogether: couple.startedAt ? daysBetween(couple.startedAt, day) + 1 : 1,

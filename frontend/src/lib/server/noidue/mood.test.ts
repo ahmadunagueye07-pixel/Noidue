@@ -118,6 +118,27 @@ describeDb('mood', () => {
     expect(await testDb.pushJob.count({ where: { kind: 'ti_penso' } })).toBe(1);
   });
 
+  it("the partner's heart shows on their evening: the last one, today only, never mine", async () => {
+    const [g, m] = await pair();
+    const at = (s: number) => new Date(T.getTime() + s * 1000);
+    expect((await buildToday(m, T)).tiPenso).toBeNull();
+    await sendTiPenso(g, T);
+    await sendTiPenso(g, at(90));
+    expect((await buildToday(m, at(120))).tiPenso).toBe(at(90).toISOString());
+    // Mine is mine: I do not receive what I sent.
+    expect((await buildToday(g, at(120))).tiPenso).toBeNull();
+    // 23:59 in Rome, still today; one minute past midnight, a new day.
+    expect((await buildToday(m, new Date('2026-12-15T22:59:00Z'))).tiPenso).not.toBeNull();
+    expect((await buildToday(m, new Date('2026-12-15T23:01:00Z'))).tiPenso).toBeNull();
+  });
+
+  it('a heart still shows when the notification could not be sent', async () => {
+    const [g, m] = await pair();
+    await sendTiPenso(g, T);
+    await testDb.pushJob.updateMany({ where: { userId: m }, data: { status: 'SKIPPED' } });
+    expect((await buildToday(m, T)).tiPenso).toBe(T.toISOString());
+  });
+
   it('a mood chosen offline at 23:50 and sent at 00:10 stays on the evening it was chosen', async () => {
     const [g] = await pair();
     const chosen = new Date('2026-12-15T22:50:00Z'); // 23:50 Rome

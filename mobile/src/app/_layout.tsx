@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { HeartsStage, noteTouch } from '../components/cuori';
 import { useReducedMotion } from '../components/motion';
 import { sweepSharedCopies } from '../lib/media-files';
 import { LockGate } from '../lock/LockGate';
@@ -35,7 +36,7 @@ function Root() {
   return (
     <LockGate>
       {/* On a tablet or an unfolded phone, the app keeps a phone's width, in the middle. */}
-      <View style={st.page}>
+      <View style={st.page} onStartShouldSetResponderCapture={noteTouch}>
         <View style={st.column}>
           <Stack
             screenOptions={{
@@ -51,6 +52,7 @@ function Root() {
           </Stack>
         </View>
       </View>
+      <HeartsStage />
       <PushHandlers />
     </LockGate>
   );

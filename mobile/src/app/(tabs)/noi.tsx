@@ -38,7 +38,7 @@ import {
   useUpdateStep,
   type ProjectPatch,
 } from '../../api/couple-hooks';
-import { todayKey, useGiochi, useSetMood, useTiPenso, useToday } from '../../api/hooks';
+import { todayKey, useGiochi, useSetMood, useToday } from '../../api/hooks';
 import { gardenKey, memoriesKey, useMemories } from '../../api/memory-hooks';
 import type {
   AlbumEntryDTO,
@@ -47,6 +47,7 @@ import type {
   Mood,
   ProjectStepDTO,
 } from '../../api/types';
+import { HeartsDrift, lastTouch, playHearts } from '../../components/cuori';
 import { GardenModal } from '../../components/giardino';
 import { Feather, HouseLine, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
@@ -103,6 +104,7 @@ import {
 import { useLock } from '../../lock/LockGate';
 import { usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
+import { useSendTiPenso } from '../../state/ti-penso';
 import { colors } from '../../theme/colors';
 
 type Open =
@@ -139,7 +141,6 @@ export default function Noi() {
   const lock = useLock();
 
   const setMood = useSetMood();
-  const tiPenso = useTiPenso();
   const addProject = useAddProject();
   const updateProject = useUpdateProject();
   const deleteProject = useDeleteProject();
@@ -249,14 +250,7 @@ export default function Noi() {
     setJustPicked(true);
     setSelectedDay(null);
   };
-  const sendTiPenso = () =>
-    tiPenso.mutate(undefined, {
-      onSuccess: () => {
-        success();
-        toast.show(`«Ti penso» inviato a ${partnerName}`);
-      },
-      onError: fail,
-    });
+  const tiPenso = useSendTiPenso(partnerName, toast.show);
 
   // ── Projets ──
   const toggle = (id: string) => {
@@ -267,6 +261,7 @@ export default function Noi() {
     if (timer.current) clearTimeout(timer.current);
     setCelebrate(projectId);
     timer.current = setTimeout(() => setCelebrate(null), 3000);
+    playHearts({ kind: 'burst', from: lastTouch() });
     success();
   };
   const markDone = (projectId: string, step: ProjectStepDTO, done = true) => {
@@ -370,7 +365,7 @@ export default function Noi() {
             selectedDay={selectedDay ?? day}
             onSelectDay={setSelectedDay}
             onPick={pickMood}
-            onTiPenso={sendTiPenso}
+            onTiPenso={tiPenso.send}
             onGame={() => router.push('/(tabs)/giochi')}
             onSweet={() => setSheet({ kind: 'sweet' })}
           />
@@ -510,6 +505,7 @@ export default function Noi() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
+      <HeartsDrift />
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + 16,

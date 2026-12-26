@@ -71,6 +71,8 @@ export type StaleKey = 'today' | 'couple' | 'archive' | 'memories' | 'album' | '
 export function staleAfterPush(data: unknown): StaleKey[] {
   const kind = (data as { kind?: unknown } | null | undefined)?.kind;
   switch (kind) {
+    // « Ti penso »: the heart itself comes in with the evening (state/ti-penso.ts).
+    case 'ti_penso':
     case 'partner_answered':
     case 'answers_open':
     case 'partner_mood':

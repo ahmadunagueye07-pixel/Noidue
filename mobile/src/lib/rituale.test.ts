@@ -16,6 +16,7 @@ const base: TodayDTO = {
   mine: null,
   partner: { firstName: 'Marco', hasAnswered: false },
   mood: { mine: null, partner: null, sky: null, partnerLow: false, week: [] },
+  tiPenso: null,
   flame: {
     days: 3,
     streak: 3,

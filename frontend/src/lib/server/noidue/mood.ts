@@ -1,5 +1,6 @@
 // Meteo di noi (5 humeurs, ciel combiné, semaine), flamme et « Ti penso ».
 import 'server-only';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/server/prisma';
 import { loadCoupleContext, type CoupleContext } from './couple';
 import { LOW_MOODS, combineSky, isMood, type Mood } from './content';
@@ -139,26 +140,45 @@ export async function setMood(
   return moodBlock(ctx, day);
 }
 
+// « Ti penso » : la clé de la notification garde qui, vers quel couple, et quand.
+const heartKey = (coupleId: string, from: string) => `tipenso:${coupleId}:${from}:`;
+
+/**
+ * When the last « Ti penso » of this key left (epoch ms), 0 if none. The key
+ * ends with that moment, so the answer is the last row of its own index.
+ */
+async function lastHeart(db: Pick<Prisma.TransactionClient, 'pushJob'>, key: string) {
+  const last = await db.pushJob.findFirst({
+    where: { dedupeKey: { gte: `${key}0`, lte: `${key}9999999999999` } },
+    orderBy: { dedupeKey: 'desc' },
+    select: { dedupeKey: true },
+  });
+  return last?.dedupeKey.startsWith(key) ? Number(last.dedupeKey.slice(key.length)) : 0;
+}
+
+/**
+ * My partner's last « Ti penso » of the day, for the heart on Oggi: it is seen
+ * in the app even when the notification was refused, late or swept away.
+ */
+export async function heartOfDay(ctx: CoupleContext, day: string): Promise<string | null> {
+  const at = new Date(await lastHeart(prisma, heartKey(ctx.couple.id, ctx.partnerId)));
+  return coupleDay(at, ctx.couple.timezone) === day ? at.toISOString() : null;
+}
+
 /** « Ti penso » : un cœur et une vibration chez le partenaire, une fois par minute au plus. */
 export async function sendTiPenso(userId: string, now = new Date()): Promise<void> {
   const { couple, partnerId } = await loadCoupleContext(userId);
   const me = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true } });
-  const prefix = `tipenso:${couple.id}:${userId}:`;
+  const key = heartKey(couple.id, userId);
   // Two quick taps arrive together: the lock makes the second one wait and
   // see the first, so the partner gets one heart, not two.
   await prisma.$transaction(async (tx) => {
-    await tx.$executeRawUnsafe('SELECT pg_advisory_xact_lock(hashtext($1))', prefix);
-    const last = await tx.pushJob.findFirst({
-      where: { kind: 'ti_penso', dedupeKey: { startsWith: prefix } },
-      orderBy: { createdAt: 'desc' },
-      select: { dedupeKey: true },
-    });
-    const lastAt = last ? Number(last.dedupeKey.slice(prefix.length)) : 0;
-    if (now.getTime() - lastAt < 60_000) throw new TiPensoError();
+    await tx.$executeRawUnsafe('SELECT pg_advisory_xact_lock(hashtext($1))', key);
+    if (now.getTime() - (await lastHeart(tx, key)) < 60_000) throw new TiPensoError();
     await enqueuePush(tx, {
       userId: partnerId,
       kind: 'ti_penso',
-      dedupeKey: `${prefix}${now.getTime()}`,
+      dedupeKey: `${key}${now.getTime()}`,
       nome: me?.firstName ?? null,
       scheduledAt: now,
     });

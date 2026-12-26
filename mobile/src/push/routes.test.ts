@@ -61,7 +61,7 @@ describe('routeForPush', () => {
     expect(staleAfterPush({ kind: 'partner_reacted' })).toEqual(['today', 'archive']);
     expect(staleAfterPush({ kind: 'partner_photo' })).toEqual(['memories']);
     expect(staleAfterPush({ kind: 'photo_saved' })).toEqual(['memories', 'album']);
-    expect(staleAfterPush({ kind: 'ti_penso' })).toEqual([]);
+    expect(staleAfterPush({ kind: 'ti_penso' })).toEqual(['today']);
     expect(staleAfterPush(null)).toEqual([]);
   });
 });

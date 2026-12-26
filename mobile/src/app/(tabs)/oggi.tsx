@@ -3,7 +3,15 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import {
+  RefreshControl,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import {
@@ -12,11 +20,11 @@ import {
   useGiochi,
   useMarkJourney,
   useSetMood,
-  useTiPenso,
   useToday,
 } from '../../api/hooks';
 import type { Mood } from '../../api/types';
-import { Heart, WifiSlash } from '../../components/icons';
+import { HeartButton, HeartsDrift, playHearts } from '../../components/cuori';
+import { WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import {
   GentleActions,
@@ -32,18 +40,21 @@ import { OggiSkeleton } from '../../components/skeleton';
 import { OfflineState } from '../../components/states';
 import { WaitingPartner } from '../../components/waiting';
 import { Monogram, Notice } from '../../components/ui';
+import { heartLine } from '../../lib/cuori';
 import { formatItalianDate, greeting } from '../../lib/dates';
 import { connectionLead, messageFor } from '../../lib/errors.it';
-import { buzz, tick } from '../../lib/haptics';
+import { tick } from '../../lib/haptics';
 import { buildRow, listenRow, playRow } from '../../lib/pilastri';
 import { ritualView, type RitualAction, type RitualStep } from '../../lib/rituale';
 import { usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
+import { useSendTiPenso } from '../../state/ti-penso';
 import { useTonight } from '../../state/tonight';
 import { colors } from '../../theme/colors';
 
 export default function Oggi() {
   const insets = useSafeAreaInsets();
+  const small = useWindowDimensions().width < 350;
   const { me, queue } = useSession();
   const qc = useQueryClient();
   const today = useToday();
@@ -51,7 +62,6 @@ export default function Oggi() {
   const giochi = useGiochi().data;
   const couple = useCouple().data;
   const setMood = useSetMood();
-  const tiPenso = useTiPenso();
   const toast = useToast({ tabs: true });
   const [moodOpen, setMoodOpen] = useState(false);
   const [ritualStep, setRitualStep] = useState(false);
@@ -75,14 +85,7 @@ export default function Oggi() {
 
   const pull = usePull(refresh);
 
-  const sendTiPenso = () =>
-    tiPenso.mutate(undefined, {
-      onSuccess: () => {
-        buzz();
-        toast.show(`«Ti penso» inviato a ${partner}`);
-      },
-      onError: (e) => toast.show(messageFor(e instanceof ApiError ? e.code : 'UNKNOWN')),
-    });
+  const tiPenso = useSendTiPenso(partner, toast.show);
 
   const toQuestion = () => router.push('/(tabs)/domanda');
   const toGames = () => router.push('/(tabs)/giochi');
@@ -103,11 +106,11 @@ export default function Oggi() {
 
   const act = (action: RitualAction) => {
     if (action === 'MOOD' || action === 'START') chooseMood(action === 'START');
-    else if (action === 'TI_PENSO') sendTiPenso();
+    else if (action === 'TI_PENSO') tiPenso.send();
     else if (action === 'GAME') toGames();
     else {
       if (action === 'REVEAL') {
-        buzz();
+        playHearts({ kind: 'join' });
         tonight.open();
       }
       toQuestion();
@@ -125,21 +128,13 @@ export default function Oggi() {
     <View style={styles.header}>
       <Monogram width={46} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.greeting} numberOfLines={2}>
+        <Text style={[styles.greeting, small && styles.greetingSmall]} numberOfLines={3}>
           {`${greeting(hour)}${myName ? `, ${myName}` : ''}`}
         </Text>
         {t ? <Text style={styles.date}>{formatItalianDate(t.day)}</Text> : null}
+        {t?.tiPenso ? <Text style={styles.heart}>{heartLine(partner, t.tiPenso)}</Text> : null}
       </View>
-      {couple?.status === 'COMPLETE' ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Ti penso"
-          onPress={sendTiPenso}
-          style={styles.heart}
-        >
-          <Heart size={22} color={colors.bordeaux} />
-        </Pressable>
-      ) : null}
+      {couple?.status === 'COMPLETE' ? <HeartButton onPress={tiPenso.send} /> : null}
     </View>
   );
 
@@ -175,14 +170,14 @@ export default function Oggi() {
             partner: !!(flame?.partnerPresent || mood?.partner || t.partner.hasAnswered),
           }}
           mood={mood?.mine ?? null}
-          busy={tiPenso.isPending}
+          busy={tiPenso.busy}
           onAction={act}
           onStep={openStep}
         />
         {isPartnerLow(mood) ? (
           <GentleActions
             partner={partner}
-            onTiPenso={sendTiPenso}
+            onTiPenso={tiPenso.send}
             onGame={toGames}
             onSweet={() => setSweetOpen(true)}
           />
@@ -211,6 +206,7 @@ export default function Oggi() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
+      <HeartsDrift />
       <ScrollView
         contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 16 }]}
         showsVerticalScrollIndicator={false}
@@ -289,6 +285,8 @@ const styles = StyleSheet.create({
     lineHeight: 31,
     color: colors.bordeaux,
   },
+  // A long first name keeps to one line, whole, on the narrowest phones.
+  greetingSmall: { fontSize: 23, lineHeight: 26 },
   date: {
     marginTop: 3,
     fontFamily: 'Nunito_800ExtraBold',
@@ -298,17 +296,9 @@ const styles = StyleSheet.create({
     color: colors.soft,
   },
   heart: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: 'rgba(201,168,106,.5)',
-    backgroundColor: colors.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: colors.ink,
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 4 },
+    marginTop: 4,
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 13,
+    color: colors.terracottaText,
   },
 });

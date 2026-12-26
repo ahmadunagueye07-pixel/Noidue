@@ -8,8 +8,10 @@ import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather, InfinityLoop, PuzzlePiece, SunHorizon } from '../../components/icons';
+import { playHearts } from '../../components/cuori';
 import { useToast } from '../../components/inizio';
 import { useCouple, useSession } from '../../state/session';
+import { HeartWatch } from '../../state/ti-penso';
 import { colors } from '../../theme/colors';
 
 const TABS: Record<string, { label: string; icon: Icon }> = {
@@ -93,6 +95,7 @@ export default function TabsLayout() {
   useEffect(() => {
     if (wasAlone.current && together) {
       void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'couple' });
+      playHearts({ kind: 'join' });
       toast.show(`${partner ?? 'Il tuo partner'} è con te: il vostro spazio è aperto.`);
     }
     wasAlone.current = alone;
@@ -113,6 +116,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="giochi" />
         <Tabs.Screen name="noi" />
       </Tabs>
+      {together ? <HeartWatch partner={partner} /> : null}
       {toast.node}
     </View>
   );

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { ApiError } from '../../api/client';
 import type { CoupleState } from '../../api/types';
+import { playHearts } from '../../components/cuori';
 import { Copy, HourglassMedium, WhatsappLogo, WifiSlash } from '../../components/icons';
 import { Initial, InviteSheet, StepHeader, useToast } from '../../components/inizio';
 import { useReducedMotion } from '../../components/motion';
@@ -259,6 +260,7 @@ function Waiting(props: {
 }
 
 function Joined({ me, partner, joiner }: { me: string; partner: string; joiner: boolean }) {
+  useEffect(() => playHearts({ kind: 'join' }), []);
   const title = me && partner ? `${me} e ${partner}, ora siete in due.` : 'Ora siete in due.';
   return (
     <>

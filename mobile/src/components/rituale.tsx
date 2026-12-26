@@ -17,6 +17,7 @@ import {
 } from '../lib/rituale';
 import { colors } from '../theme/colors';
 import { FaceImage, useProfilePhoto, type Who } from './avatar';
+import { HeartsEmbers } from './cuori';
 import { Check, CloudSun, Feather, Flame, LockSimple, PuzzlePiece } from './icons';
 import { useReducedMotion } from './motion';
 import { MOOD_ICON } from './oggi';
@@ -150,6 +151,8 @@ export function WeekWindows({
 
 // ── La carte du soir ───────────────────────────────────────────────────────
 
+const HERO_RADIUS = 28;
+
 /** Someone's round: full once they are here today, dashed and faded until then. */
 function Face({ name, who, here }: { name: string; who: Who; here: boolean }) {
   const photo = useProfilePhoto(who);
@@ -258,6 +261,7 @@ export function RitualHero({
   const { cta } = view;
   return (
     <View style={styles.hero}>
+      <HeartsEmbers radius={HERO_RADIUS} />
       <View style={styles.heroHead}>
         <Text style={styles.heroLabel}>Il vostro rituale</Text>
         <View
@@ -367,6 +371,7 @@ export function DiscoverCard({
 }) {
   return (
     <View style={[styles.hero, { alignItems: 'center', marginTop: 14 }]}>
+      <HeartsEmbers radius={HERO_RADIUS} />
       <View style={{ flexDirection: 'row' }}>
         <Face name={me} who="me" here />
         <View style={{ marginLeft: -7 }}>
@@ -408,6 +413,7 @@ export function EveningDone({
   const said = eveningMilestone(today.couple.evenings);
   return (
     <View style={[styles.hero, { marginTop: 18 }]}>
+      <HeartsEmbers radius={HERO_RADIUS} />
       <View style={styles.heroHead}>
         <Text style={styles.heroLabel}>Stasera, insieme</Text>
         <View style={styles.flame}>
@@ -441,7 +447,7 @@ const styles = StyleSheet.create({
   hero: {
     marginTop: 18,
     padding: 20,
-    borderRadius: 28,
+    borderRadius: HERO_RADIUS,
     backgroundColor: colors.bordeaux,
     shadowColor: colors.bordeaux,
     shadowOpacity: 0.22,

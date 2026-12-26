@@ -122,6 +122,8 @@ export interface TodayDTO {
   mine: { text: string; sealedAt: string } | null;
   partner: { firstName: string | null; hasAnswered: boolean; text?: string };
   mood: MoodBlock | null;
+  /** When my partner last sent me a « Ti penso » today (ISO), notification or not. */
+  tiPenso: string | null;
   flame: FlameDTO | null;
   /** `evenings`: how many we both answered, since the beginning. */
   couple: { daysTogether: number; evenings: number };

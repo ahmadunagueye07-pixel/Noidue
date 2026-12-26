@@ -33,6 +33,8 @@ import { shouldLock } from './shouldLock';
 interface LockValue {
   /** The lock is on, on this phone. */
   enabled: boolean;
+  /** Nothing of the lock covers the app right now. */
+  open: boolean;
   /**
    * On: the person chooses a code. Off: they prove it is them first.
    * Resolves to the lock's state afterwards (unchanged when they cancel).
@@ -295,9 +297,13 @@ export function LockGate({ children }: { children: ReactNode }) {
     finish(false);
   }, [api, finish, setRequest, endVerify]);
 
+  // Under the lock's Modal while it opens or closes, and in the app switcher.
+  const covered = !checked || request != null || (away && enabled);
+
   const value = useMemo<LockValue>(
     () => ({
       enabled,
+      open: !covered,
       kind,
       copy: biometricCopy(kind, Platform.OS),
       setEnabled(v) {
@@ -338,11 +344,8 @@ export function LockGate({ children }: { children: ReactNode }) {
         });
       },
     }),
-    [enabled, kind, lockUp, setRequest, settle, endVerify, authenticate],
+    [enabled, covered, kind, lockUp, setRequest, settle, endVerify, authenticate],
   );
-
-  // Under the lock's Modal while it opens or closes, and in the app switcher.
-  const covered = !checked || request != null || (away && enabled);
 
   return (
     <LockCtx.Provider value={value}>

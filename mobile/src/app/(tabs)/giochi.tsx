@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import { giochiKey, useGiochi, useSfida, useStartPartita } from '../../api/hooks';
 import type { GameDTO } from '../../api/types';
+import { lastTouch, playHearts } from '../../components/cuori';
 import {
   GAME_ICON,
   GameSheet,
@@ -206,15 +207,17 @@ export default function Giochi() {
               accessibilityRole="button"
               accessibilityState={{ busy: sfida.isPending }}
               disabled={sfida.isPending}
-              onPress={() =>
+              onPress={() => {
+                const from = lastTouch();
                 sfida.mutate(undefined, {
                   onSuccess: (n) => {
                     const won = sfidaView(n).won;
+                    if (won) playHearts({ kind: 'burst', from });
                     toast.show(won ? 'Sfida riuscita, per voi due.' : 'Segnata, per voi due.');
                   },
                   onError: (e) => toast.show(messageFor(codeOf(e) ?? 'UNKNOWN')),
-                })
-              }
+                });
+              }}
               style={({ pressed }) => [styles.outline, pressed && { opacity: 0.8 }]}
             >
               {sfida.isPending ? (
