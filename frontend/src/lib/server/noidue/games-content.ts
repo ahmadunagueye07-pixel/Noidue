@@ -150,11 +150,19 @@ export const SFIDE: readonly Sfida[] = [
   S('SERA', 'Tre buonanotte vere', 'Spegnete la luce nello stesso momento, senza schermi.'),
   S('GIORNO', 'Tre complimenti a sorpresa', 'Uno al giorno, nel momento più inatteso.'),
   S('SERA', 'Tre sere di musica', 'Una canzone a testa, ascoltata insieme fino alla fine.'),
-  S('GIORNO', 'Tre piccoli aiuti', 'Una cosa che di solito non tocca a voi, fatta senza dirlo.'),
+  S(
+    'GIORNO',
+    'Tre piccoli aiuti',
+    'Un compito che di solito tocca alla dolce metà, fatto senza dirlo.',
+  ),
   S('GIORNO', 'Tre abbracci lunghi', 'Venti secondi, senza dire niente.'),
-  S('GIORNO', 'Tre biglietti scritti a mano', 'Anche due parole, in una tasca o accanto al caffè.'),
+  S(
+    'GIORNO',
+    'Tre biglietti scritti a mano',
+    'Bastano due parole, in una tasca o accanto al caffè.',
+  ),
   S('SERA', 'Tre domande mai fatte', 'Una a testa, prima di dormire. Si ascolta e basta.'),
-  S('GIORNO', 'Tre caffè in due', 'Allo stesso tavolo, finché le tazze sono vuote.'),
+  S('GIORNO', 'Tre caffè in due', 'Allo stesso tavolo, finché le tazze non sono vuote.'),
   S('SERA', 'Tre sere senza serie', 'Divano sì, schermo no: scegliete voi come riempirle.'),
   S('GIORNO', 'Tre grazie ad alta voce', 'Per una cosa che di solito date per scontata.'),
   S(
@@ -164,7 +172,7 @@ export const SFIDE: readonly Sfida[] = [
   ),
   S('SERA', 'Tre dolci divisi a metà', "Un cucchiaino a testa, e l'ultimo boccone si offre."),
   S('SERA', 'Tre balli in cucina', 'Una canzone intera, mentre la cena aspetta.'),
-  S('SERA', 'Tre giornate raccontate', 'Il momento più bello e il più faticoso, a turno.'),
+  S('SERA', 'Tre giornate raccontate', 'Il momento più bello e quello più faticoso, a turno.'),
   S('MATTINA', 'Tre baci prima di uscire', 'Senza le chiavi in mano, e senza fretta.'),
   S('GIORNO', 'Tre telefonate a sorpresa', 'Al posto di un messaggio: basta un minuto.'),
   S('GIORNO', 'Tre angoli messi a posto', 'Un cassetto, uno scaffale, una borsa. Insieme.'),
@@ -174,14 +182,18 @@ export const SFIDE: readonly Sfida[] = [
     'Un libro, una poesia, una ricetta: una voce legge, si ascolta in due.',
   ),
   S('GIORNO', 'Tre risate cercate', 'Un video, una storia, una vecchia foto. Vale tutto.'),
-  S('SERA', 'Tre tavole apparecchiate bene', 'Tovaglia, bicchieri belli, anche per una pasta.'),
   S(
-    'GIORNO',
-    'Tre tramonti insieme',
-    'Dalla finestra va benissimo. Se piove, si guarda la pioggia.',
+    'SERA',
+    'Tre tavole apparecchiate bene',
+    'Tovaglia, bicchieri belli, anche solo per un piatto di pasta.',
   ),
+  S('GIORNO', 'Tre tramonti insieme', 'Anche dalla finestra. Se piove, si guarda la pioggia.'),
   S('MATTINA', 'Tre colazioni insieme', 'A tavola, senza fretta, prima di uscire di casa.'),
-  S('SERA', 'Tre brindisi', "Anche con l'acqua. A una cosa bella di oggi."),
+  S(
+    'SERA',
+    'Tre brindisi',
+    "A una cosa bella di oggi, guardandosi negli occhi. E mai con l'acqua.",
+  ),
 ];
 
 /** The same challenge for every couple in a given week, in turn. */

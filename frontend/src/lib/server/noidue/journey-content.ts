@@ -97,7 +97,7 @@ const THEMES: Record<JourneyTheme, { title: string; weeks: readonly JourneyStep[
         { t: 'Grazie, casa', d: "L'angolo, o l'oggetto, che oggi vi ha fatto stare bene." },
       ],
       [
-        { t: 'Un brindisi', d: "Anche con l'acqua: brindate a una piccola vittoria." },
+        { t: 'Un brindisi', d: 'Guardatevi negli occhi e brindate a una piccola vittoria.' },
         { t: 'Mano nella mano', d: 'Prendetevi per mano e dite grazie per un gesto di oggi.' },
         { t: 'Il difetto che amo', d: 'Un difetto che, in fondo, vi fa sorridere.' },
         { t: 'Da dove veniamo', d: 'Una cosa buona che avete ricevuto dalla vostra famiglia.' },
@@ -136,7 +136,7 @@ const THEMES: Record<JourneyTheme, { title: string; weeks: readonly JourneyStep[
       ],
       [
         { t: 'Aperitivo in casa', d: 'Due bicchieri, qualche oliva, la luce bassa.' },
-        { t: 'Una partita', d: 'A briscola, o a un gioco di Noidue: chi perde fa il caffè.' },
+        { t: 'Una partita', d: 'A briscola, o a un gioco da tavolo: chi perde fa il caffè.' },
         { t: 'La colazione lenta', d: 'Domani mattina, dieci minuti in più a tavola.' },
         { t: 'Il film del cuore', d: 'Rivedete una scena che sapete a memoria.' },
         { t: 'Un massaggio', d: 'Cinque minuti a testa: spalle, mani o piedi.' },
@@ -154,7 +154,7 @@ const THEMES: Record<JourneyTheme, { title: string; weeks: readonly JourneyStep[
         { t: 'Guardare il cielo', d: 'Cinque minuti alla finestra, o sul balcone.' },
         { t: 'La prima volta', d: 'Una cosa mai fatta insieme, anche minuscola.' },
         { t: 'La playlist', d: 'Tre canzoni a testa, per la vostra prossima gita.' },
-        { t: "Mezz'ora di mani", d: 'Montate, piantate, riparate: una cosa sola, insieme.' },
+        { t: 'A quattro mani', d: 'Montate, piantate, riparate: una cosa sola, insieme.' },
         { t: 'Luci basse', d: 'Una cena a lume di candela, anche con la pizza.' },
         { t: 'Il rito del sabato', d: 'Inventate una piccola abitudine che sia solo vostra.' },
       ],
