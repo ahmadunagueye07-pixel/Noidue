@@ -3,7 +3,14 @@ import { routeForPush, staleAfterPush } from './routes';
 
 describe('routeForPush', () => {
   it('mène à Domanda pour le rituel, les réponses et les réactions', () => {
-    for (const kind of ['ritual', 'partner_answered', 'reminder', 'flame_risk', 'partner_reacted'])
+    for (const kind of [
+      'ritual',
+      'partner_answered',
+      'answers_open',
+      'reminder',
+      'flame_risk',
+      'partner_reacted',
+    ])
       expect(routeForPush({ kind })).toBe('/(tabs)/domanda');
   });
   it('mène à Oggi pour humeur, Ti penso, flamme et parcours', () => {
@@ -26,6 +33,7 @@ describe('routeForPush', () => {
     }
   });
   it("l'espace qui change mène aux onglets, qui renvoient au bon écran", () => {
+    expect(routeForPush({ kind: 'partner_joined' })).toBe('/(tabs)/oggi');
     expect(routeForPush({ kind: 'partner_left' })).toBe('/(tabs)/oggi');
     expect(routeForPush({ kind: 'space_closed' })).toBe('/(tabs)/oggi');
   });
@@ -36,6 +44,8 @@ describe('routeForPush', () => {
   });
   it('recharge ce que la notification rend périmé', () => {
     expect(staleAfterPush({ kind: 'partner_answered' })).toEqual(['today']);
+    expect(staleAfterPush({ kind: 'answers_open' })).toEqual(['today']);
+    expect(staleAfterPush({ kind: 'partner_joined' })).toEqual(['couple', 'today']);
     expect(staleAfterPush({ kind: 'partner_mood' })).toEqual(['today']);
     expect(staleAfterPush({ kind: 'project_step' })).toEqual(['couple']);
     expect(staleAfterPush({ kind: 'ritual_time' })).toEqual(['couple', 'today']);
@@ -55,6 +65,7 @@ describe('every kind the server sends', () => {
   const SERVER_KINDS = [
     'ritual',
     'partner_answered',
+    'answers_open',
     'reminder',
     'flame_risk',
     'partner_mood',
@@ -62,6 +73,7 @@ describe('every kind the server sends', () => {
     'project_step',
     'ritual_time',
     'morning_mood',
+    'partner_joined',
     'partner_left',
     'space_closed',
     'journey_step',

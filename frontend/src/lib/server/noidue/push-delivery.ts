@@ -50,6 +50,7 @@ const COPPIA_KINDS = new Set([
   'ti_penso',
   'project_step',
   'ritual_time',
+  'partner_joined',
   'partner_left',
   'space_closed',
   'journey_step',

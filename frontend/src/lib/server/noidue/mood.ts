@@ -102,10 +102,18 @@ export async function setMood(
   if (current?.clientId === input.clientId) return moodBlock(ctx, day); // replay
   const me = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true } });
   await prisma.$transaction(async (tx) => {
+    const where = { coupleId_userId_day: { coupleId: couple.id, userId, day } };
+    // Chosen offline, then changed: the older choice may arrive last. One at a
+    // time, and the newer one stays.
+    const mine = `mood:${couple.id}:${userId}:${day}`;
+    await tx.$executeRawUnsafe('SELECT pg_advisory_xact_lock(hashtext($1))', mine);
+    const kept = await tx.mood.findUnique({ where, select: { chosenAt: true } });
+    if (kept?.chosenAt && kept.chosenAt > when) return;
+    const chosen = { value: input.value, clientId: input.clientId, chosenAt: when };
     await tx.mood.upsert({
-      where: { coupleId_userId_day: { coupleId: couple.id, userId, day } },
-      create: { coupleId: couple.id, userId, day, value: input.value, clientId: input.clientId },
-      update: { value: input.value, clientId: input.clientId },
+      where,
+      create: { coupleId: couple.id, userId, day, ...chosen },
+      update: chosen,
     });
     await markDay(tx, couple.id, day, userId, false);
     // Grouped: at most one notification per partner per clock hour; nothing

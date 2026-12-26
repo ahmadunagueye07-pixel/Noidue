@@ -246,14 +246,20 @@ export async function clearCycleShare(
   });
 }
 
-/** Two partners typing the same code at once: Postgres aborts one tx (P2034); retry it. */
-export async function withSerializableRetry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
+/**
+ * Postgres aborts a serializable transaction (P2034) that crosses another one:
+ * the same code typed twice, but also unrelated couples joining at the same
+ * moment. Try again after a short random pause, longer each time, so that a
+ * crowd spreads out instead of colliding again.
+ */
+export async function withSerializableRetry<T>(run: () => Promise<T>, attempts = 10): Promise<T> {
   for (let i = 1; ; i++) {
     try {
       return await run();
     } catch (err) {
       const conflict = err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2034';
       if (!conflict || i >= attempts) throw err;
+      await new Promise((r) => setTimeout(r, Math.random() * Math.min(20 * 2 ** i, 400)));
     }
   }
 }
@@ -307,6 +313,20 @@ function joinTx(userId: string, code: string, now: Date): Promise<string> {
           ? { closedAt: null, formerMemberId: null }
           : { startedAt: coupleDay(now, target.timezone) },
       });
+      // Whoever sent the invitation has been waiting for this.
+      const waiting = target.members[0];
+      const joiner = await tx.user.findUnique({
+        where: { id: userId },
+        select: { firstName: true },
+      });
+      if (waiting)
+        await enqueuePush(tx, {
+          userId: waiting.userId,
+          kind: 'partner_joined',
+          dedupeKey: `joined:${target.id}:${userId}:${now.getTime()}`,
+          nome: joiner?.firstName ?? null,
+          scheduledAt: now,
+        });
       return target.id;
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },

@@ -4,6 +4,7 @@ import type { PushRoute } from '../lib/routing';
 export type PushKind =
   | 'ritual'
   | 'partner_answered'
+  | 'answers_open'
   | 'reminder'
   | 'flame_risk'
   | 'partner_mood'
@@ -11,6 +12,7 @@ export type PushKind =
   | 'project_step'
   | 'ritual_time'
   | 'morning_mood'
+  | 'partner_joined'
   | 'partner_left'
   | 'space_closed'
   | 'journey_step'
@@ -27,6 +29,7 @@ export function routeForPush(data: unknown): PushRoute | null {
   switch (kind) {
     case 'ritual':
     case 'partner_answered':
+    case 'answers_open':
     case 'reminder':
     case 'flame_risk':
     case 'partner_reacted':
@@ -46,7 +49,8 @@ export function routeForPush(data: unknown): PushRoute | null {
     case 'date_tomorrow':
     case 'valentine_tomorrow':
       return '/(tabs)/noi';
-    // The space changed: the tabs send on to the closed space or to the start.
+    // The space changed: the tabs open, or send on to the closed space or the start.
+    case 'partner_joined':
     case 'partner_left':
     case 'space_closed':
       return '/(tabs)/oggi';
@@ -62,6 +66,7 @@ export function staleAfterPush(data: unknown): StaleKey[] {
   const kind = (data as { kind?: unknown } | null | undefined)?.kind;
   switch (kind) {
     case 'partner_answered':
+    case 'answers_open':
     case 'partner_mood':
     case 'journey_step':
       return ['today'];
@@ -80,6 +85,7 @@ export function staleAfterPush(data: unknown): StaleKey[] {
     case 'photo_saved':
       return ['memories', 'album'];
     case 'ritual_time':
+    case 'partner_joined':
     case 'partner_left':
     case 'space_closed':
       return ['couple', 'today'];

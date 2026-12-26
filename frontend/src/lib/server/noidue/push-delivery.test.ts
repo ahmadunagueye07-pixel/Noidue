@@ -22,6 +22,7 @@ async function pair(
   await testDb.user.updateMany({ data: { pushToken: TOKEN } });
   const c = await createCouple(g, at);
   await joinCouple(m, c.inviteCode, at);
+  await testDb.pushJob.deleteMany(); // « è con te su Noidue »: tested in couple.test.ts
   await testDb.couple.update({ where: { id: c.id }, data: { ritualTime } });
   return { g, m, id: c.id };
 }

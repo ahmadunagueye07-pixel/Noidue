@@ -126,12 +126,28 @@ describeDb('ritual', () => {
     const { g, m } = await couple();
     await buildToday(g, EVENING);
     await sealAnswer(g, { day: '2026-12-12', text: 'TESTO-PRIVATO', clientId: uuid() }, EVENING);
-    const jobs = await testDb.pushJob.findMany();
+    const jobs = await testDb.pushJob.findMany({ where: { kind: { not: 'partner_joined' } } });
     expect(jobs).toHaveLength(1);
     expect(jobs[0]!.userId).toBe(m);
     expect(jobs[0]!.kind).toBe('partner_answered');
     expect(JSON.stringify(jobs[0])).not.toContain('TESTO-PRIVATO');
     expect(jobs[0]!.title).toBe('Giulia ha risposto');
+  });
+
+  it('the first to answer hears that both are open, never « tocca a te »', async () => {
+    const { g, m } = await couple();
+    await sealAnswer(g, { day: '2026-12-12', text: 'mia', clientId: uuid() }, EVENING);
+    await sealAnswer(m, { day: '2026-12-12', text: 'SUA-PRIVATA', clientId: uuid() }, EVENING);
+    const jobs = await testDb.pushJob.findMany({
+      where: { kind: { in: ['partner_answered', 'answers_open'] } },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(jobs.map((j) => [j.userId, j.kind])).toEqual([
+      [m, 'partner_answered'],
+      [g, 'answers_open'],
+    ]);
+    expect(jobs[1]!.body).not.toMatch(/tocca a te/i);
+    expect(JSON.stringify(jobs)).not.toContain('SUA-PRIVATA');
   });
 
   it('never repeats a question until the catalogue is used up, then starts again', async () => {

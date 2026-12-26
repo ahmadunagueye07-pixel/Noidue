@@ -478,7 +478,9 @@ model Mood {
   day       String
   value     String // SERENO | FELICE | STANCO | PIOVOSO | TEMPESTOSO
   clientId  String
-  updatedAt DateTime @updatedAt
+  /// When it was chosen on the phone: one sent late never replaces a newer one.
+  chosenAt  DateTime?
+  updatedAt DateTime  @updatedAt
 
   couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
 

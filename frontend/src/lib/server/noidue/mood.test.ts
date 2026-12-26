@@ -129,6 +129,28 @@ describeDb('mood', () => {
     expect(await testDb.pushJob.count({ where: { kind: 'partner_mood' } })).toBe(0);
   });
 
+  it('a mood chosen offline and sent late never replaces the one chosen after it', async () => {
+    const [g, m] = await pair();
+    const at = (s: number) => new Date(T.getTime() + s * 1000);
+    await setMood(g, { value: 'FELICE', clientId: uuid(), at: at(5).toISOString() }, at(6));
+    // The first choice, kept on the phone, leaves with the next send.
+    const b = await setMood(
+      g,
+      { value: 'STANCO', clientId: uuid(), at: at(0).toISOString() },
+      at(31),
+    );
+    expect(b.mine).toBe('FELICE');
+    const seen = await moodBlock(await loadCoupleContext(m), '2026-12-15');
+    expect(seen.partner).toBe('FELICE');
+    // A real change afterwards still counts.
+    const c = await setMood(
+      g,
+      { value: 'SERENO', clientId: uuid(), at: at(40).toISOString() },
+      at(41),
+    );
+    expect(c.mine).toBe('SERENO');
+  });
+
   it('a mood older than yesterday is refused; a phone clock in the future is ignored', async () => {
     const [g] = await pair();
     const old = new Date('2026-12-13T20:00:00Z').toISOString();

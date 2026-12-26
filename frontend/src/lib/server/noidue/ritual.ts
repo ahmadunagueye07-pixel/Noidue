@@ -207,14 +207,21 @@ export async function sealAnswer(
   const me = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true } });
   try {
     await prisma.$transaction(async (tx) => {
+      // Both sealing in the same second: the lock lets the second one see the
+      // first, so that exactly one of them hears « tocca a te ».
+      const evening = `answers:${couple.id}:${input.day}`;
+      await tx.$executeRawUnsafe('SELECT pg_advisory_xact_lock(hashtext($1))', evening);
       await tx.answer.create({
         data: { coupleId: couple.id, day: input.day, userId, text, clientId: input.clientId },
       });
       await markDay(tx, couple.id, input.day, userId, true);
+      const second = await tx.answer.count({
+        where: { coupleId: couple.id, day: input.day, userId: partnerId },
+      });
       await enqueuePush(tx, {
         userId: partnerId,
-        kind: 'partner_answered',
-        dedupeKey: `answered:${couple.id}:${input.day}:${partnerId}`,
+        kind: second ? 'answers_open' : 'partner_answered',
+        dedupeKey: `${second ? 'open' : 'answered'}:${couple.id}:${input.day}:${partnerId}`,
         nome: me?.firstName ?? null,
         scheduledAt: now,
       });

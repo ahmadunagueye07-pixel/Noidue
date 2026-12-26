@@ -12,6 +12,7 @@ async function paired() {
   const [g, m] = [await makeUser('Giulia'), await makeUser('Marco')];
   const c = await createCouple(g, SETUP);
   await joinCouple(m, c.inviteCode, SETUP);
+  await testDb.pushJob.deleteMany(); // « è con te su Noidue »: tested in couple.test.ts
   return { g, m };
 }
 

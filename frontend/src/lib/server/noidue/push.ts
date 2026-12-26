@@ -7,6 +7,7 @@ import type { Prisma } from '@prisma/client';
 export type PushKind =
   | 'ritual'
   | 'partner_answered'
+  | 'answers_open'
   | 'reminder'
   | 'flame_risk'
   | 'partner_mood'
@@ -14,6 +15,7 @@ export type PushKind =
   | 'project_step'
   | 'ritual_time'
   | 'morning_mood'
+  | 'partner_joined'
   | 'partner_left'
   | 'space_closed'
   | 'journey_step'
@@ -31,6 +33,11 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
   partner_answered: {
     title: '{nome} ha risposto',
     body: 'La sua risposta è sigillata. Tocca a te.',
+  },
+  // To the one who answered first, once the other one has too.
+  answers_open: {
+    title: 'Le vostre risposte sono pronte',
+    body: '{nome} ha risposto: ora potete leggerle insieme.',
   },
   reminder: {
     title: '{nome} ti aspetta',
@@ -50,6 +57,10 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
   morning_mood: {
     title: 'Che tempo fa, stamattina?',
     body: 'Scegli il tuo meteo: {nome} lo vedrà nel vostro cielo.',
+  },
+  partner_joined: {
+    title: '{nome} è con te su Noidue',
+    body: 'Il vostro spazio è aperto, per tutti e due.',
   },
   partner_left: {
     title: '{nome} ha lasciato lo spazio di coppia',
@@ -96,6 +107,7 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
 const TARGET: Record<PushKind, 'domanda' | 'oggi' | 'noi'> = {
   ritual: 'domanda',
   partner_answered: 'domanda',
+  answers_open: 'domanda',
   reminder: 'domanda',
   flame_risk: 'domanda',
   partner_mood: 'oggi',
@@ -103,6 +115,7 @@ const TARGET: Record<PushKind, 'domanda' | 'oggi' | 'noi'> = {
   project_step: 'noi',
   ritual_time: 'oggi',
   morning_mood: 'oggi',
+  partner_joined: 'oggi',
   partner_left: 'oggi',
   space_closed: 'oggi',
   journey_step: 'oggi',

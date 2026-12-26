@@ -1,5 +1,7 @@
+import { Prisma } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
+import { leaveCouple } from './account';
 import {
   CoupleError,
   createCouple,
@@ -8,6 +10,7 @@ import {
   loadCoupleContext,
   regenerateInvite,
   updateSettings,
+  withSerializableRetry,
 } from './couple';
 import { saveOnboardingProjects } from './projects';
 import { buildToday } from './ritual';
@@ -46,6 +49,24 @@ describeDb('couple', () => {
     expect(joined.startedAt).toBe('2026-12-12');
     const seenByG = await getCoupleState(g, NOW);
     expect(seenByG?.partner?.firstName).toBe('Marco');
+  });
+
+  it('the person who was waiting is told their partner is here, and nobody else', async () => {
+    const [g, m] = [await makeUser('Giulia'), await makeUser('Marco')];
+    const c = await createCouple(g, NOW);
+    await joinCouple(m, c.inviteCode, NOW);
+    const jobs = await testDb.pushJob.findMany();
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({
+      userId: g,
+      kind: 'partner_joined',
+      title: 'Marco è con te su Noidue',
+    });
+    // Coming back after leaving is told too, each time.
+    await leaveCouple(m, new Date(NOW.getTime() + 60_000));
+    await joinCouple(m, c.inviteCode, new Date(NOW.getTime() + 120_000));
+    const again = await testDb.pushJob.findMany({ where: { kind: 'partner_joined' } });
+    expect(again.map((j) => j.userId)).toEqual([g, g]);
   });
 
   it('COUPLE_FULL never reveals who is in the other couple', async () => {
@@ -233,6 +254,39 @@ describeDb('couple', () => {
       first.projects.map((p) => p.id),
     );
     expect(s.projects.map((p) => p.type)).toEqual(['CASA']);
+  });
+});
+
+describe('withSerializableRetry', () => {
+  const conflict = () =>
+    new Prisma.PrismaClientKnownRequestError('conflict', { code: 'P2034', clientVersion: 'x' });
+
+  it('several couples joining at the same moment: keeps trying until its turn comes', async () => {
+    let tries = 0;
+    const r = await withSerializableRetry(async () => {
+      if (++tries < 7) throw conflict();
+      return 'joined';
+    });
+    expect(r).toBe('joined');
+  });
+
+  it('gives up in the end, and lets any other error through at once', async () => {
+    let tries = 0;
+    await expect(
+      withSerializableRetry(async () => {
+        tries++;
+        throw conflict();
+      }, 3),
+    ).rejects.toMatchObject({ code: 'P2034' });
+    expect(tries).toBe(3);
+    tries = 0;
+    await expect(
+      withSerializableRetry(async () => {
+        tries++;
+        throw new CoupleError('COUPLE_FULL');
+      }),
+    ).rejects.toMatchObject({ code: 'COUPLE_FULL' });
+    expect(tries).toBe(1);
   });
 });
 
