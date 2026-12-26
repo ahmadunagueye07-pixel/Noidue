@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
 import { createCouple, joinCouple } from './couple';
-import { RitualError, buildToday, listArchive, sealAnswer } from './ritual';
+import { RitualError, buildToday, ensureQuestion, listArchive, sealAnswer } from './ritual';
 import { getProjectQuestion, getQuestions } from './content';
 import { addProject, updateProject } from './projects';
 
@@ -183,7 +183,8 @@ describeDb('ritual', () => {
       expect(t.question!.numero).toBe(i + 1);
     }
     expect(new Set(seen.slice(0, n)).size).toBe(n);
-    expect(seen[n]).toBe(seen[0]);
+    // The second year begins with a question from at least half a year ago.
+    expect(seen.indexOf(seen[n]!)).toBeLessThan(n / 2);
     // One evening per question of the catalogue (360+): about 5 s alone,
     // more while other test files run.
   }, 60_000);
@@ -223,6 +224,17 @@ describeDb('ritual', () => {
     );
     const next = await buildToday(g, NEXT_EVENING);
     expect(next.question?.testo).toBe(getQuestions()[0]!.testo);
+  });
+
+  it('the evening task gives the couple the same question as their phones', async () => {
+    const { g, m, id } = await couple();
+    await ensureQuestion(id, '2026-12-12');
+    const asked = await testDb.dailyQuestion.findMany();
+    expect(asked).toHaveLength(1);
+    const [a, b] = await Promise.all([buildToday(g, EVENING), buildToday(m, EVENING)]);
+    expect(a.question).toEqual(b.question);
+    expect(a.question!.testo).toBe(getQuestions()[0]!.testo);
+    expect(await testDb.dailyQuestion.count()).toBe(1);
   });
 
   it('the daily rotation never picks a project question', () => {

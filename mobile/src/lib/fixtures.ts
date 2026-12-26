@@ -3,9 +3,9 @@ import type { JourneyDTO } from '../api/types';
 
 export const STEPS = [
   ["Com'è andata, davvero?", 'Raccontatevi la giornata, senza dare consigli.'],
-  ['Ti ascolto', "Ripetete con parole vostre quello che ha detto l'altro."],
+  ['Ti ascolto', 'Ripetete con parole vostre quello che avete appena ascoltato.'],
   ['Mi è piaciuto quando…', 'Ditevi un momento della settimana che vi ha fatto bene.'],
-  ['Il non detto', 'Una cosa piccola che non vi siete ancora detti.'],
+  ['Il non detto', 'Una cosa piccola che finora è rimasta in silenzio.'],
   ['Senza schermi', "Dieci minuti a cena, con i telefoni in un'altra stanza."],
   ['A voce', 'Stasera un vocale, al posto di un messaggio.'],
   ['Il vostro riepilogo', 'Quello che vi portate da questa settimana.'],

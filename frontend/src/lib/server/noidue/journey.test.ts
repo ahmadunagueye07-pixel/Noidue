@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
 import { createCouple, joinCouple } from './couple';
-import { markJourneyStep } from './journey';
+import { journeyThemeOn, markJourneyStep } from './journey';
 import { saveOnboardingProjects } from './projects';
 import { buildToday } from './ritual';
 
@@ -107,6 +107,35 @@ describeDb('il vostro percorso', () => {
       doneDays: [],
     });
     expect(later.next.title).not.toBe('Casa nostra');
+  });
+
+  it('a theme that comes back brings other evenings', async () => {
+    const { g, id } = await couple();
+    await testDb.journey.createMany({
+      data: [
+        { coupleId: id, theme: 'COMUNICAZIONE', startDay: '2026-11-21' },
+        { coupleId: id, theme: 'GRATITUDINE', startDay: '2026-11-28' },
+        { coupleId: id, theme: 'TEMPO_PER_NOI', startDay: '2026-12-05' },
+      ],
+    });
+    const again = (await buildToday(g, D12)).journey;
+    expect(again.theme).toBe('COMUNICAZIONE');
+    expect(again.steps[0]!.t).toBe('Tre minuti a testa');
+    // The same all week long, whatever is marked on the way.
+    const marked = await markJourneyStep(g, {}, at('2026-12-13'));
+    expect(marked.steps).toEqual(again.steps);
+  });
+
+  it('the theme of the week can be read without starting a journey', async () => {
+    const { id } = await couple();
+    expect(await journeyThemeOn(id, '2026-12-12')).toBe('COMUNICAZIONE');
+    await testDb.journey.create({
+      data: { coupleId: id, theme: 'CASA', startDay: '2026-12-12' },
+    });
+    expect(await journeyThemeOn(id, '2026-12-18')).toBe('CASA');
+    // The week is over and nobody has opened the app yet: the next theme.
+    expect(await journeyThemeOn(id, '2026-12-19')).toBe('COMUNICAZIONE');
+    expect(await testDb.journey.count()).toBe(1);
   });
 
   it("another couple's journey is untouched", async () => {

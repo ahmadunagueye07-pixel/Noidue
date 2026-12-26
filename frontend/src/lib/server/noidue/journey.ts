@@ -44,19 +44,43 @@ async function projectTypes(coupleId: string): Promise<ProjectType[]> {
   return rows.map((r) => r.type as ProjectType);
 }
 
-/** This week's journey, started today when the last one is over. */
-async function currentJourney(
+/** Every journey of the couple up to `day`, oldest first, and their projects. */
+async function journeysUntil(
   coupleId: string,
-  today: string,
-): Promise<{ row: JourneyRow; done: JourneyRow[]; types: ProjectType[] }> {
+  day: string,
+): Promise<{ rows: JourneyRow[]; types: ProjectType[] }> {
   const [rows, types] = await Promise.all([
     prisma.journey.findMany({
-      where: { coupleId, startDay: { lte: today } },
+      where: { coupleId, startDay: { lte: day } },
       orderBy: { startDay: 'asc' },
       select: SELECT,
     }),
     projectTypes(coupleId),
   ]);
+  return { rows, types };
+}
+
+/**
+ * The theme of the week `day` belongs to. Reads only: the evening's question
+ * follows it, even when nobody has opened Oggi yet and the journey itself has
+ * not started.
+ */
+export async function journeyThemeOn(coupleId: string, day: string): Promise<JourneyTheme> {
+  const { rows, types } = await journeysUntil(coupleId, day);
+  const last = rows[rows.length - 1];
+  if (last && daysBetween(last.startDay, day) < JOURNEY_DAYS) return themeOf(last);
+  return nextTheme(
+    rows.map((r) => r.theme),
+    types,
+  ).theme;
+}
+
+/** This week's journey, started today when the last one is over. */
+async function currentJourney(
+  coupleId: string,
+  today: string,
+): Promise<{ row: JourneyRow; done: JourneyRow[]; types: ProjectType[] }> {
+  const { rows, types } = await journeysUntil(coupleId, today);
   const last = rows[rows.length - 1];
   if (last && daysBetween(last.startDay, today) < JOURNEY_DAYS)
     return { row: last, done: rows, types };
@@ -95,7 +119,7 @@ function toDto(
     doneDays: [...new Set(row.doneDays)]
       .filter((d) => d >= 0 && d < JOURNEY_DAYS)
       .sort((a, b) => a - b),
-    steps: journeySteps(theme),
+    steps: journeySteps(theme, done.filter((r) => r.id !== row.id && themeOf(r) === theme).length),
     phrase: row.phrase,
     next: {
       title: journeyTitle(next.theme),

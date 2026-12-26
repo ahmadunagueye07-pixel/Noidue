@@ -7,12 +7,13 @@ import 'server-only';
 import { Prisma, type Answer, type Couple } from '@prisma/client';
 import { prisma } from '@/lib/server/prisma';
 import { loadCoupleContext, type CoupleContext } from './couple';
-import { getProjectQuestion, getQuestion, getQuestions, type Question } from './content';
+import { getProjectQuestion, getQuestion, type Question } from './content';
 import { coupleDay, daysBetween, localTime, previousDay } from './day';
 import { markDay } from './day-record';
 import { diaryFor, moodBlock } from './mood';
 import { enqueuePush } from './push';
-import { journeyFor } from './journey';
+import { chooseQuestion } from './question-choice';
+import { journeyFor, journeyThemeOn } from './journey';
 import { RitualError } from './ritual-error';
 import { effectiveRitualTime, type RitualClock } from './ritual-time';
 import type { ArchiveItem, ProjectType, ReactionKind, ReactionsDTO, TodayDTO } from './types';
@@ -41,16 +42,6 @@ function reactionsView(
 export function isEvening(couple: Pick<Couple, 'timezone'> & RitualClock, now: Date): boolean {
   const day = coupleDay(now, couple.timezone);
   return localTime(now, couple.timezone) >= effectiveRitualTime(couple, day);
-}
-
-/** Least-asked question first, then catalogue order: no repeat before the catalogue is used up. */
-function pickQuestion(asked: string[]): Question {
-  const counts = new Map<string, number>();
-  for (const id of asked) counts.set(id, (counts.get(id) ?? 0) + 1);
-  const qs = getQuestions();
-  let best = qs[0]!;
-  for (const q of qs) if ((counts.get(q.id) ?? 0) < (counts.get(best.id) ?? 0)) best = q;
-  return best;
 }
 
 /** Assign today's question if needed (used by the ritual cron). */
@@ -82,11 +73,18 @@ async function questionFor(
           await tx.lifeProject.update({ where: { id: talk.id }, data: { discuss: false } });
       });
     } else {
-      const asked = await prisma.dailyQuestion.findMany({
-        where: { coupleId },
-        select: { questionId: true },
-      });
-      const q = pickQuestion(asked.map((a) => a.questionId));
+      const [asked, theme] = await Promise.all([
+        prisma.dailyQuestion.findMany({
+          where: { coupleId },
+          orderBy: { day: 'asc' },
+          select: { questionId: true },
+        }),
+        journeyThemeOn(coupleId, day),
+      ]);
+      const q = chooseQuestion(
+        asked.map((a) => a.questionId),
+        { day, theme },
+      );
       await prisma.dailyQuestion.createMany({
         data: [{ coupleId, day, questionId: q.id }],
         skipDuplicates: true,

@@ -3,6 +3,7 @@
 import questionsJson from '../../../../content/questions.it.json';
 import progettiJson from '../../../../content/progetti.it.json';
 import cieliJson from '../../../../content/cieli.it.json';
+import type { JourneyTheme } from './journey-content';
 import type { ProjectType } from './types';
 
 export const MOODS = ['SERENO', 'FELICE', 'STANCO', 'PIOVOSO', 'TEMPESTOSO'] as const;
@@ -22,6 +23,10 @@ export interface Question {
   livello: number;
   testo: string;
   daRivedere: boolean;
+  /** Weekly journeys this question goes with. */
+  percorsi: JourneyTheme[];
+  /** Days of the year (« MM-DD ») a seasonal question is kept for. */
+  periodo?: { da: string; a: string };
 }
 
 export interface Sky {
@@ -37,7 +42,9 @@ const QUESTIONS: Question[] = [...(questionsJson as Question[])].sort(
  * evening after a partner flags it. Never part of the daily rotation.
  */
 const PROJECT_QUESTIONS = new Map(
-  (progettiJson as (Question & { tipo: ProjectType })[]).map(({ tipo, ...q }) => [tipo, q]),
+  (progettiJson as (Omit<Question, 'percorsi'> & { tipo: ProjectType })[]).map(
+    ({ tipo, ...q }): [ProjectType, Question] => [tipo, { ...q, percorsi: [] }],
+  ),
 );
 const BY_ID = new Map([...QUESTIONS, ...PROJECT_QUESTIONS.values()].map((q) => [q.id, q]));
 const SKIES = (cieliJson as { cieli: Record<string, Sky> }).cieli;
