@@ -157,6 +157,31 @@ describe('buildRow: what we are building', () => {
     expect(buildRow(state, today).line).toMatch(/^Poi: Anniversario, tra 50 giorni/);
   });
 
+  it('a date is there whole, or not at all', () => {
+    const date = (id: string, title: string, monthDay: string) => ({
+      id,
+      title,
+      monthDay,
+      year: null,
+    });
+    const lineOf = (a: string, b: string) =>
+      buildRow(
+        {
+          since: null,
+          projects: [project({ targetDate: '2026-12-27' })],
+          dates: [date('1', a, '06-21'), date('2', b, '06-30')],
+          partner: null,
+        },
+        '2026-06-20',
+      ).line;
+    expect(lineOf('Palermo', 'Trasloco')).toBe(
+      'Poi: Trasloco, tra 10 giorni · La nostra casa, tra 190 giorni',
+    );
+    expect(
+      lineOf('Il primo viaggio insieme a Palermo', 'Il giorno in cui abbiamo preso Olivia'),
+    ).toBe('Poi: Il giorno in cui abbiamo preso Olivia, tra 10 giorni');
+  });
+
   it('without a date, the next step of a project', () => {
     const step = (id: string, title: string, done: boolean) => ({
       id,

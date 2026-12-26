@@ -74,6 +74,16 @@ function when(days: number): string {
   return days === 1 ? 'domani' : `tra ${days} giorni`;
 }
 
+/** Three short lines on the narrowest phone. */
+const THEN_MAX = 72;
+
+/** The dates after the first: the second one only if it holds, never half a date. */
+function thenLine(dates: readonly { label: string; days: number }[]): string {
+  const [one, ...more] = dates.map((d) => `${d.label}, ${when(d.days)}`);
+  const all = `Poi: ${[one, ...more].join(' · ')}`;
+  return all.length <= THEN_MAX ? all : `Poi: ${one}`;
+}
+
 /** The three nearest dates in one line; without any, the next step of a project. */
 export function buildRow(
   state: Parameters<typeof nearestCountdowns>[0] | CoupleState | undefined,
@@ -85,9 +95,7 @@ export function buildRow(
     return {
       label,
       title: `${first.label}, ${when(first.days)}`,
-      line: then.length
-        ? `Poi: ${then.map((t) => `${t.label}, ${when(t.days)}`).join(' · ')}`
-        : 'Le vostre date e i vostri progetti.',
+      line: then.length ? thenLine(then) : 'Le vostre date e i vostri progetti.',
       icon: { count: first.icon },
     };
   for (const p of state?.projects ?? []) {
