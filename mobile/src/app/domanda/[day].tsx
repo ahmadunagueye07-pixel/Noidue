@@ -7,6 +7,7 @@ import type { ArchivePage } from '../../api/types';
 import { AnswerCard, PastReactions } from '../../components/domanda';
 import { CaretLeft } from '../../components/icons';
 import { formatItalianDate } from '../../lib/dates';
+import { pastEvening } from '../../lib/reactions';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
@@ -57,7 +58,7 @@ export default function Passata() {
       {item.mine ? <AnswerCard name={myName} me text={item.mine} /> : null}
       {item.partner ? <AnswerCard name={partner} me={false} text={item.partner} /> : null}
       <PastReactions me={myName} partner={partner} reactions={item.reactions} />
-      <Text style={styles.foot}>Risposte sigillate, da rileggere quando volete.</Text>
+      <Text style={styles.foot}>{pastEvening(item).foot}</Text>
     </ScrollView>
   );
 }

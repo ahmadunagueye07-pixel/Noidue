@@ -66,6 +66,29 @@ describeDb('ritual', () => {
     expect(seenByMarco.mine?.text).toBe('SEGRETO-MARCO lungo lungo');
   });
 
+  it('this week lights up, and one more evening counts, once both have answered', async () => {
+    const { g, m } = await couple();
+    await buildToday(g, EVENING);
+    await sealAnswer(g, { day: '2026-12-12', text: 'una', clientId: uuid() }, EVENING);
+    const alone = await buildToday(g, EVENING);
+    expect(alone.couple.evenings).toBe(0);
+    expect(alone.week.map((w) => w.day)).toEqual([
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-10',
+      '2026-12-11',
+      '2026-12-12',
+      '2026-12-13',
+    ]);
+    expect(alone.week.some((w) => w.both)).toBe(false);
+
+    const open = await sealAnswer(m, { day: '2026-12-12', text: 'due', clientId: uuid() }, EVENING);
+    expect(open.today.couple.evenings).toBe(1);
+    expect(open.today.week.filter((w) => w.both).map((w) => w.day)).toEqual(['2026-12-12']);
+    expect((await buildToday(g, NEXT_EVENING)).couple.evenings).toBe(1);
+  });
+
   it('a replayed clientId is a no-op; a second answer is refused', async () => {
     const { g } = await couple();
     await buildToday(g, EVENING);

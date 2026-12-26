@@ -84,14 +84,13 @@ export function Bone({
   );
 }
 
-/** Oggi: the evening's card, then the three small ones. */
+/** Oggi: the evening's card, the week's windows, the three pillars. */
 export function OggiSkeleton() {
   return (
-    <Pulse style={{ gap: 12 }}>
-      <Bone h={300} r={28} />
-      <Bone h={92} r={20} />
-      <Bone h={92} r={20} />
-      <Bone h={92} r={20} />
+    <Pulse style={{ gap: 14 }}>
+      <Bone h={340} r={28} />
+      <Bone h={196} r={20} />
+      <Bone h={236} r={20} />
     </Pulse>
   );
 }

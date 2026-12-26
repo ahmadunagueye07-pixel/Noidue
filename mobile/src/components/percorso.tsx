@@ -1,52 +1,18 @@
-// Il vostro percorso (maquette 03 Oggi) : la carte sous les petits gestes, et
-// la feuille avec les sept soirs, « Fatta stasera, insieme » et le riepilogo.
+// Il vostro percorso (maquette 03 Oggi) : la ligne sous les soirées, et la
+// feuille avec les sept soirs, « Fatta stasera, insieme » et le riepilogo.
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { JourneyDTO } from '../api/types';
-import { JOURNEY_PHRASE_MAX, journeyView, type StepState } from '../lib/journey';
+import { JOURNEY_PHRASE_MAX, journeyView } from '../lib/journey';
 import { colors } from '../theme/colors';
-import { CaretRight, Check, Footprints, HouseLine } from './icons';
+import { Check, Footprints, HouseLine } from './icons';
+import { Row } from './rows';
 import { Sheet } from './sheet';
 
-const DOT: Record<StepState, string> = {
-  done: colors.sage,
-  tonight: colors.terracottaText,
-  todo: 'rgba(107,94,87,.16)',
-};
-
-export function JourneyCard({ journey, onOpen }: { journey: JourneyDTO; onOpen: () => void }) {
-  const v = journeyView(journey);
-  return (
-    <>
-      <View style={styles.sectionHead}>
-        <Text style={styles.sectionLabel}>Il vostro percorso</Text>
-        <Text style={styles.sectionDay}>{v.dayLabel}</Text>
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Il vostro percorso: ${journey.title}, ${v.dayLabel}. ${v.todayLabel}: ${v.todayText}`}
-        onPress={onOpen}
-        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-      >
-        <View style={styles.cardHead}>
-          <View style={styles.bubble}>
-            <Footprints size={20} color={colors.bordeaux} />
-          </View>
-          <Text style={styles.cardTitle} numberOfLines={1}>
-            {journey.title}
-          </Text>
-          <CaretRight size={16} color={colors.bordeaux} />
-        </View>
-        <View style={styles.dots}>
-          {v.dots.map((d, i) => (
-            <View key={i} style={[styles.dot, { backgroundColor: DOT[d] }]} />
-          ))}
-        </View>
-        <Text style={styles.todayLabel}>{v.todayLabel}</Text>
-        <Text style={styles.todayText}>{v.todayText}</Text>
-      </Pressable>
-    </>
-  );
+/** Tonight's step, one line under the week's evenings. */
+export function JourneyRow({ journey, onOpen }: { journey: JourneyDTO; onOpen: () => void }) {
+  const { row } = journeyView(journey);
+  return <Row icon={Footprints} tint="sage" {...row} hint="Apre il percorso" onPress={onOpen} />;
 }
 
 export function JourneySheet({
@@ -159,62 +125,6 @@ export function JourneySheet({
 }
 
 const styles = StyleSheet.create({
-  sectionHead: {
-    marginTop: 22,
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  sectionLabel: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.soft,
-  },
-  sectionDay: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: colors.soft },
-  card: {
-    marginTop: 10,
-    paddingTop: 16,
-    paddingHorizontal: 18,
-    paddingBottom: 18,
-    borderRadius: 20,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: 'rgba(201,168,106,.45)',
-    shadowColor: colors.ink,
-    shadowOpacity: 0.05,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 4 },
-  },
-  pressed: { backgroundColor: 'rgba(196,102,59,.08)' },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  bubble: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(233,195,192,.4)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardTitle: {
-    flex: 1,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 26,
-    lineHeight: 29,
-    color: colors.bordeaux,
-  },
-  dots: { marginTop: 14, flexDirection: 'row', gap: 5 },
-  dot: { flex: 1, height: 6, borderRadius: 3 },
-  todayLabel: { marginTop: 12, fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.soft },
-  todayText: {
-    marginTop: 2,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 16,
-    lineHeight: 22,
-    color: colors.ink,
-  },
   lead: {
     marginTop: 6,
     fontFamily: 'Nunito_400Regular',

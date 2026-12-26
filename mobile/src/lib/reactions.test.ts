@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { archiveHeader, nextReaction, partnerReactionLine, REACTIONS } from './reactions';
+import {
+  archiveHeader,
+  nextReaction,
+  partnerReactionLine,
+  pastEvening,
+  REACTIONS,
+} from './reactions';
 
 describe('reazioni', () => {
   it('four reactions, each with its own words', () => {
@@ -30,5 +36,24 @@ describe('archivio', () => {
       streak: 'Serie: la prima sera insieme. Domani si continua.',
     });
     expect(archiveHeader({ together: 0, streak: 0 })).toEqual({ together: null, streak: null });
+  });
+
+  it('offers to read again only what is there to read', () => {
+    expect(pastEvening({ mine: 'a', partner: 'b' })).toEqual({
+      left: 'both',
+      row: 'Rileggi',
+      foot: 'Risposte sigillate, da rileggere quando volete.',
+    });
+    expect(pastEvening({ mine: 'a' })).toEqual({
+      left: 'mine',
+      row: 'Rileggi la tua',
+      foot: "Quella sera c'è solo la tua risposta.",
+    });
+    // Also when only my partner answered: the app never says so (golden rule).
+    expect(pastEvening({})).toEqual({
+      left: 'none',
+      row: 'Rimasta in sospeso',
+      foot: 'Questa domanda è rimasta in sospeso. Potete sempre parlarne a voce, stasera.',
+    });
   });
 });

@@ -23,6 +23,8 @@ export async function wipeSpaceData(
   await prefs.removePrefix('gioco:');
   // The last space and evening shown (state/snapshot.ts).
   await prefs.removePrefix(SNAPSHOT_PREFIX);
+  // The last evening opened here (state/tonight.ts).
+  await prefs.remove('letta');
   await prefs.remove('lostAnswer');
   await prefs.remove('partnerName');
   await prefs.remove('inviteSent');

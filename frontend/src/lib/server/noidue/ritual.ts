@@ -10,7 +10,7 @@ import { loadCoupleContext, type CoupleContext } from './couple';
 import { getProjectQuestion, getQuestion, getQuestions, type Question } from './content';
 import { coupleDay, daysBetween, localTime, previousDay } from './day';
 import { markDay } from './day-record';
-import { flameFor, moodBlock } from './mood';
+import { diaryFor, moodBlock } from './mood';
 import { enqueuePush } from './push';
 import { journeyFor } from './journey';
 import { RitualError } from './ritual-error';
@@ -123,12 +123,12 @@ async function todayFor(ctx: CoupleContext, now: Date): Promise<TodayDTO> {
   const { couple, partnerId } = ctx;
   const day = coupleDay(now, couple.timezone);
   const evening = isEvening(couple, now);
-  const [question, answers, partner, mood, flame, journey, reactions] = await Promise.all([
+  const [question, answers, partner, mood, diary, journey, reactions] = await Promise.all([
     questionFor(couple.id, day, evening),
     prisma.answer.findMany({ where: { coupleId: couple.id, day } }),
     prisma.user.findUnique({ where: { id: partnerId }, select: { firstName: true } }),
     moodBlock(ctx, day),
-    flameFor(ctx, day),
+    diaryFor(ctx, day),
     journeyFor(couple.id, day),
     prisma.reaction.findMany({
       where: { coupleId: couple.id, day },
@@ -154,8 +154,12 @@ async function todayFor(ctx: CoupleContext, now: Date): Promise<TodayDTO> {
     mine: view.mine,
     partner: partnerDto,
     mood,
-    flame,
-    couple: { daysTogether: couple.startedAt ? daysBetween(couple.startedAt, day) + 1 : 1 },
+    flame: diary.flame,
+    couple: {
+      daysTogether: couple.startedAt ? daysBetween(couple.startedAt, day) + 1 : 1,
+      evenings: diary.evenings,
+    },
+    week: diary.week,
     journey,
   };
   if (view.partnerText !== undefined)
@@ -267,16 +271,13 @@ export async function listArchive(
   const matching = rows.filter((r) => !opts.tema || getQuestion(r.questionId)?.tema === opts.tema);
   const page = matching.slice(0, limit);
   const days = page.map((r) => r.day);
-  const [answers, reactions, together, flame] = await Promise.all([
+  const [answers, reactions, diary] = await Promise.all([
     prisma.answer.findMany({ where: { coupleId: couple.id, day: { in: days } } }),
     prisma.reaction.findMany({
       where: { coupleId: couple.id, day: { in: days } },
       select: { day: true, userId: true, kind: true },
     }),
-    prisma.dayRecord.count({
-      where: { coupleId: couple.id, answeredUserIds: { hasEvery: [userId, partnerId] } },
-    }),
-    flameFor(ctx, today),
+    diaryFor(ctx, today),
   ]);
   const items = page.map((r): ArchiveItem => {
     const q = getQuestion(r.questionId);
@@ -304,7 +305,7 @@ export async function listArchive(
   return {
     items,
     nextCursor: matching.length > limit ? page[page.length - 1]!.day : null,
-    stats: { together, streak: flame.streak },
+    stats: { together: diary.evenings, streak: diary.flame.streak },
   };
 }
 

@@ -1,8 +1,7 @@
 // Domanda — la question du soir, la réponse scellée, la révélation à deux.
 import { useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
-import * as Haptics from 'expo-haptics';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -10,6 +9,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -17,8 +17,15 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
-import { todayKey, useReact, useSealAnswer, useTiPenso, useToday } from '../../api/hooks';
-import { ClockCounterClockwise, Flame, Heart, WifiSlash } from '../../components/icons';
+import {
+  todayKey,
+  useGiochi,
+  useReact,
+  useSealAnswer,
+  useTiPenso,
+  useToday,
+} from '../../api/hooks';
+import { ClockCounterClockwise, Heart, Quotes, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import {
   ConfirmSeal,
@@ -27,18 +34,23 @@ import {
   RevealedAnswers,
   SealedVeil,
 } from '../../components/domanda';
+import { SweetSheet } from '../../components/oggi';
+import { DiscoverCard, EveningDone } from '../../components/rituale';
+import { Row, RowCard } from '../../components/rows';
 import { DomandaSkeleton } from '../../components/skeleton';
 import { OfflineState } from '../../components/states';
-import { Notice, PrimaryButton, TextButton } from '../../components/ui';
+import { Notice, PrimaryButton } from '../../components/ui';
 import { WaitingPartner } from '../../components/waiting';
 import { askReview } from '../../lib/ask-review';
 import { shortItalianDate } from '../../lib/dates';
 import { connectionLead, messageFor } from '../../lib/errors.it';
+import { buzz } from '../../lib/haptics';
 import { REVIEW_DELAY_MS, shouldAskReview } from '../../lib/review';
 import { domandaState, veilModel } from '../../lib/sealed';
 import { prefs } from '../../lib/storage';
 import { usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
+import { tonightKey, useTonight } from '../../state/tonight';
 import { colors } from '../../theme/colors';
 
 interface Draft {
@@ -62,13 +74,16 @@ export default function Domanda() {
   const tiPenso = useTiPenso();
   const toast = useToast({ tabs: true });
   const react = useReact();
-  const { rituale } = useLocalSearchParams<{ rituale?: string }>();
+  const played = !!useGiochi().data?.playedToday.length;
   const [draft, setDraft] = useState<Draft | null>(null);
   const [confirm, setConfirm] = useState(false);
-  const [queued, setQueued] = useState<string | null>(null);
+  const [sweetOpen, setSweetOpen] = useState(false);
   const [lost, setLost] = useState<LostAnswer | null>(null);
+  // The evening opened in front of the person: its window lights up then.
+  const [justOpened, setJustOpened] = useState<string | null>(null);
 
   const t = today.data;
+  const { ready, queued, opened, keepAnswer, open } = useTonight(t?.day);
   const myName = couple?.me.firstName ?? me?.firstName ?? '';
   const partner = couple?.partner?.firstName ?? t?.partner.firstName ?? 'il tuo partner';
   const state = t ? domandaState(t) : null;
@@ -82,7 +97,6 @@ export default function Domanda() {
     void prefs
       .get<Draft | null>(`draft:${t.day}`, null)
       .then((d) => setDraft(d ?? { text: '', clientId: Crypto.randomUUID() }));
-    void prefs.get<string | null>(`queued:${t.day}`, null).then(setQueued);
   }, [t?.day, t?.question]);
 
   const updateDraft = (text: string) => {
@@ -96,10 +110,10 @@ export default function Domanda() {
   const reloadLocal = useCallback(async () => {
     setLost(await prefs.get<LostAnswer | null>('lostAnswer', null));
     if (!t?.day) return;
-    setQueued(await prefs.get<string | null>(`queued:${t.day}`, null));
+    await qc.refetchQueries({ queryKey: tonightKey });
     const d = await prefs.get<Draft | null>(`draft:${t.day}`, null);
     if (d) setDraft(d);
-  }, [t?.day]);
+  }, [t?.day, qc]);
 
   useFocusEffect(
     useCallback(() => {
@@ -130,20 +144,18 @@ export default function Domanda() {
 
   // Une réponse en file part dès que le serveur la connaît.
   useEffect(() => {
-    if (t?.mine && queued) {
-      setQueued(null);
-      void prefs.remove(`queued:${t.day}`);
-    }
-  }, [t?.mine, t?.day, queued]);
+    if (t?.mine && queued) void keepAnswer(null);
+  }, [t?.mine, queued, keepAnswer]);
 
   // A happy moment, a week in: the phone's own window, once (lib/ask-review.ts).
   const flameDays = t?.flame?.days ?? 0;
   useFocusEffect(
     useCallback(() => {
-      if (!shouldAskReview({ revealed: state === 'revealed', flameDays, asked: false })) return;
+      const revealed = state === 'revealed' && opened;
+      if (!shouldAskReview({ revealed, flameDays, asked: false })) return;
       const id = setTimeout(() => void askReview(), REVIEW_DELAY_MS);
       return () => clearTimeout(id);
-    }, [state, flameDays]),
+    }, [state, opened, flameDays]),
   );
 
   const doSeal = () => {
@@ -153,12 +165,8 @@ export default function Domanda() {
       {
         onSuccess: (r) => {
           setConfirm(false);
-          if (Platform.OS !== 'web')
-            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          if (r === 'QUEUED') {
-            setQueued(draft.text.trim());
-            void prefs.set(`queued:${t.day}`, draft.text.trim());
-          }
+          buzz();
+          if (r === 'QUEUED') void keepAnswer(draft.text.trim());
           void prefs.remove(`draft:${t.day}`);
         },
         onError: (e) => {
@@ -183,7 +191,27 @@ export default function Domanda() {
     await today.refetch();
   };
   const pull = usePull(refresh);
-  const ritual = rituale === '1';
+  const discover = () => {
+    buzz();
+    setJustOpened(t?.day ?? null);
+    open();
+  };
+
+  const tiPensoButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ busy: tiPenso.isPending, disabled: tiPenso.isPending }}
+      disabled={tiPenso.isPending}
+      onPress={sendTiPenso}
+      style={({ pressed }) => [
+        styles.afterBtn,
+        (pressed || tiPenso.isPending) && { opacity: 0.75 },
+      ]}
+    >
+      <Heart size={18} color={colors.bordeaux} />
+      <Text style={styles.afterText}>Manda un «Ti penso»</Text>
+    </Pressable>
+  );
 
   let body: React.ReactNode = null;
   if (alone) {
@@ -201,27 +229,36 @@ export default function Domanda() {
       );
   } else if (state === 'morning') {
     body = (
-      <>
-        <QuestionHero
-          text={`Arriva stasera, alle ${t.ritualTime}.`}
-          footer="Una domanda al giorno · Stasera tocca a voi due."
-        />
-      </>
+      <QuestionHero
+        text={`Arriva stasera, alle ${t.ritualTime}.`}
+        footer="Una domanda al giorno · Stasera tocca a voi due."
+      />
     );
   } else if (t.question) {
     const model = veilModel(t, partner);
     const myText = t.mine?.text ?? queued;
+    // Both are in, and nobody has looked yet: the question goes on the invitation.
+    const invited = state === 'revealed' && ready && !opened;
     body = (
       <>
-        {ritual && state !== 'revealed' ? (
+        {t.mood?.mine && state !== 'revealed' ? (
           <View style={styles.ritualPill}>
             <Text style={styles.ritualPillText}>Il rituale · 2 di 3</Text>
           </View>
         ) : null}
-        <QuestionHero
-          text={t.question.testo}
-          footer="360 domande, una al giorno · Oggi tocca a voi due."
-        />
+        {invited ? (
+          <DiscoverCard
+            question={t.question.testo}
+            me={myName}
+            partner={partner}
+            onOpen={discover}
+          />
+        ) : (
+          <QuestionHero
+            text={t.question.testo}
+            footer="360 domande, una al giorno · Oggi tocca a voi due."
+          />
+        )}
 
         {state === 'todo' && !queued ? (
           <>
@@ -251,8 +288,9 @@ export default function Domanda() {
 
         {myText && state !== 'revealed' ? <MySealedAnswer me={myName} text={myText} /> : null}
         {state !== 'revealed' ? <SealedVeil partner={partner} model={model} /> : null}
+        {myText && state !== 'revealed' ? tiPensoButton : null}
 
-        {state === 'revealed' && t.mine && t.partner.text !== undefined ? (
+        {state === 'revealed' && opened && t.mine && t.partner.text !== undefined ? (
           <>
             <RevealedAnswers
               me={myName}
@@ -270,31 +308,13 @@ export default function Domanda() {
                 )
               }
             />
-            <View style={styles.afterRow}>
-              <Pressable accessibilityRole="button" onPress={sendTiPenso} style={styles.afterBtn}>
-                <Heart size={18} color={colors.bordeaux} />
-                <Text style={styles.afterText}>Ti penso</Text>
-              </Pressable>
-            </View>
-            {t.flame && t.flame.days > 0 ? (
-              <View style={styles.flame}>
-                <Flame size={20} color={colors.sage} />
-                <Text
-                  style={styles.flameText}
-                >{`Fiamma mantenuta · ${t.flame.days} ${t.flame.days === 1 ? 'giorno' : 'giorni'}`}</Text>
-              </View>
-            ) : null}
-            {ritual ? (
-              <View style={styles.step3}>
-                <Text style={styles.step3Label}>Il rituale · 3 di 3</Text>
-                <Text style={styles.step3Title}>Un gioco dolce, per chiudere la serata</Text>
-                <PrimaryButton
-                  label="Giocate ora"
-                  onPress={() => router.push('/(tabs)/giochi')}
-                  style={{ marginTop: 14 }}
-                />
-              </View>
-            ) : null}
+            {tiPensoButton}
+            <EveningDone
+              today={t}
+              played={played}
+              lighting={justOpened === t.day}
+              onGame={() => router.push('/(tabs)/giochi')}
+            />
           </>
         ) : null}
       </>
@@ -347,13 +367,21 @@ export default function Domanda() {
         ) : null}
         {body}
         {alone ? null : (
-          <View style={{ alignItems: 'center', marginTop: 14 }}>
-            <TextButton
-              label="Le vostre risposte passate"
+          <RowCard style={{ marginTop: 18 }}>
+            <Row
               icon={ClockCounterClockwise}
+              title="Le vostre risposte passate"
+              line={pastLine(t?.couple.evenings ?? 0)}
               onPress={() => router.push('/domanda/archivio')}
             />
-          </View>
+            <Row
+              icon={Quotes}
+              tint="sage"
+              title="Una domanda dolce"
+              line="Da fare a voce, quando avete due minuti."
+              onPress={() => setSweetOpen(true)}
+            />
+          </RowCard>
         )}
       </ScrollView>
       <ConfirmSeal
@@ -362,9 +390,23 @@ export default function Domanda() {
         onCancel={() => setConfirm(false)}
         onConfirm={doSeal}
       />
+      <SweetSheet
+        open={sweetOpen}
+        onClose={() => setSweetOpen(false)}
+        partner={partner}
+        onSend={(q) => {
+          setSweetOpen(false);
+          void Share.share({ message: q });
+        }}
+      />
       {toast.node}
     </KeyboardAvoidingView>
   );
+}
+
+function pastLine(evenings: number): string {
+  if (!evenings) return 'Le prime arriveranno qui.';
+  return evenings === 1 ? 'Una serata, da rileggere.' : `${evenings} serate, da rileggere.`;
 }
 
 const styles = StyleSheet.create({
@@ -428,9 +470,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.soft,
   },
-  afterRow: { marginTop: 12, flexDirection: 'row', gap: 10 },
   afterBtn: {
-    flex: 1,
+    marginTop: 14,
     height: 48,
     borderRadius: 24,
     borderWidth: 1,
@@ -442,30 +483,4 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   afterText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.bordeaux },
-  flame: {
-    marginTop: 12,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(126,143,110,.14)',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  flameText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.ink },
-  step3: { marginTop: 12, padding: 18, borderRadius: 20, backgroundColor: colors.bordeaux },
-  step3Label: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.rose,
-  },
-  step3Title: {
-    marginTop: 6,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 24,
-    lineHeight: 28,
-    color: colors.cream,
-  },
 });

@@ -5,7 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import { useArchive } from '../../api/hooks';
-import { archiveHeader } from '../../lib/reactions';
+import { archiveHeader, pastEvening } from '../../lib/reactions';
 import type { ArchiveItem } from '../../api/types';
 import { Dot } from '../../components/domanda';
 import { CaretLeft, CaretRight } from '../../components/icons';
@@ -128,11 +128,16 @@ export default function Archivio() {
 }
 
 function Row({ item, me, partner }: { item: ArchiveItem; me: string; partner: string }) {
+  const { left, row } = pastEvening(item);
   return (
     <Pressable
       accessibilityRole="button"
       onPress={() => router.push({ pathname: '/domanda/[day]', params: { day: item.day } })}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.9 }]}
+      style={({ pressed }) => [
+        styles.row,
+        left === 'none' && styles.rowOpen,
+        pressed && { opacity: 0.9 },
+      ]}
     >
       <View style={styles.rowHead}>
         <Text style={styles.rowLabel}>{`N° ${item.numero} · ${item.tema}`}</Text>
@@ -140,21 +145,18 @@ function Row({ item, me, partner }: { item: ArchiveItem; me: string; partner: st
       </View>
       <Text style={styles.rowText}>{item.testo}</Text>
       <View style={styles.rowFoot}>
-        <View style={{ flexDirection: 'row' }}>
-          <Dot letter={me} me size={22} />
-          <View
-            style={{
-              marginLeft: -5,
-              borderRadius: 12,
-              borderWidth: 1.5,
-              borderColor: colors.white,
-            }}
-          >
-            <Dot letter={partner} me={false} size={22} />
+        {left === 'none' ? null : (
+          <View style={{ flexDirection: 'row' }}>
+            <Dot letter={me} me size={22} />
+            {left === 'both' ? (
+              <View style={styles.second}>
+                <Dot letter={partner} me={false} size={22} />
+              </View>
+            ) : null}
           </View>
-        </View>
-        <Text style={styles.reread}>Rileggi</Text>
-        <CaretRight size={16} color={colors.bordeaux} />
+        )}
+        <Text style={[styles.reread, left === 'none' && styles.pending]}>{row}</Text>
+        <CaretRight size={16} color={left === 'none' ? colors.soft : colors.bordeaux} />
       </View>
     </Pressable>
   );
@@ -201,6 +203,13 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 4 },
   },
+  // An evening with nothing to read again: there, without weight nor reproach.
+  rowOpen: {
+    backgroundColor: 'transparent',
+    borderStyle: 'dashed',
+    borderColor: 'rgba(201,168,106,.6)',
+    shadowOpacity: 0,
+  },
   rowHead: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -222,6 +231,8 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   rowFoot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  second: { marginLeft: -5, borderRadius: 12, borderWidth: 1.5, borderColor: colors.white },
+  pending: { fontFamily: 'Nunito_600SemiBold', color: colors.soft },
   reread: { flex: 1, fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: colors.bordeaux },
   empty: {
     marginTop: 8,

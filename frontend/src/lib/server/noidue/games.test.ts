@@ -3,7 +3,7 @@ import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
 import { createCouple, joinCouple } from './couple';
 import { isPremium } from './game-access';
 import { buildGiochi, markSfida } from './games';
-import { GAMES, SFIDE, sfidaOf, weekStart } from './games-content';
+import { GAMES, SFIDE, sfidaOf } from './games-content';
 import { saveOnboardingProjects } from './projects';
 
 // Rome is UTC+1 in December. 14 Dec 2026 is a Monday.
@@ -33,10 +33,7 @@ describe('games content', () => {
     for (const g of GAMES) expect(g.rule).not.toMatch(/vince|perde|punt[io]|di più sceglie/i);
   });
 
-  it('weeks start on Monday; one challenge per week, the same for every couple', () => {
-    expect(weekStart('2026-12-14')).toBe('2026-12-14');
-    expect(weekStart('2026-12-20')).toBe('2026-12-14');
-    expect(weekStart('2026-12-21')).toBe('2026-12-21');
+  it('one challenge per week, the same for every couple', () => {
     expect(sfidaOf('2026-12-14')).toEqual(sfidaOf('2026-12-14'));
     expect(sfidaOf('2026-12-14')).not.toEqual(sfidaOf('2026-12-21'));
     // The list grew on 26/12/2026: the week under way kept its challenge.

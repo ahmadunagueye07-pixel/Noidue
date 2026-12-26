@@ -3,10 +3,10 @@
 import 'server-only';
 import { prisma } from '@/lib/server/prisma';
 import { loadCoupleContext, type CoupleContext } from './couple';
-import { coupleDay } from './day';
+import { coupleDay, weekStart } from './day';
 import { markDay } from './day-record';
 import { isPremium } from './game-access';
-import { GAMES, SFIDA_TARGET, sfidaOf, weekStart } from './games-content';
+import { GAMES, SFIDA_TARGET, sfidaOf } from './games-content';
 import { partiteFor } from './partite';
 import type { GiochiDTO } from './types';
 

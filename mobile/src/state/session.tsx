@@ -21,6 +21,7 @@ import { clearPin } from '../lock/pin-store';
 import { createOfflineQueue, type OfflineQueue } from '../offline/queue';
 import { accountChanged, wipeAccountData } from './account-data';
 import { keepSnapshots, restoreSnapshots, SNAPSHOT_PREFIX } from './snapshot';
+import { tonightKey } from './tonight';
 
 /** « Esci dall'account » never waits longer than this for the server. */
 const SIGN_OUT_MS = 5_000;
@@ -105,6 +106,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           await prefs.set(`draft:${a.day}`, { text: a.text, clientId: a.clientId });
           await prefs.set('lostAnswer', { day: a.day, text: a.text, code });
         }
+        void queryClient.invalidateQueries({ queryKey: tonightKey });
         void queryClient.invalidateQueries({ queryKey: ['today'] });
       },
     });

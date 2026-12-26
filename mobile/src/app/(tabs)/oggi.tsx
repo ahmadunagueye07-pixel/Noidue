@@ -1,45 +1,45 @@
-// Oggi — « qu'est-ce qu'on fait, nous deux, ce soir ? » en trois secondes.
+// Oggi — « qu'est-ce qu'on fait, nous deux, ce soir ? » en trois secondes : le
+// rituel d'abord, avec un seul bouton ; puis la semaine ; puis les trois piliers.
 import { useQueryClient } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
-import { todayKey, useMarkJourney, useSetMood, useTiPenso, useToday } from '../../api/hooks';
+import {
+  giochiKey,
+  todayKey,
+  useGiochi,
+  useMarkJourney,
+  useSetMood,
+  useTiPenso,
+  useToday,
+} from '../../api/hooks';
 import type { Mood } from '../../api/types';
 import { Heart, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import {
-  CountdownCard,
-  FlameCard,
   GentleActions,
   isPartnerLow,
-  MeteoCard,
   MoodSheet,
-  QuestionCard,
-  RitualCard,
+  PillarsCard,
   SweetSheet,
 } from '../../components/oggi';
-import { JourneyCard, JourneySheet } from '../../components/percorso';
+import { JourneyRow, JourneySheet } from '../../components/percorso';
+import { EveningsStrip, RitualHero } from '../../components/rituale';
+import { RowCard } from '../../components/rows';
 import { OggiSkeleton } from '../../components/skeleton';
 import { OfflineState } from '../../components/states';
 import { WaitingPartner } from '../../components/waiting';
 import { Monogram, Notice } from '../../components/ui';
-import { nearestCountdowns } from '../../lib/countdown';
 import { formatItalianDate, greeting } from '../../lib/dates';
 import { connectionLead, messageFor } from '../../lib/errors.it';
+import { buzz, tick } from '../../lib/haptics';
+import { buildRow, listenRow, playRow } from '../../lib/pilastri';
+import { ritualView, type RitualAction, type RitualStep } from '../../lib/rituale';
 import { usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
+import { useTonight } from '../../state/tonight';
 import { colors } from '../../theme/colors';
 
 export default function Oggi() {
@@ -47,6 +47,8 @@ export default function Oggi() {
   const { me, queue } = useSession();
   const qc = useQueryClient();
   const today = useToday();
+  const tonight = useTonight(today.data?.day);
+  const giochi = useGiochi().data;
   const couple = useCouple().data;
   const setMood = useSetMood();
   const tiPenso = useTiPenso();
@@ -68,6 +70,7 @@ export default function Oggi() {
     await queue.flush();
     await qc.invalidateQueries({ queryKey: todayKey });
     await qc.invalidateQueries({ queryKey: ['couple'] });
+    await qc.invalidateQueries({ queryKey: giochiKey });
   };
 
   const pull = usePull(refresh);
@@ -75,27 +78,46 @@ export default function Oggi() {
   const sendTiPenso = () =>
     tiPenso.mutate(undefined, {
       onSuccess: () => {
-        if (Platform.OS !== 'web')
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        buzz();
         toast.show(`«Ti penso» inviato a ${partner}`);
       },
       onError: (e) => toast.show(messageFor(e instanceof ApiError ? e.code : 'UNKNOWN')),
     });
 
+  const toQuestion = () => router.push('/(tabs)/domanda');
+  const toGames = () => router.push('/(tabs)/giochi');
+  const chooseMood = (thenQuestion: boolean) => {
+    setRitualStep(thenQuestion);
+    setMoodOpen(true);
+  };
+
   const pickMood = (m: Mood) => {
+    tick();
     setMood.mutate(m);
     setMoodOpen(false);
     if (ritualStep) {
       setRitualStep(false);
-      router.push('/(tabs)/domanda?rituale=1');
+      toQuestion();
     }
   };
 
-  const startRitual = () => {
-    if (!t?.mood?.mine) {
-      setRitualStep(true);
-      setMoodOpen(true);
-    } else router.push('/(tabs)/domanda?rituale=1');
+  const act = (action: RitualAction) => {
+    if (action === 'MOOD' || action === 'START') chooseMood(action === 'START');
+    else if (action === 'TI_PENSO') sendTiPenso();
+    else if (action === 'GAME') toGames();
+    else {
+      if (action === 'REVEAL') {
+        buzz();
+        tonight.open();
+      }
+      toQuestion();
+    }
+  };
+
+  const openStep = (step: RitualStep) => {
+    if (step === 'meteo') chooseMood(false);
+    else if (step === 'domanda') toQuestion();
+    else toGames();
   };
 
   const hour = new Date().getHours();
@@ -135,44 +157,53 @@ export default function Oggi() {
       ) : (
         <OggiSkeleton />
       );
-  } else {
-    const firstDay = (t.flame?.days ?? 0) === 0 && t.phase === 'MORNING';
+  } else if (tonight.ready) {
+    const { mood, flame } = t;
     body = (
       <>
-        {firstDay ? (
-          <Text
-            style={styles.firstDay}
-          >{`Benvenuti nel vostro spazio. Stasera alle ${t.ritualTime} arriva la vostra prima domanda.`}</Text>
-        ) : null}
-        <MeteoCard
-          mood={t.mood}
+        <RitualHero
+          view={ritualView(t, partner, {
+            queued: tonight.queued !== null,
+            opened: tonight.opened,
+            played: !!giochi?.playedToday.length,
+            tomorrow: couple?.ritualTime,
+          })}
           me={myName}
           partner={partner}
-          onPress={() => {
-            setRitualStep(false);
-            setMoodOpen(true);
+          here={{
+            me: !!(flame?.mePresent || mood?.mine || t.mine),
+            partner: !!(flame?.partnerPresent || mood?.partner || t.partner.hasAnswered),
           }}
+          mood={mood?.mine ?? null}
+          busy={tiPenso.isPending}
+          onAction={act}
+          onStep={openStep}
         />
-        <FlameCard today={t} me={myName} partner={partner} />
-        <QuestionCard today={t} onOpen={() => router.push('/(tabs)/domanda')} />
-        <RitualCard today={t} onStart={startRitual} onPlay={() => router.push('/(tabs)/giochi')} />
-        <GentleActions
-          partner={partner}
-          partnerLow={isPartnerLow(t.mood)}
-          onTiPenso={sendTiPenso}
-          onGame={() => router.push('/(tabs)/giochi')}
-          onSweet={() => setSweetOpen(true)}
-        />
-        <JourneyCard
-          journey={t.journey}
-          onOpen={() => {
-            markJourney.reset();
-            setPathOpen(true);
-          }}
-        />
-        <CountdownCard
-          tiles={couple ? nearestCountdowns(couple, t.day, 3) : []}
-          onOpen={() => router.push('/(tabs)/noi')}
+        {isPartnerLow(mood) ? (
+          <GentleActions
+            partner={partner}
+            onTiPenso={sendTiPenso}
+            onGame={toGames}
+            onSweet={() => setSweetOpen(true)}
+          />
+        ) : null}
+        <RowCard style={{ marginTop: 14 }}>
+          <EveningsStrip today={t} onOpen={() => router.push('/domanda/archivio')} />
+          <JourneyRow
+            journey={t.journey}
+            onOpen={() => {
+              markJourney.reset();
+              setPathOpen(true);
+            }}
+          />
+        </RowCard>
+        <PillarsCard
+          listen={listenRow(mood, partner)}
+          play={playRow(giochi, partner)}
+          build={buildRow(couple ?? undefined, t.day)}
+          onListen={() => chooseMood(false)}
+          onPlay={toGames}
+          onBuild={() => router.push('/(tabs)/noi')}
         />
       </>
     );
@@ -279,12 +310,5 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 4 },
-  },
-  firstDay: {
-    marginTop: 16,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.ink,
   },
 });

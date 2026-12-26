@@ -108,6 +108,12 @@ export interface FlameDTO {
   partnerPresent: boolean;
 }
 
+/** An evening of the week; `both`: each of us answered. */
+export interface EveningDTO {
+  day: string;
+  both: boolean;
+}
+
 export interface TodayDTO {
   day: string;
   phase: 'MORNING' | 'EVENING';
@@ -117,7 +123,10 @@ export interface TodayDTO {
   partner: { firstName: string | null; hasAnswered: boolean; text?: string };
   mood: MoodBlock | null;
   flame: FlameDTO | null;
-  couple: { daysTogether: number };
+  /** `evenings`: how many we both answered, since the beginning. */
+  couple: { daysTogether: number; evenings: number };
+  /** This week, Monday first. */
+  week: EveningDTO[];
   journey: JourneyDTO;
   /** Only once both answers are open (golden rule). */
   reactions?: ReactionsDTO;

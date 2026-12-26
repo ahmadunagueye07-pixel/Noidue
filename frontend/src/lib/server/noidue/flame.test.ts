@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeFlame } from './flame';
+import { computeFlame, weekEvenings } from './flame';
 
 const both = ['g', 'm'];
 const rec = (day: string, present: string[], answered: string[] = []) => ({
@@ -82,5 +82,25 @@ describe('computeFlame', () => {
       mePresent: true,
       partnerPresent: false,
     });
+  });
+});
+
+describe('weekEvenings', () => {
+  it('Monday to Sunday, lit where both answered: being there is not enough', () => {
+    const r = [
+      rec('2026-12-13', both, both), // last Sunday: another week
+      rec('2026-12-14', both, both),
+      rec('2026-12-15', both, ['g']),
+      rec('2026-12-16', both, both),
+    ];
+    expect(weekEvenings(r, '2026-12-16', members)).toEqual([
+      { day: '2026-12-14', both: true },
+      { day: '2026-12-15', both: false },
+      { day: '2026-12-16', both: true },
+      { day: '2026-12-17', both: false },
+      { day: '2026-12-18', both: false },
+      { day: '2026-12-19', both: false },
+      { day: '2026-12-20', both: false },
+    ]);
   });
 });

@@ -3,7 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import * as Crypto from 'expo-crypto';
 import { isWaiting, type PartBody } from '../lib/partita';
 import { useSession } from '../state/session';
-import type { Api } from './client';
+import { ApiError, type Api } from './client';
 import { isOffline, pollEvery } from './retry';
 import type {
   ArchivePage,
@@ -172,7 +172,12 @@ export function useGiochi({ watching = false }: { watching?: boolean } = {}) {
   return useQuery({
     queryKey: giochiKey,
     enabled: signedIn,
-    queryFn: () => api.get<GiochiDTO>('/api/couple/games'),
+    queryFn: async () => {
+      const v = await api.get<GiochiDTO>('/api/couple/games');
+      // Oggi reads it too: games we cannot make out must not take the home down.
+      if (!v?.games || !v.partite || !v.playedToday || !v.sfida) throw new ApiError('UNKNOWN', 200);
+      return v;
+    },
     refetchInterval: (q) => pollEvery(watching && q.state.data?.partite.length ? 15_000 : false)(q),
   });
 }

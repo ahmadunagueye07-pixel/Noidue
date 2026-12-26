@@ -1,7 +1,7 @@
 // Flamme (« on est là tous les deux ») et série (« on a répondu tous les deux »).
 // Pure : calculée à partir des DayRecord, jamais stockée.
-import { previousDay } from './day';
-import type { FlameDTO } from './types';
+import { addDays, previousDay, weekStart } from './day';
+import type { EveningDTO, FlameDTO } from './types';
 
 export interface DayRecordLike {
   day: string;
@@ -42,4 +42,18 @@ export function computeFlame(
     mePresent: !!todayRec?.presentUserIds.includes(members[0]),
     partnerPresent: !!todayRec?.presentUserIds.includes(members[1]),
   };
+}
+
+/** The week of `today`, Monday first: which evenings were answered by both. */
+export function weekEvenings(
+  records: DayRecordLike[],
+  today: string,
+  members: [string, string],
+): EveningDTO[] {
+  const monday = weekStart(today);
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(monday, i);
+    const answered = records.find((r) => r.day === day)?.answeredUserIds ?? [];
+    return { day, both: members.every((m) => answered.includes(m)) };
+  });
 }

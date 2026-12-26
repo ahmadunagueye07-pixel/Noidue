@@ -3,11 +3,11 @@ import 'server-only';
 import { prisma } from '@/lib/server/prisma';
 import { loadCoupleContext, type CoupleContext } from './couple';
 import { LOW_MOODS, combineSky, isMood, type Mood } from './content';
-import { addDays, coupleDay, localTime, previousDay } from './day';
+import { addDays, coupleDay, localTime, previousDay, weekStart } from './day';
 import { markDay } from './day-record';
-import { computeFlame } from './flame';
+import { computeFlame, weekEvenings } from './flame';
 import { enqueuePush } from './push';
-import type { FlameDTO, MoodBlock } from './types';
+import type { EveningDTO, FlameDTO, MoodBlock } from './types';
 
 const LABELS = ['LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB', 'DOM'] as const;
 
@@ -37,13 +37,8 @@ export function moodMoment(at: string | undefined, now: Date): Date {
   return new Date(Math.min(t, now.getTime()));
 }
 
-function mondayOf(day: string): string {
-  const dow = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7; // 0 = lunedì
-  return addDays(day, -dow);
-}
-
 export async function moodBlock(ctx: CoupleContext, day: string): Promise<MoodBlock> {
-  const monday = mondayOf(day);
+  const monday = weekStart(day);
   const week = LABELS.map((_, i) => addDays(monday, i));
   const moods = await prisma.mood.findMany({
     where: { coupleId: ctx.couple.id, day: { in: week } },
@@ -75,12 +70,25 @@ export async function moodBlock(ctx: CoupleContext, day: string): Promise<MoodBl
   };
 }
 
-export async function flameFor(ctx: CoupleContext, day: string): Promise<FlameDTO> {
-  const records = await prisma.dayRecord.findMany({
-    where: { coupleId: ctx.couple.id, day: { gte: addDays(day, -400), lte: day } },
-    select: { day: true, presentUserIds: true, answeredUserIds: true },
-  });
-  return computeFlame(records, day, [ctx.userId, ctx.partnerId]);
+/** Where the couple stands: the flame, this week's evenings, and all of them. */
+export async function diaryFor(
+  ctx: CoupleContext,
+  day: string,
+): Promise<{ flame: FlameDTO; week: EveningDTO[]; evenings: number }> {
+  const coupleId = ctx.couple.id;
+  const members: [string, string] = [ctx.userId, ctx.partnerId];
+  const [records, evenings] = await Promise.all([
+    prisma.dayRecord.findMany({
+      where: { coupleId, day: { gte: addDays(day, -400), lte: day } },
+      select: { day: true, presentUserIds: true, answeredUserIds: true },
+    }),
+    prisma.dayRecord.count({ where: { coupleId, answeredUserIds: { hasEvery: members } } }),
+  ]);
+  return {
+    flame: computeFlame(records, day, members),
+    week: weekEvenings(records, day, members),
+    evenings,
+  };
 }
 
 export async function setMood(

@@ -2,7 +2,7 @@
 // settimana ; leurs questions sont dans games-decks.ts. Textes italiens :
 // brouillon, à faire relire par un natif. Les Torridi restent suggestifs,
 // jamais explicites (classement 17+ chez Apple). Pur : aucun accès à la base.
-import { addDays, daysBetween } from './day';
+import { daysBetween } from './day';
 import type { SfidaUnit } from './types';
 
 export const MOODS_FILTER = ['Dolci', 'Divertenti', 'Profondi', 'Torridi'] as const;
@@ -183,13 +183,6 @@ export const SFIDE: readonly Sfida[] = [
   S('MATTINA', 'Tre colazioni insieme', 'A tavola, senza fretta, prima di uscire di casa.'),
   S('SERA', 'Tre brindisi', "Anche con l'acqua. A una cosa bella di oggi."),
 ];
-
-/** Monday of the week of `day` (YYYY-MM-DD). */
-export function weekStart(day: string): string {
-  const [y, m, d] = day.split('-').map(Number) as [number, number, number];
-  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0 = Sunday
-  return addDays(day, -((dow + 6) % 7));
-}
 
 /** The same challenge for every couple in a given week, in turn. */
 export function sfidaOf(week: string): Sfida {

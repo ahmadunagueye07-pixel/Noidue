@@ -99,7 +99,7 @@ export function SealedVeil({ partner, model }: { partner: string; model: VeilMod
         accessibilityLabel={`La risposta di ${partner} è sigillata`}
         style={[styles.veil, { height: model.height }]}
       >
-        <Svg style={StyleSheet.absoluteFill}>
+        <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
           <Defs>
             <Pattern
               id="stripes"

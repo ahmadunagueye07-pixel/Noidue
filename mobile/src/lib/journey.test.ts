@@ -6,9 +6,20 @@ describe('il vostro percorso', () => {
   it('maquette « percorso aperto » : giorno 3 di 7, la tappa di stasera', () => {
     const v = journeyView(journey());
     expect(v.dayLabel).toBe('giorno 3 di 7');
-    expect(v.dots).toEqual(['done', 'done', 'tonight', 'todo', 'todo', 'todo', 'todo']);
-    expect(v.todayLabel).toBe('La tappa di stasera');
-    expect(v.todayText).toBe('Ditevi un momento della settimana che vi ha fatto bene.');
+    expect(v.rows.map((r) => r.state)).toEqual([
+      'done',
+      'done',
+      'tonight',
+      'todo',
+      'todo',
+      'todo',
+      'todo',
+    ]);
+    expect(v.row).toEqual({
+      label: 'Percorso · 3 di 7',
+      title: 'Mi è piaciuto quando…',
+      line: 'Ditevi un momento della settimana che vi ha fatto bene.',
+    });
     expect(v.rows[2]).toEqual({
       n: 3,
       t: 'Mi è piaciuto quando…',
@@ -27,15 +38,22 @@ describe('il vostro percorso', () => {
 
   it('once tonight is done: tomorrow evening, and no more button', () => {
     const v = journeyView(journey({ doneDays: [0, 1, 2] }));
-    expect(v.todayLabel).toBe('Fatta. Domani sera');
-    expect(v.todayText).toBe(STEPS[3]!.d);
+    expect(v.row).toMatchObject({ title: 'Tappa fatta, insieme', line: 'Domani: Il non detto' });
     expect(v.canMark).toBe(false);
-    expect(v.dots[2]).toBe('done');
+    expect(v.rows[2]!.state).toBe('done');
   });
 
   it('a missed evening stays empty, never ticked', () => {
     const v = journeyView(journey({ dayIndex: 3, doneDays: [0, 2] }));
-    expect(v.dots).toEqual(['done', 'todo', 'done', 'tonight', 'todo', 'todo', 'todo']);
+    expect(v.rows.map((r) => r.state)).toEqual([
+      'done',
+      'todo',
+      'done',
+      'tonight',
+      'todo',
+      'todo',
+      'todo',
+    ]);
   });
 
   it('maquette « percorso completato » : the recap, with the phrase kept', () => {
@@ -43,10 +61,13 @@ describe('il vostro percorso', () => {
       journey({ dayIndex: 6, doneDays: [0, 1, 2, 3, 4, 5, 6], phrase: 'Mi hai aspettata.' }),
     );
     expect(v.dayLabel).toBe('completato');
-    expect(v.todayLabel).toBe('Il vostro riepilogo è pronto');
-    expect(v.todayText).toBe('7 sere su 7, insieme. Rileggetelo prima di cominciare Casa nostra.');
+    expect(v.row).toEqual({
+      label: 'Percorso completato',
+      title: 'Il vostro riepilogo è pronto',
+      line: '7 sere su 7, insieme.',
+    });
     expect(v.recap).toEqual({ line: '7 sere su 7, insieme.', phrase: 'Mi hai aspettata.' });
-    expect(v.dots.every((d) => d === 'done')).toBe(true);
+    expect(v.rows.every((r) => r.state === 'done')).toBe(true);
     expect(v.canMark).toBe(false);
   });
 
@@ -59,7 +80,7 @@ describe('il vostro percorso', () => {
     const v = journeyView(journey({ dayIndex: 6, doneDays: [0] }));
     expect(v.lastEvening).toBe(true);
     expect(v.canMark).toBe(true);
-    expect(v.todayText).toBe(STEPS[6]!.d);
+    expect(v.row.line).toBe(STEPS[6]!.d);
   });
 
   it('a generic theme does not claim to come from the projects', () => {

@@ -13,7 +13,8 @@ function today(p: Partial<TodayDTO>): TodayDTO {
     partner: { firstName: 'Marco', hasAnswered: false },
     mood: null,
     flame: null,
-    couple: { daysTogether: 3 },
+    couple: { daysTogether: 3, evenings: 0 },
+    week: [],
     journey: journey(),
     ...p,
   };

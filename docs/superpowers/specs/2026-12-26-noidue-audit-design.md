@@ -85,3 +85,60 @@ différences deviennent un sujet pour le soir.
 
 Les anciennes routes `casa`, `casa/pick` et `played` disparaissent avec les
 écrans qui les appelaient.
+
+---
+
+## L'accueil : une carte, un geste
+
+Avant : huit blocs de même poids, deux boutons pour la même action, celui du
+rituel sous la barre d'onglets sur un petit téléphone. Après, trois blocs.
+
+### 1. Le rituel, en premier et en grand
+
+Une seule carte bordeaux : un titre, une phrase, trois petites fenêtres (meteo,
+domanda, gioco) qui s'allument, et **un seul bouton** pour la prochaine chose à
+faire. Il est visible sans faire défiler dès 360 × 640.
+
+| Moment | Titre | Bouton |
+|---|---|---|
+| Journée, meteo pas choisi | « Stasera alle 20:30, una domanda per voi due. » | Scegli il tuo meteo |
+| Journée, meteo choisi | le même | aucun : tout est prêt |
+| Soir, rien de fait | la question | Inizia il rituale |
+| Soir, meteo choisi | la question | Rispondi alla domanda |
+| J'ai répondu, pas l'autre | « La tua risposta è sigillata. » | Manda un « Ti penso » |
+| Réponse gardée hors ligne | « La tua risposta è al sicuro. » | aucun : elle part seule |
+| Les deux ont répondu | « Avete risposto tutti e due. » | Scoprite le risposte |
+| Réponses lues | « Anche stasera, insieme. » | Scegliete un gioco |
+| Jeu joué | « Per stasera è tutto. » | Rileggete le risposte |
+
+Le jeu reste facultatif (« se vi va ») : le rituel est accompli dès que les deux
+réponses sont ouvertes.
+
+### 2. « Le vostre serate »
+
+Sept fenêtres, du lundi au dimanche : allumée quand les deux ont répondu. Une
+soirée manquée reste éteinte, sans rouge ni reproche. La flamme au-dessus, le
+parcours de la semaine en dessous. Toucher les fenêtres ouvre l'histoire.
+
+### 3. Les trois piliers
+
+Trois lignes dans une seule carte, dans l'ordre des onglets :
+
+- **Ascoltarsi** (connexion) : le meteo des deux.
+- **Giocare** (complicité) : la partie qui m'attend, sinon la sfida.
+- **Costruire** (construction à deux) : la date la plus proche, sinon les projets.
+
+Quand le meteo de l'autre est bas, une carte « Un piccolo gesto per Marco »
+apparaît juste sous le rituel, avec les trois petits gestes. Le reste du temps
+ils sont là où l'on s'en sert : le cœur en haut d'Oggi, « Una domanda dolce »
+dans Domanda, les jeux dans Giochi.
+
+Rien n'est retiré : météo, flamme, question, rituel, gestes, parcours et comptes
+à rebours sont tous encore à une touche d'Oggi.
+
+### La découverte
+
+Quand les deux ont répondu, les réponses ne s'ouvrent plus toutes seules : une
+invitation (« Scoprite le risposte »), puis les deux ensemble. La soirée se
+termine sur une carte calme : la fenêtre du soir s'allume, la flamme, et parfois
+une phrase (7, 30, 100 soirées). Ni points, ni classement, ni score entre eux.

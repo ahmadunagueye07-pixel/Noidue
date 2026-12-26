@@ -1,6 +1,6 @@
 // Réactions à la réponse du partenaire, une fois les deux réponses ouvertes
 // (cahier §8, règle 3). Libellés italiens : à faire relire par un natif.
-import type { ReactionKind } from '../api/types';
+import type { ArchiveItem, ReactionKind } from '../api/types';
 
 export const REACTIONS: readonly { kind: ReactionKind; label: string }[] = [
   { kind: 'CUORE', label: 'Che bello' },
@@ -41,5 +41,30 @@ export function archiveHeader(stats: { together: number; streak: number }): {
         : stats.streak === 1
           ? 'Serie: la prima sera insieme. Domani si continua.'
           : null,
+  };
+}
+
+/** What is left to read of a past evening, in the list and on its own page. */
+export function pastEvening(item: Pick<ArchiveItem, 'mine' | 'partner'>): {
+  left: 'both' | 'mine' | 'none';
+  row: string;
+  foot: string;
+} {
+  if (item.mine && item.partner)
+    return {
+      left: 'both',
+      row: 'Rileggi',
+      foot: 'Risposte sigillate, da rileggere quando volete.',
+    };
+  if (item.mine)
+    return {
+      left: 'mine',
+      row: 'Rileggi la tua',
+      foot: "Quella sera c'è solo la tua risposta.",
+    };
+  return {
+    left: 'none',
+    row: 'Rimasta in sospeso',
+    foot: 'Questa domanda è rimasta in sospeso. Potete sempre parlarne a voce, stasera.',
   };
 }

@@ -9,9 +9,8 @@ export type StepState = 'done' | 'tonight' | 'todo';
 
 export interface JourneyView {
   dayLabel: string;
-  dots: StepState[];
-  todayLabel: string;
-  todayText: string;
+  /** The line on Oggi: tonight's step, or what comes after it. */
+  row: { label: string; title: string; line: string };
   rows: { n: number; t: string; d: string; state: StepState }[];
   /** Tonight's step is not marked yet. */
   canMark: boolean;
@@ -38,17 +37,18 @@ export function journeyView(j: JourneyDTO): JourneyView {
   const tomorrow = j.steps[Math.min(j.dayIndex + 1, last)]!;
   return {
     dayLabel: complete ? 'completato' : `giorno ${j.dayIndex + 1} di ${j.steps.length}`,
-    dots: j.steps.map((_, i) => state(i)),
-    todayLabel: complete
-      ? 'Il vostro riepilogo è pronto'
-      : tonightDone
-        ? 'Fatta. Domani sera'
-        : 'La tappa di stasera',
-    todayText: complete
-      ? `${evenings} sere su ${j.steps.length}, insieme. Rileggetelo prima di cominciare ${j.next.title}.`
-      : tonightDone
-        ? tomorrow.d
-        : j.steps[j.dayIndex]!.d,
+    row: complete
+      ? {
+          label: 'Percorso completato',
+          title: 'Il vostro riepilogo è pronto',
+          line: `${evenings} sere su ${j.steps.length}, insieme.`,
+        }
+      : {
+          label: `Percorso · ${j.dayIndex + 1} di ${j.steps.length}`,
+          ...(tonightDone
+            ? { title: 'Tappa fatta, insieme', line: `Domani: ${tomorrow.t}` }
+            : { title: j.steps[j.dayIndex]!.t, line: j.steps[j.dayIndex]!.d }),
+        },
     rows: j.steps.map((s, i) => ({ n: i + 1, t: s.t, d: s.d, state: state(i) })),
     canMark: !tonightDone,
     lastEvening: j.dayIndex === last,
