@@ -13,6 +13,7 @@ import { getQuestion } from './content';
 import { CLOSED_KEEP_MS, clearCycleShare, CoupleError, withSerializableRetry } from './couple';
 import { exportGarden } from './garden';
 import { exportMemories } from './memories';
+import { exportPartite } from './partite';
 import { exportProfilePhoto } from './profile-photo';
 import { projectsInclude, toProjectDTO } from './project-dto';
 import { toCoupleDateDTO } from './couple-date-dto';
@@ -306,5 +307,6 @@ export async function exportData(userId: string, now = new Date()): Promise<Noid
     // Photos and videos as links valid 7 days; my secret garden, mine only.
     memories: await exportMemories(c.id, userId, c.timezone, now),
     garden: await exportGarden(c.id, userId),
+    games: await exportPartite(c, userId, otherId ? { id: otherId, firstName: partnerName } : null),
   };
 }

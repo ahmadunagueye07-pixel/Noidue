@@ -61,6 +61,8 @@ const COPPIA_KINDS = new Set([
   'birthday_tomorrow',
   'date_tomorrow',
   'valentine_tomorrow',
+  'game_turn',
+  'game_ready',
 ]);
 
 export function androidChannelFor(kind: string): 'rituale' | 'coppia' {

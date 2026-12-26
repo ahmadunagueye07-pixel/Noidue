@@ -4,7 +4,7 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { COUPLE_ERROR_STATUS, CoupleError } from './couple';
-import { GAME_ERROR_STATUS, GameError } from './games';
+import { GAME_ERROR_STATUS, GameError } from './game-access';
 import { GARDEN_ERROR_STATUS, GardenError } from './garden';
 import { apiError } from './http';
 import { MEDIA_ERROR_STATUS, MediaError } from './memories';

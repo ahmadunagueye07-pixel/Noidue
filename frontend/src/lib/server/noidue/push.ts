@@ -25,7 +25,9 @@ export type PushKind =
   | 'anniversary_tomorrow'
   | 'birthday_tomorrow'
   | 'date_tomorrow'
-  | 'valentine_tomorrow';
+  | 'valentine_tomorrow'
+  | 'game_turn'
+  | 'game_ready';
 
 /** Italian copy, to be proofread by a native speaker. `{nome}` = sender's first name. */
 export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
@@ -101,10 +103,20 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
     title: 'Domani è San Valentino',
     body: 'Un piccolo gesto vale più di un grande regalo.',
   },
+  // `{gioco}` = « Scegli tu. » and a space, or nothing for a Torrido: it could
+  // be read on a locked screen.
+  game_turn: {
+    title: '{nome} ti aspetta per giocare',
+    body: '{gioco}La sua parte è sigillata: ora tocca a te.',
+  },
+  game_ready: {
+    title: '{nome} ha giocato: ora si scopre',
+    body: '{gioco}Le vostre due parti sono pronte: apritele insieme.',
+  },
 };
 
 /** Screen the app opens when the notification is tapped. */
-const TARGET: Record<PushKind, 'domanda' | 'oggi' | 'noi'> = {
+const TARGET: Record<PushKind, 'domanda' | 'oggi' | 'noi' | 'giochi'> = {
   ritual: 'domanda',
   partner_answered: 'domanda',
   answers_open: 'domanda',
@@ -126,6 +138,8 @@ const TARGET: Record<PushKind, 'domanda' | 'oggi' | 'noi'> = {
   birthday_tomorrow: 'noi',
   date_tomorrow: 'noi',
   valentine_tomorrow: 'noi',
+  game_turn: 'giochi',
+  game_ready: 'giochi',
 };
 
 export interface EnqueuePushInput {

@@ -1,8 +1,9 @@
-// Giochi (maquette 06) : les 10 jeux rangés par envie, la sfida della
-// settimana, les pièces de « Casa dei sogni ». Textes italiens : brouillon, à
-// faire relire par un natif. Les Torridi restent suggestifs, jamais explicites
-// (classement 17+ chez Apple). Pur : aucun accès à la base.
+// Giochi (maquette 06) : les 10 jeux rangés par envie et la sfida della
+// settimana ; leurs questions sont dans games-decks.ts. Textes italiens :
+// brouillon, à faire relire par un natif. Les Torridi restent suggestifs,
+// jamais explicites (classement 17+ chez Apple). Pur : aucun accès à la base.
 import { addDays, daysBetween } from './day';
+import type { SfidaUnit } from './types';
 
 export const MOODS_FILTER = ['Dolci', 'Divertenti', 'Profondi', 'Torridi'] as const;
 export type GameMood = (typeof MOODS_FILTER)[number];
@@ -37,7 +38,7 @@ export const GAMES: readonly Game[] = [
     'rose',
     5,
     ['Divertenti', 'Profondi'],
-    "A turno rispondete a dieci domande sull'altro. Chi indovina di più sceglie il prossimo gioco.",
+    'Dieci domande: cinque su di te, cinque su chi ami. Rispondete ognuno per conto suo, poi scoprite insieme quante ne avete indovinate.',
   ),
   G(
     'disegna',
@@ -46,7 +47,7 @@ export const GAMES: readonly Game[] = [
     'sage',
     10,
     ['Divertenti'],
-    'Due minuti, un foglio, nessun talento richiesto. Poi vi scambiate i ritratti e li commentate.',
+    'Due minuti, un dito, nessun talento richiesto. Poi vi scambiate i ritratti e li commentate.',
   ),
   G(
     'verita',
@@ -55,7 +56,7 @@ export const GAMES: readonly Game[] = [
     'rose',
     5,
     ['Divertenti'],
-    "Dite tre cose su di voi: due vere e una inventata. L'altro deve scovare la bugia.",
+    'Scrivete tre cose su di voi: due vere e una inventata. Poi ognuno va a caccia della bugia.',
   ),
   G(
     'casa',
@@ -64,7 +65,7 @@ export const GAMES: readonly Game[] = [
     'sage',
     10,
     ['Profondi', 'Dolci'],
-    'Stanza per stanza, immaginate insieme la vostra casa. Ognuno sceglie in segreto, poi scoprite dove vi incontrate.',
+    'Stanza per stanza, immaginate la vostra casa. Ognuno sceglie in segreto, poi scoprite dove vi incontrate.',
   ),
   G(
     'complimento',
@@ -73,7 +74,7 @@ export const GAMES: readonly Game[] = [
     'rose',
     3,
     ['Dolci'],
-    "Ognuno fa all'altro un complimento mai detto ad alta voce. Niente battute, solo verità.",
+    'Scrivete un complimento mai detto ad alta voce. Niente battute, solo verità. Poi li aprite insieme.',
   ),
   G(
     'ricordi',
@@ -82,7 +83,7 @@ export const GAMES: readonly Game[] = [
     'sage',
     10,
     ['Dolci', 'Profondi'],
-    "L'app pesca una vostra domanda passata. Rileggete le risposte e raccontate a turno cosa vi è rimasto di quel giorno.",
+    'Un telefono solo, cinque carte per tornare ai vostri momenti. Raccontateveli a turno, senza fretta.',
   ),
   G(
     'scegli',
@@ -91,7 +92,7 @@ export const GAMES: readonly Game[] = [
     'rose',
     5,
     ['Divertenti'],
-    'Due opzioni, una scelta veloce, poi si spiega il perché. Dieci round, senza pensarci troppo.',
+    "Due opzioni, una scelta veloce, dieci volte. Poi scoprite dove andate d'accordo, e vi raccontate il perché del resto.",
   ),
   G(
     'parole',
@@ -100,7 +101,7 @@ export const GAMES: readonly Game[] = [
     'sage',
     5,
     ['Dolci'],
-    "Scrivete tre parole che descrivono l'altro, senza mostrarle. Poi le leggete insieme.",
+    'Tre parole a testa, senza mostrarle. Poi le leggete insieme.',
   ),
   G(
     'sfida',
@@ -109,7 +110,7 @@ export const GAMES: readonly Game[] = [
     'rose',
     15,
     ['Torridi'],
-    'Cinque piccole sfide a turno: uno sguardo che dura un minuto, un ballo lento in cucina, un bacio dove decide l’altro. Chi si tira indietro sceglie la sfida successiva.',
+    'Un telefono solo, cinque piccole sfide a turno: uno sguardo che dura un minuto, un ballo lento, un bacio dove decide chi lo riceve. Si può sempre passare alla prossima.',
     true,
   ),
   G(
@@ -119,7 +120,7 @@ export const GAMES: readonly Game[] = [
     'sage',
     10,
     ['Torridi'],
-    'Scrivete in segreto tre desideri per una serata solo vostra. Poi leggeteli a turno e scegliete insieme quale realizzare, e quando.',
+    'Scrivete in segreto tre desideri. Poi li aprite insieme, e ognuno ne sceglie uno da realizzare.',
     true,
   ),
 ];
@@ -130,24 +131,57 @@ export function getGame(id: string): Game | undefined {
 
 // ── Sfida della settimana ──────────────────────────────────────────────────
 
-/** Three evenings to tick together, from Monday to Sunday. */
+/** Three times to tick together, from Monday to Sunday. */
 export const SFIDA_TARGET = 3;
 
-const SFIDE: readonly { title: string; text: string }[] = [
-  {
-    title: 'Tre cene senza telefono',
-    text: "I telefoni in un'altra stanza, dall'antipasto al caffè.",
-  },
-  {
-    title: 'Tre passeggiate insieme',
-    text: 'Anche solo dieci minuti, dopo cena, mano nella mano.',
-  },
-  { title: 'Tre colazioni insieme', text: 'Seduti, senza fretta, prima di uscire di casa.' },
-  { title: 'Tre buonanotte vere', text: 'Spegnete la luce nello stesso momento, senza schermi.' },
-  { title: 'Tre complimenti a sorpresa', text: "Uno al giorno, quando l'altro non se lo aspetta." },
-  { title: 'Tre sere di musica', text: 'Una canzone a testa, ascoltata insieme fino alla fine.' },
-  { title: 'Tre piccoli aiuti', text: "Fate una cosa che di solito fa l'altro, senza dirlo." },
-  { title: 'Tre abbracci lunghi', text: 'Venti secondi, senza dire niente.' },
+interface Sfida {
+  title: string;
+  text: string;
+  /** What is counted: « anche stasera », « anche stamattina », « anche oggi ». */
+  unit: SfidaUnit;
+}
+const S = (unit: SfidaUnit, title: string, text: string): Sfida => ({ title, text, unit });
+
+/** Six months without seeing the same one twice. Only ever add to the end. */
+export const SFIDE: readonly Sfida[] = [
+  S('SERA', 'Tre cene senza telefono', "I telefoni in un'altra stanza, dall'antipasto al caffè."),
+  S('GIORNO', 'Tre passeggiate insieme', 'Anche solo dieci minuti, mano nella mano.'),
+  S('SERA', 'Tre ricette in due', "C'è chi taglia e chi mescola. Poi si fa cambio."),
+  S('SERA', 'Tre buonanotte vere', 'Spegnete la luce nello stesso momento, senza schermi.'),
+  S('GIORNO', 'Tre complimenti a sorpresa', 'Uno al giorno, nel momento più inatteso.'),
+  S('SERA', 'Tre sere di musica', 'Una canzone a testa, ascoltata insieme fino alla fine.'),
+  S('GIORNO', 'Tre piccoli aiuti', 'Una cosa che di solito non tocca a voi, fatta senza dirlo.'),
+  S('GIORNO', 'Tre abbracci lunghi', 'Venti secondi, senza dire niente.'),
+  S('GIORNO', 'Tre biglietti scritti a mano', 'Anche due parole, in una tasca o accanto al caffè.'),
+  S('SERA', 'Tre domande mai fatte', 'Una a testa, prima di dormire. Si ascolta e basta.'),
+  S('GIORNO', 'Tre caffè in due', 'Allo stesso tavolo, finché le tazze sono vuote.'),
+  S('SERA', 'Tre sere senza serie', 'Divano sì, schermo no: scegliete voi come riempirle.'),
+  S('GIORNO', 'Tre grazie ad alta voce', 'Per una cosa che di solito date per scontata.'),
+  S(
+    'GIORNO',
+    'Tre foto di giorni qualunque',
+    "Con la foto del giorno, in Noi. Niente pose: la vita com'è.",
+  ),
+  S('SERA', 'Tre dolci divisi a metà', "Un cucchiaino a testa, e l'ultimo boccone si offre."),
+  S('SERA', 'Tre balli in cucina', 'Una canzone intera, mentre la cena aspetta.'),
+  S('SERA', 'Tre giornate raccontate', 'Il momento più bello e il più faticoso, a turno.'),
+  S('MATTINA', 'Tre baci prima di uscire', 'Senza le chiavi in mano, e senza fretta.'),
+  S('GIORNO', 'Tre telefonate a sorpresa', 'Al posto di un messaggio: basta un minuto.'),
+  S('GIORNO', 'Tre angoli messi a posto', 'Un cassetto, uno scaffale, una borsa. Insieme.'),
+  S(
+    'SERA',
+    'Tre pagine ad alta voce',
+    'Un libro, una poesia, una ricetta: una voce legge, si ascolta in due.',
+  ),
+  S('GIORNO', 'Tre risate cercate', 'Un video, una storia, una vecchia foto. Vale tutto.'),
+  S('SERA', 'Tre tavole apparecchiate bene', 'Tovaglia, bicchieri belli, anche per una pasta.'),
+  S(
+    'GIORNO',
+    'Tre tramonti insieme',
+    'Dalla finestra va benissimo. Se piove, si guarda la pioggia.',
+  ),
+  S('MATTINA', 'Tre colazioni insieme', 'A tavola, senza fretta, prima di uscire di casa.'),
+  S('SERA', 'Tre brindisi', "Anche con l'acqua. A una cosa bella di oggi."),
 ];
 
 /** Monday of the week of `day` (YYYY-MM-DD). */
@@ -158,41 +192,7 @@ export function weekStart(day: string): string {
 }
 
 /** The same challenge for every couple in a given week, in turn. */
-export function sfidaOf(week: string): { title: string; text: string } {
+export function sfidaOf(week: string): Sfida {
   const n = Math.floor(daysBetween('2026-01-05', week) / 7); // a Monday
   return SFIDE[((n % SFIDE.length) + SFIDE.length) % SFIDE.length]!;
 }
-
-// ── Casa dei sogni ─────────────────────────────────────────────────────────
-
-export interface CasaRound {
-  title: string;
-  short: string;
-  q: string;
-  opts: [string, string, string];
-}
-
-export const CASA: readonly CasaRound[] = [
-  {
-    title: 'La cucina',
-    short: 'la cucina',
-    q: 'Come la immagini, la vostra cucina?',
-    opts: [
-      'Aperta sul soggiorno',
-      'Grande, con un tavolo per gli amici',
-      'Piccola, ma piena di luce',
-    ],
-  },
-  {
-    title: 'La vista',
-    short: 'la vista',
-    q: 'Dalla finestra, cosa vedete la mattina?',
-    opts: ['Le colline', 'I tetti della città', 'Un giardino tutto vostro'],
-  },
-  {
-    title: 'Una stanza in più',
-    short: 'la stanza in più',
-    q: 'Se ci fosse una stanza in più, sarebbe…',
-    opts: ['Uno studio per due', 'Una camera per gli ospiti', 'La cameretta, un giorno'],
-  },
-];

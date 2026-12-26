@@ -1,5 +1,5 @@
 // GET /api/couple/games — Giochi : catalogue (Premium voilé), joués aujourd'hui,
-// sfida della settimana, ricordo du jour.
+// parties en cours, sfida della settimana.
 export const runtime = 'nodejs';
 
 import 'server-only';

@@ -79,6 +79,16 @@ describe('Informativa sulla privacy', () => {
       expect(all).toContain(part);
   });
 
+  it('tells what the games keep, who sees it, and what leaves with the export', () => {
+    for (const part of [
+      'quello che scrivi, scegli o disegni nei giochi',
+      'Lo stesso vale per i giochi.',
+      'il vostro spazio di coppia, con risposte, giochi',
+      'un file con risposte, giochi',
+    ])
+      expect(all).toContain(part);
+  });
+
   it('covers the rights, the export and the deletion in the app', () => {
     for (const part of [
       'Scarica i vostri ricordi',
