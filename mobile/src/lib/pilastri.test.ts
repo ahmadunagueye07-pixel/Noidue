@@ -111,7 +111,7 @@ describe('playRow: what to play together', () => {
     const v = { ...giochi, partite: [partita('casa', 'WAIT')] };
     expect(playRow(v, 'Marco')).toMatchObject({
       title: 'Tre cene senza telefono',
-      line: 'Sfida della settimana · 1 sera su 3 · la prima, martedì',
+      line: 'Sfida della settimana: 1\u00a0sera\u00a0su\u00a03 · la prima, martedì',
     });
     expect(playRow(undefined, 'Marco')).toMatchObject({
       title: 'Giochi per voi due',

@@ -1,11 +1,13 @@
 // I vostri ricordi, foto del giorno, giardino segreto. Les liens des photos
-// sont signés pour une heure : les listes sont relues après 10 minutes, et
-// une image déjà vue se garde par l'id du souvenir (cacheKey), pas par son lien.
+// sont signés pour une heure ; une image déjà vue se garde par l'id du
+// souvenir (cacheKey), pas par son lien : relire une liste ne la recharge pas.
 // Le giardino ne reste jamais en mémoire : gcTime 0, relu à chaque ouverture.
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { resetJob, sendJob, type UploadJob } from '../lib/media';
 import { useSession } from '../state/session';
 import { ApiError } from './client';
+import { pollEvery } from './retry';
+import { useSendMark } from './send-mark';
 import type { GardenNoteDTO, MemoriesDTO, MemoryDetailDTO, MemoryDTO } from './types';
 
 export const memoriesKey = ['memories'] as const;
@@ -13,7 +15,12 @@ export const albumKey = ['album'] as const;
 export const memoryKey = (id: string) => ['memory', id] as const;
 export const gardenKey = ['garden'] as const;
 
-const STALE = 10 * 60_000;
+/** A memory my partner has just added is there the next time the page opens. */
+const STALE = 30_000;
+/** … and by itself while Noi stays open. */
+const WATCH_MS = 60_000;
+/** One memory open: a new link too soon would start its video again. */
+const OPEN_STALE = 10 * 60_000;
 const memoryPath = (id: string) => `/api/couple/memories/${encodeURIComponent(id)}`;
 
 function memoriesPath(limit: number, cursor: string | null, projectId: string | null): string {
@@ -25,12 +32,13 @@ function memoriesPath(limit: number, cursor: string | null, projectId: string | 
 }
 
 /** Noi: today's photos, the 10 latest memories and each project's photos. */
-export function useMemories(enabled = true) {
+export function useMemories({ enabled, watching }: { enabled: boolean; watching: boolean }) {
   const { api, signedIn } = useSession();
   return useQuery({
     queryKey: memoriesKey,
     enabled: signedIn && enabled,
     staleTime: STALE,
+    refetchInterval: pollEvery(watching ? WATCH_MS : false),
     queryFn: () => api.get<MemoriesDTO>(memoriesPath(10, null, null)),
   });
 }
@@ -53,7 +61,7 @@ export function useMemory(id: string) {
   return useQuery({
     queryKey: memoryKey(id),
     enabled: signedIn && id.length > 0,
-    staleTime: STALE,
+    staleTime: OPEN_STALE,
     queryFn: () => api.get<MemoryDetailDTO>(memoryPath(id)),
   });
 }
@@ -217,12 +225,20 @@ export function useGarden(open: boolean) {
 export function useAddGardenNote() {
   const { api } = useSession();
   const qc = useQueryClient();
+  const mark = useSendMark();
   return useMutation({
     // The note's words are not kept once the garden closes (as for the list).
     gcTime: 0,
-    mutationFn: (text: string) => api.post<GardenNoteDTO>('/api/me/garden', { text }),
-    onSuccess: (note) =>
-      qc.setQueryData<GardenNoteDTO[]>(gardenKey, (notes) => (notes ? [note, ...notes] : notes)),
+    mutationFn: (text: string) =>
+      api.post<GardenNoteDTO>('/api/me/garden', { text, clientId: mark.of(text) }),
+    onSuccess: (note) => {
+      mark.arrived();
+      // Read again after a failure, the list may already have it.
+      qc.setQueryData<GardenNoteDTO[]>(gardenKey, (notes) =>
+        notes ? [note, ...notes.filter((n) => n.id !== note.id)] : notes,
+      );
+    },
+    onError: () => void qc.invalidateQueries({ queryKey: gardenKey }),
   });
 }
 
@@ -234,5 +250,6 @@ export function useDeleteGardenNote() {
     mutationFn: (id: string) => api.del<null>(`/api/me/garden/${encodeURIComponent(id)}`),
     onSuccess: (_done, id) =>
       qc.setQueryData<GardenNoteDTO[]>(gardenKey, (notes) => notes?.filter((n) => n.id !== id)),
+    onError: () => void qc.invalidateQueries({ queryKey: gardenKey }),
   });
 }

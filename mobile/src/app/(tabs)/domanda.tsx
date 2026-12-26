@@ -42,7 +42,7 @@ import { buzz } from '../../lib/haptics';
 import { REVIEW_DELAY_MS, shouldAskReview } from '../../lib/review';
 import { domandaState, veilModel } from '../../lib/sealed';
 import { prefs } from '../../lib/storage';
-import { usePull, useShownError } from '../../state/live';
+import { useFreshOnFocus, usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { useSendTiPenso } from '../../state/ti-penso';
 import { tonightKey, useTonight } from '../../state/tonight';
@@ -82,6 +82,7 @@ export default function Domanda() {
   const partner = couple?.partner?.firstName ?? t?.partner.firstName ?? 'il tuo partner';
   const state = t ? domandaState(t) : null;
   const shown = useShownError(today);
+  useFreshOnFocus();
   const err = shown instanceof ApiError ? shown.code : shown ? 'UNKNOWN' : null;
   const alone = err === 'COUPLE_INCOMPLETE' || couple?.status === 'WAITING';
 

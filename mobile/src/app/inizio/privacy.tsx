@@ -9,6 +9,7 @@ import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } f
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Icon } from 'phosphor-react-native';
 import { ApiError } from '../../api/client';
+import { settle } from '../../api/settle';
 import type { CoupleState } from '../../api/types';
 import { BellSimple, CheckCircle, EyeSlash, Users, WifiSlash } from '../../components/icons';
 import { StepHeader } from '../../components/inizio';
@@ -87,7 +88,7 @@ export default function Privacy() {
         ...together,
       };
       if (Object.keys(patch).length)
-        qc.setQueryData(['couple'], await api.patch<CoupleState>('/api/couple/settings', patch));
+        await settle(qc, ['couple'], await api.patch<CoupleState>('/api/couple/settings', patch));
       // Turning the lock on opens the code setup; « Annulla » there comes back
       // here, with the lock off, so the choice stays the person's.
       if (!(await lock.setEnabled(faceId)) && faceId) {

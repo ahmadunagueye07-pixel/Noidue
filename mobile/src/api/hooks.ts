@@ -2,9 +2,11 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import { isWaiting, type PartBody } from '../lib/partita';
+import { sendWaiting } from '../offline/queue';
 import { useSession } from '../state/session';
 import { ApiError, type Api } from './client';
-import { isOffline, pollEvery } from './retry';
+import { isOffline, LIVE_MS, pollEvery } from './retry';
+import { settle } from './settle';
 import type {
   ArchivePage,
   GiochiDTO,
@@ -19,19 +21,20 @@ import type {
 
 export const todayKey = ['today'] as const;
 
+/** How long the evening's reading waits for what this phone still has to send. */
+const SEND_FIRST_MS = 4_000;
+
 export function useToday() {
-  const { api, signedIn } = useSession();
+  const { api, queue, signedIn } = useSession();
   return useQuery({
     queryKey: todayKey,
     enabled: signedIn,
-    queryFn: () => api.get<TodayDTO>('/api/couple/today'),
-    // Le soir, on regarde souvent si l'autre a répondu.
-    refetchInterval: (q) => {
-      const d = q.state.data;
-      const evening = d?.phase === 'EVENING';
-      return pollEvery(!evening ? 60_000 : d.partner.hasAnswered && d.mine ? false : 15_000)(q);
+    queryFn: async () => {
+      await sendWaiting(queue, SEND_FIRST_MS);
+      return api.get<TodayDTO>('/api/couple/today');
     },
-    refetchOnWindowFocus: true,
+    // Mood, answer, reaction, « Ti penso »: at any hour, before and after the ritual.
+    refetchInterval: pollEvery(LIVE_MS),
   });
 }
 
@@ -66,9 +69,8 @@ export function useSetMood() {
         qc.setQueryData<TodayDTO>(todayKey, { ...prev, mood: { ...prev.mood, mine: value } });
       return { prev };
     },
-    onSuccess: (block) => {
-      const prev = qc.getQueryData<TodayDTO>(todayKey);
-      if (block && prev) qc.setQueryData<TodayDTO>(todayKey, { ...prev, mood: block });
+    onSuccess: async (block) => {
+      if (block) await settle<TodayDTO>(qc, todayKey, (t) => t && { ...t, mood: block });
     },
     onError: (_e, _v, ctx) => {
       if (ctx?.prev) qc.setQueryData(todayKey, ctx.prev);
@@ -106,8 +108,8 @@ export function useSealAnswer() {
         throw err;
       }
     },
-    onSuccess: (today) => {
-      if (today !== 'QUEUED') qc.setQueryData(todayKey, today);
+    onSuccess: async (today) => {
+      if (today !== 'QUEUED') await settle(qc, todayKey, today);
       void qc.invalidateQueries({ queryKey: ['archive'] });
     },
   });
@@ -136,10 +138,7 @@ export function useMarkJourney() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { phrase?: string }) => api.post<JourneyDTO>('/api/couple/journey', input),
-    onSuccess: (journey) => {
-      const prev = qc.getQueryData<TodayDTO>(todayKey);
-      if (prev) qc.setQueryData<TodayDTO>(todayKey, { ...prev, journey });
-    },
+    onSuccess: (journey) => settle<TodayDTO>(qc, todayKey, (t) => t && { ...t, journey }),
   });
 }
 
@@ -150,9 +149,8 @@ export function useReact() {
   return useMutation({
     mutationFn: (input: { day: string; kind: ReactionKind | null }) =>
       api.put<ReactionsDTO>('/api/couple/answers/reaction', input),
-    onSuccess: (reactions, { day }) => {
-      const prev = qc.getQueryData<TodayDTO>(todayKey);
-      if (prev?.day === day) qc.setQueryData<TodayDTO>(todayKey, { ...prev, reactions });
+    onSuccess: async (reactions, { day }) => {
+      await settle<TodayDTO>(qc, todayKey, (t) => (t?.day === day ? { ...t, reactions } : t));
       void qc.invalidateQueries({ queryKey: ['archive'] });
     },
   });
@@ -166,7 +164,7 @@ export const partitaKey = (id: string) => ['partita', id] as const;
 /** While my partner's part is missing, the open game looks for it this often. */
 const PARTITA_POLL_MS = 4_000;
 
-/** `watching`: the page is on screen, and a game under way may move on. */
+/** `watching`: the page is on screen, a game may begin or move on at any time. */
 export function useGiochi({ watching = false }: { watching?: boolean } = {}) {
   const { api, signedIn } = useSession();
   return useQuery({
@@ -178,7 +176,7 @@ export function useGiochi({ watching = false }: { watching?: boolean } = {}) {
       if (!v?.games || !v.partite || !v.playedToday || !v.sfida) throw new ApiError('UNKNOWN', 200);
       return v;
     },
-    refetchInterval: (q) => pollEvery(watching && q.state.data?.partite.length ? 15_000 : false)(q),
+    refetchInterval: pollEvery(watching ? LIVE_MS : false),
   });
 }
 
@@ -188,7 +186,7 @@ export function useSfida() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api.post<GiochiDTO>('/api/couple/games/sfida'),
-    onSuccess: (g) => qc.setQueryData(giochiKey, g),
+    onSuccess: (g) => settle(qc, giochiKey, g),
   });
 }
 
@@ -210,9 +208,7 @@ function usePartitaCall<T>(call: (api: Api, input: T) => Promise<PartitaDTO>) {
   return useMutation({
     mutationFn: (input: T) => call(api, input),
     onSuccess: async (p) => {
-      // A look that left before this step must not land after it.
-      await qc.cancelQueries({ queryKey: partitaKey(p.id) });
-      qc.setQueryData(partitaKey(p.id), p);
+      await settle(qc, partitaKey(p.id), p);
       void qc.invalidateQueries({ queryKey: giochiKey });
     },
   });

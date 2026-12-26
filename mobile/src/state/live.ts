@@ -1,6 +1,29 @@
 // Small hooks for the screens that follow the server: what they say while
 // asking again, and the wheel of « pull to refresh ».
+import { useQueryClient, type Query } from '@tanstack/react-query';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
+
+/** What the other phone changes at any moment: the evening, the space, the games. */
+const LIVE_KEYS: unknown[] = ['today', 'couple', 'giochi'];
+/** Read less than this ago: a tab that opens does not ask again. */
+const JUST_READ_MS = 1_000;
+
+/**
+ * A tab opens, or comes back from another page: what my partner may have
+ * changed meanwhile is asked again at once, without a wheel.
+ */
+export function useFreshOnFocus(): void {
+  const qc = useQueryClient();
+  useFocusEffect(
+    useCallback(() => {
+      const old = (q: Query) =>
+        q.isStale() ||
+        (LIVE_KEYS.includes(q.queryKey[0]) && Date.now() - q.state.dataUpdatedAt > JUST_READ_MS);
+      void qc.refetchQueries({ type: 'active', predicate: old }, { cancelRefetch: false });
+    }, [qc]),
+  );
+}
 
 /** The wheel never turns longer than this: past it, the screen's banner speaks. */
 const PULL_MAX_MS = 12_000;

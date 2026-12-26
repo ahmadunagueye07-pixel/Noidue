@@ -90,6 +90,25 @@ describe('createApi', () => {
     expect(storage.clear).toHaveBeenCalled();
   });
 
+  it('an account erased since: said as such, until another one signs in', async () => {
+    let known = false;
+    const fetch = vi.fn(async (url: string) => {
+      if (url.endsWith('/signin')) {
+        known = true;
+        return json(200, { ...OLD, user: { id: 'u2', firstName: 'Sara' } });
+      }
+      if (url.endsWith('/refresh'))
+        return json(401, { error: known ? 'INVALID_REFRESH' : 'ACCOUNT_GONE' });
+      return json(401, { error: 'Account not found' });
+    });
+    const api = createApi({ baseUrl: 'https://x', storage: memoryStorage(OLD), fetch });
+    await expect(api.get('/a')).rejects.toMatchObject({ code: 'ACCOUNT_GONE', status: 401 });
+    // The tokens are gone by then: a later call still knows why.
+    await expect(api.del('/b')).rejects.toMatchObject({ code: 'ACCOUNT_GONE' });
+    await api.signIn('/signin', {});
+    await expect(api.get('/a')).rejects.toMatchObject({ code: 'SESSION_EXPIRED' });
+  });
+
   it('refresh en erreur serveur → jetons gardés, erreur réessayable', async () => {
     const storage = memoryStorage(OLD);
     const fetch = vi.fn(async (url: string) =>

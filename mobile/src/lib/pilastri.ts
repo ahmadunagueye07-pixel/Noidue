@@ -66,7 +66,7 @@ export function playRow(v: GiochiDTO | undefined, partner: string): PillarRow {
       ? row(`${partner} ti aspetta in ${name}`, 'La sua parte è sigillata: tocca a te.')
       : row(`${name}, una partita aperta`, 'Tocca a te, quando vuoi.');
   }
-  return row(v.sfida.title, `Sfida della settimana · ${sfidaView(v).line}`);
+  return row(v.sfida.title, `Sfida della settimana: ${sfidaView(v).line}`);
 }
 
 function when(days: number): string {

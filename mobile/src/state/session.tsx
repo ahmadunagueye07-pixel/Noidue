@@ -251,7 +251,7 @@ export function useSession(): SessionValue {
 }
 
 /** L'espace du couple ; `null` quand il n'existe pas encore (404 NO_COUPLE). */
-export function useCouple(opts: { poll?: number } = {}) {
+export function useCouple(opts: { poll?: number | false } = {}) {
   const { api, signedIn } = useSession();
   return useQuery({
     queryKey: ['couple'],

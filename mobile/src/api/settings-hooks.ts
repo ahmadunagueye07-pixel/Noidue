@@ -7,7 +7,9 @@ import { prefs } from '../lib/storage';
 import { wipeSpaceData } from '../state/account-data';
 import { useSession } from '../state/session';
 import { coupleKey } from './couple-hooks';
+import { eraseAccount, leaveSpace } from './goodbye';
 import { todayKey } from './hooks';
+import { settle } from './settle';
 import type { CoupleState, Profile } from './types';
 
 export const profileKey = ['profile'] as const;
@@ -43,7 +45,7 @@ export function useUpdateProfile() {
     onError: (_e, _patch, ctx) => {
       if (ctx?.prev) qc.setQueryData(profileKey, ctx.prev);
     },
-    onSuccess: (p) => qc.setQueryData(profileKey, p),
+    onSuccess: (p) => settle(qc, profileKey, p),
   });
 }
 
@@ -54,8 +56,8 @@ export function useSetRitualTime() {
   return useMutation({
     mutationFn: (ritualTime: string) =>
       api.patch<CoupleState>('/api/couple/settings', { ritualTime }),
-    onSuccess: (state) => {
-      qc.setQueryData(coupleKey, state);
+    onSuccess: async (state) => {
+      await settle(qc, coupleKey, state);
       void qc.invalidateQueries({ queryKey: todayKey });
     },
   });
@@ -69,7 +71,7 @@ export function useLeaveCouple() {
   const { api, queue, setOnboardingDone } = useSession();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post<null>('/api/couple/leave'),
+    mutationFn: () => leaveSpace(api),
     onSuccess: async () => {
       // A new space starts from the beginning: projects, then the tabs. The
       // cache is dropped (not set to null) so the screens still open behind
@@ -85,7 +87,7 @@ export function useLeaveCouple() {
 export function useDeleteAccount() {
   const { api } = useSession();
   return useMutation({
-    mutationFn: () => api.del<null>('/api/me', { confirm: true }, { timeoutMs: LONG_MS }),
+    mutationFn: () => eraseAccount(api, LONG_MS),
   });
 }
 

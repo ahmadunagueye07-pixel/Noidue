@@ -67,10 +67,14 @@ export function createApi(deps: Deps): Api {
   // Signing in or out starts another session: what a call of the one before
   // still brings back (new tokens, a refusal) must not touch it.
   let session = 0;
+  // The server no longer knows this account: said as such until another one
+  // signs in, even by the calls made once the tokens are cleared.
+  let gone = false;
 
   async function change(write: () => Promise<void>): Promise<void> {
     session++;
     refreshing = null;
+    gone = false;
     try {
       await write();
     } finally {
@@ -121,20 +125,24 @@ export function createApi(deps: Deps): Api {
     }
   }
 
-  function parse<T>(res: Reply): T {
-    let data: unknown = null;
-    if (res.text) {
-      try {
-        data = JSON.parse(res.text);
-      } catch {
-        data = null;
-      }
+  function read(res: Reply): unknown {
+    if (!res.text) return null;
+    try {
+      return JSON.parse(res.text);
+    } catch {
+      return null;
     }
+  }
+
+  function codeIn(data: unknown): string {
+    const error = data && typeof data === 'object' ? (data as { error?: unknown }).error : null;
+    return typeof error === 'string' ? error : '';
+  }
+
+  function parse<T>(res: Reply): T {
+    const data = read(res);
     if (res.ok) return data as T;
-    const code =
-      data && typeof data === 'object' && typeof (data as { error?: unknown }).error === 'string'
-        ? (data as { error: string }).error
-        : '';
+    const code = codeIn(data);
     // Codes stables du serveur en MAJUSCULES ; tout le reste devient générique.
     throw new ApiError(
       /^[A-Z_]+$/.test(code) ? code : res.status >= 500 ? 'SERVER' : 'UNKNOWN',
@@ -147,7 +155,7 @@ export function createApi(deps: Deps): Api {
       await deps.storage.clear();
       deps.onSessionExpired?.();
     }
-    throw new ApiError('SESSION_EXPIRED', 401);
+    throw new ApiError(gone ? 'ACCOUNT_GONE' : 'SESSION_EXPIRED', 401);
   }
 
   /**
@@ -160,7 +168,10 @@ export function createApi(deps: Deps): Api {
     const ask = async (): Promise<Tokens | null> => {
       for (let attempt = 1; ; attempt++) {
         const res = await raw('POST', REFRESH_PATH, { refreshToken: current.refreshToken }, null);
-        if (res.status === 401 || res.status === 403) return null;
+        if (res.status === 401 || res.status === 403) {
+          if (mine === session) gone = codeIn(read(res)) === 'ACCOUNT_GONE';
+          return null;
+        }
         // 409 : un autre refresh du même compte est en cours côté serveur.
         if (res.status === 409 && attempt < 3) {
           await new Promise((r) => setTimeout(r, 400 * attempt));

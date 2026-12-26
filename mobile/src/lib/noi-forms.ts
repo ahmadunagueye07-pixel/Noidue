@@ -1,15 +1,39 @@
 // Formulaires de Noi (histoire du couple, cycle, fondo) : ce qui est tapé
 // devient une valeur propre, ou un message doux — jamais NaN, jamais un 400.
 import type { ProjectPatch } from '../api/couple-hooks';
+import type { LifeProjectDTO } from '../api/types';
 import { isValidCycle, type CycleData } from './cycle';
 import { parseDateInput } from './dates';
 import { formatEuro, parseEuroInput } from './money';
+import { quandoText, targetFromQuando } from './noi';
 
 export type FormResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
 const PAST_DATE = 'Scrivi una data passata, per esempio 14/02/2024.';
 const CYCLE_DATE = "Scrivi il primo giorno dell'ultimo ciclo, per esempio 21/11/2026.";
 const AMOUNT = 'Scrivi un importo, per esempio 1.280,50.';
+
+/**
+ * What I changed since the sheet opened; `null` when nothing did. The rest is
+ * not sent: my partner may have saved another value meanwhile, on their phone.
+ */
+export function changed<T extends object>(shown: T, now: T): Partial<T> | null {
+  const out: Partial<T> = {};
+  for (const k of Object.keys(now) as (keyof T)[]) if (now[k] !== shown[k]) out[k] = now[k];
+  return Object.keys(out).length ? out : null;
+}
+
+/** The name and « Quando » of a project, whose label and day always go together. */
+export function projectPatch(
+  f: { title: string; quando: string },
+  shown: Pick<LifeProjectDTO, 'title' | 'targetLabel' | 'targetDate'>,
+): ProjectPatch | null {
+  const patch: ProjectPatch = {
+    ...(f.title === shown.title ? {} : { title: f.title }),
+    ...(f.quando.trim() === quandoText(shown) ? {} : targetFromQuando(f.quando)),
+  };
+  return Object.keys(patch).length ? patch : null;
+}
 
 /** « Insieme dal » and the city; an empty field clears it. */
 export function storyInput(
@@ -45,16 +69,16 @@ export interface FundForm {
   correcting: boolean;
 }
 
-/** What to send for the fund; `null` when nothing changed. */
+/** What to send for the fund, against what the sheet opened on; `null` when nothing changed. */
 export function fundPatch(
   f: FundForm,
-  current: { goalCents: number | null; savedCents: number },
+  shown: { goalCents: number | null; savedCents: number },
 ): FormResult<ProjectPatch | null> {
   const patch: ProjectPatch = {};
   if (f.correcting) {
     const total = f.total.trim() ? parseEuroInput(f.total) : 0;
     if (total === null) return { ok: false, error: AMOUNT };
-    if (total !== current.savedCents) patch.savedCents = total;
+    if (total !== shown.savedCents) patch.savedCents = total;
   } else if (f.add.trim()) {
     const add = parseEuroInput(f.add);
     if (!add) return { ok: false, error: AMOUNT };
@@ -63,7 +87,7 @@ export function fundPatch(
   const g = f.goal.trim();
   const goal = g ? parseEuroInput(g) : null;
   if (g && !goal) return { ok: false, error: AMOUNT };
-  if (goal !== current.goalCents) patch.goalCents = goal;
+  if (goal !== shown.goalCents) patch.goalCents = goal;
   return { ok: true, value: Object.keys(patch).length ? patch : null };
 }
 

@@ -7,6 +7,7 @@ import { ActivityIndicator, Animated, Easing, StyleSheet, Text, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { ApiError } from '../../api/client';
+import { settle } from '../../api/settle';
 import type { CoupleState } from '../../api/types';
 import { playHearts } from '../../components/cuori';
 import { Copy, HourglassMedium, WhatsappLogo, WifiSlash } from '../../components/icons';
@@ -50,12 +51,12 @@ export default function Collega() {
   // Crée l'espace à la première visite (idempotent côté serveur).
   const create = useMutation({
     mutationFn: () => api.post<CoupleState>('/api/couple'),
-    onSuccess: (state) => qc.setQueryData(['couple'], state),
+    onSuccess: (state) => settle(qc, ['couple'], state),
   });
   const regenerate = useMutation({
     mutationFn: () => api.post<CoupleState>('/api/couple/invite'),
-    onSuccess: (state) => {
-      qc.setQueryData(['couple'], state);
+    onSuccess: async (state) => {
+      await settle(qc, ['couple'], state);
       setSheet(true);
     },
   });

@@ -19,6 +19,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Icon } from 'phosphor-react-native';
 import { ApiError } from '../../api/client';
+import { settle } from '../../api/settle';
 import type { CoupleState, LifeProjectDTO, ProjectType } from '../../api/types';
 import {
   AirplaneTilt,
@@ -128,9 +129,9 @@ function ProjectsForm({ header }: { header: ReactNode }) {
       );
       return { state, created, sent: projects.map((p) => p.type) };
     },
-    onSuccess: ({ state, created, sent }) => {
+    onSuccess: async ({ state, created, sent }) => {
       mine.current = formIds(mine.current, state.projects, sent, created);
-      qc.setQueryData(['couple'], state);
+      await settle(qc, ['couple'], state);
       router.push('/inizio/privacy');
     },
   });

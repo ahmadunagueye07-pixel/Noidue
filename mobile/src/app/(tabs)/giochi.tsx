@@ -49,7 +49,7 @@ import {
 import { connectionLead, messageFor } from '../../lib/errors.it';
 import { draftKey } from '../../lib/partita';
 import { prefs } from '../../lib/storage';
-import { usePull, useShownError } from '../../state/live';
+import { useFreshOnFocus, usePull, useShownError } from '../../state/live';
 import { useCouple } from '../../state/session';
 import { colors } from '../../theme/colors';
 
@@ -79,14 +79,13 @@ export default function Giochi() {
   const pull = usePull(refresh);
   const partner = couple?.partner?.firstName ?? 'chi ami';
 
-  // Back on this tab: my partner may have played meanwhile. Back from a game,
-  // « Partite aperte » comes first: it says what happens next.
+  useFreshOnFocus();
+  // Back from a game, « Partite aperte » comes first: it says what happens next.
   useFocusEffect(
     useCallback(() => {
       if (played.current) page.current?.scrollTo({ y: 0, animated: false });
       played.current = false;
-      void qc.refetchQueries({ queryKey: giochiKey, stale: true }, { cancelRefetch: false });
-    }, [qc]),
+    }, []),
   );
 
   const pickFilter = (f: Filter) => {

@@ -1,6 +1,6 @@
 // Photos de profil : la mienne et celle de mon partenaire. Les liens sont
-// signés pour une heure : relus après 10 minutes, au retour dans l'app et
-// quand le partenaire change ; une image déjà vue se garde par l'id de la
+// signés pour une heure : relus à chaque onglet ouvert, au retour dans l'app
+// et quand le partenaire change ; une image déjà vue se garde par l'id de la
 // photo (cacheKey), pas par son lien.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { discardMedia, newJob, sendJob, type Prepared } from '../lib/media';
@@ -19,7 +19,7 @@ export function usePhotos() {
     queryKey: [...photosKey, partnerId],
     // No space yet: no photo either (the server would answer NO_COUPLE).
     enabled: signedIn && !!couple,
-    staleTime: 10 * 60_000,
+    staleTime: 30_000,
     refetchInterval: 30 * 60_000,
     queryFn: () => api.get<CouplePhotos>('/api/couple/photos'),
   });

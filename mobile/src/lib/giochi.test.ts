@@ -148,37 +148,39 @@ describe('sfida della settimana', () => {
   it('maquette : 1 sera su 3 · la prima, martedì', () => {
     expect(sfida(['2026-12-15'])).toMatchObject({
       segs: [true, false, false],
-      line: '1 sera su 3 · la prima, martedì',
+      line: '1\u00a0sera\u00a0su\u00a03 · la prima, martedì',
       mark: 'Fatto stasera, insieme',
     });
   });
 
   it('tonight already ticked, then the challenge won', () => {
     expect(sfida(['2026-12-15', '2026-12-16'])).toMatchObject({
-      line: '2 sere su 3 · anche stasera',
+      line: '2\u00a0sere\u00a0su\u00a03 · anche stasera',
       mark: null,
       won: false,
     });
     expect(sfida(['2026-12-14', '2026-12-15', '2026-12-16'])).toMatchObject({
-      line: '3 sere su 3',
+      line: '3\u00a0sere\u00a0su\u00a03',
       mark: null,
       won: true,
     });
   });
 
   it('nothing yet: just the count (the card already says « Fino a domenica »)', () => {
-    expect(sfida([]).line).toBe('0 sere su 3');
+    expect(sfida([]).line).toBe('0\u00a0sere\u00a0su\u00a03');
   });
 
   it('three breakfasts are mornings, three walks are days', () => {
     expect(sfida(['2026-12-15'], 'MATTINA')).toMatchObject({
-      line: '1 mattina su 3 · la prima, martedì',
+      line: '1\u00a0mattina\u00a0su\u00a03 · la prima, martedì',
       mark: 'Fatto stamattina, insieme',
     });
     expect(sfida(['2026-12-15'], 'GIORNO')).toMatchObject({
-      line: '1 giorno su 3 · il primo, martedì',
+      line: '1\u00a0giorno\u00a0su\u00a03 · il primo, martedì',
       mark: 'Fatto oggi, insieme',
     });
-    expect(sfida(['2026-12-15', '2026-12-16'], 'GIORNO').line).toBe('2 giorni su 3 · anche oggi');
+    expect(sfida(['2026-12-15', '2026-12-16'], 'GIORNO').line).toBe(
+      '2\u00a0giorni\u00a0su\u00a03 · anche oggi',
+    );
   });
 });

@@ -13,15 +13,17 @@ import { useCouple, useSession } from '../state/session';
 import { colors } from '../theme/colors';
 
 export default function Gate() {
-  const { signedIn, onboardingDone, setOnboardingDone, queue } = useSession();
+  const { signedIn, onboardingDone, setOnboardingDone, queue, queryClient } = useSession();
   const couple = useCouple();
-  // No space any more (erased, or left): the next one starts from the beginning.
+  // No space any more (erased, or left): the next one starts from the beginning,
+  // and nothing of this one waits on the screens for whoever joins it.
   const noCouple = signedIn && couple.data === null;
   useEffect(() => {
     if (!noCouple || !onboardingDone) return;
     void setOnboardingDone(false);
     void wipeSpaceData(prefs, queue).catch(() => undefined);
-  }, [noCouple, onboardingDone, setOnboardingDone, queue]);
+    queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'couple' });
+  }, [noCouple, onboardingDone, setOnboardingDone, queue, queryClient]);
   // App ouverte en touchant une notification : on la lit avant de rediriger.
   const [push, setPush] = useState<ReturnType<typeof routeForPush> | undefined>(
     Platform.OS === 'web' ? null : undefined,

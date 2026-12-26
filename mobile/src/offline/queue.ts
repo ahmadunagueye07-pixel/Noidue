@@ -28,7 +28,8 @@ const KEY = 'noidue.offline-queue.v1';
 /** Faut-il garder l'élément pour réessayer plus tard ? */
 function isRetryable(err: unknown): boolean {
   if (!(err instanceof ApiError)) return true;
-  if (err.code === 'OFFLINE' || err.code === 'SESSION_EXPIRED') return true;
+  // 401: signed out. Signing in decides: sent then, or wiped with another account.
+  if (err.code === 'OFFLINE' || err.status === 401) return true;
   if (err.status === 429 || err.status >= 500) return true;
   return false; // 409 ALREADY_SEALED, 400, 404… : définitif.
 }
@@ -94,4 +95,23 @@ export function createOfflineQueue(deps: {
     pending: read,
     clear: () => change(() => []),
   };
+}
+
+/**
+ * Before the evening is read: what was given without a network leaves first,
+ * so that the answer already has it and the screen never goes back to the
+ * mood of before. A slow send does not hold the reading back more than `ms`.
+ */
+export async function sendWaiting(
+  queue: Pick<OfflineQueue, 'pending' | 'flush'>,
+  ms: number,
+): Promise<void> {
+  const items = await queue.pending().catch(() => []);
+  if (!items.length) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    queue.flush().catch(() => undefined),
+    new Promise((r) => (timer = setTimeout(() => r(null), ms))),
+  ]);
+  clearTimeout(timer);
 }

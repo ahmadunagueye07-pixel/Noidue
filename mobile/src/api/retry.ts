@@ -4,6 +4,12 @@ import { ApiError } from './client';
 /** While there is no network, the open screen tries again at this pace. */
 export const OFFLINE_POLL_MS = 8_000;
 
+/**
+ * What my partner does reaches the open app at this pace, all by itself:
+ * notifications can be refused, late, or turned off.
+ */
+export const LIVE_MS = 15_000;
+
 /** No answer from the server: no network, or one too slow to answer in time. */
 export function isOffline(err: unknown): boolean {
   return err instanceof ApiError && err.code === 'OFFLINE';

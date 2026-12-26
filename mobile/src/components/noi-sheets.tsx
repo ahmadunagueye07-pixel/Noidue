@@ -3,13 +3,20 @@
 // Hint, Chip, ConfirmDelete et leurs styles servent aussi aux feuilles des dates.
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { NewProject, ProjectPatch, StepInput } from '../api/couple-hooks';
+import type { NewProject, ProjectPatch, StepInput, StoryPatch } from '../api/couple-hooks';
 import type { LifeProjectDTO, Partner, ProjectStepDTO, ProjectType } from '../api/types';
 import { CYCLE_DEFAULT, CYCLE_MAX, CYCLE_MIN, type CycleData } from '../lib/cycle';
 import { toDateInput } from '../lib/dates';
 import { formatEuro } from '../lib/money';
 import { fundLine, hasFund, quandoText, targetFromQuando } from '../lib/noi';
-import { amountText, cycleInput, fundPatch, storyInput } from '../lib/noi-forms';
+import {
+  amountText,
+  changed,
+  cycleInput,
+  fundPatch,
+  projectPatch,
+  storyInput,
+} from '../lib/noi-forms';
 import { PROJECTS } from '../lib/projects';
 import { colors } from '../theme/colors';
 import { Minus, Plus, Trash } from './icons';
@@ -127,9 +134,16 @@ export function ProjectSheet({
   const save = () => {
     const name = title.trim();
     if (!name) return setHint('Dategli un nome.');
-    const target = targetFromQuando(quando);
-    if (project) onUpdate(project.id, { title: name, ...target });
-    else onCreate({ type, title: name, ...target, firstStep: first.trim() || null });
+    if (!project)
+      return onCreate({
+        type,
+        title: name,
+        ...targetFromQuando(quando),
+        firstStep: first.trim() || null,
+      });
+    const patch = projectPatch({ title: name, quando }, project);
+    if (patch) onUpdate(project.id, patch);
+    else onClose();
   };
 
   return (
@@ -210,7 +224,8 @@ export function StepSheet({
   me,
   partner,
   busy,
-  onSave,
+  onAdd,
+  onUpdate,
   onToggleDone,
   onDelete,
 }: {
@@ -221,7 +236,8 @@ export function StepSheet({
   me: Partner;
   partner: Partner | null;
   busy: boolean;
-  onSave: (input: StepInput) => void;
+  onAdd: (input: StepInput) => void;
+  onUpdate: (patch: Partial<StepInput>) => void;
   onToggleDone: (done: boolean) => void;
   onDelete: () => void;
 }) {
@@ -240,7 +256,12 @@ export function StepSheet({
   const save = () => {
     const t = title.trim();
     if (!t) return setHint('Scrivi la tappa, anche in due parole.');
-    onSave({ title: t, ownerId: owner, dueLabel: due.trim() || null });
+    const input: StepInput = { title: t, ownerId: owner, dueLabel: due.trim() || null };
+    if (!step) return onAdd(input);
+    const { title: was, ownerId, dueLabel } = step;
+    const patch = changed<StepInput>({ title: was, ownerId, dueLabel }, input);
+    if (patch) onUpdate(patch);
+    else onClose();
   };
 
   const people: { id: string | null; label: string; dot: string }[] = [
@@ -317,12 +338,15 @@ export function FundSheet({
   open,
   onClose,
   project,
+  shown,
   busy,
   onSave,
 }: {
   open: boolean;
   onClose: () => void;
   project: LifeProjectDTO | null;
+  /** The project as it was when the sheet opened: the fields are filled from it. */
+  shown: LifeProjectDTO | null;
   busy: boolean;
   onSave: (patch: ProjectPatch | null) => void;
 }) {
@@ -331,19 +355,21 @@ export function FundSheet({
   const [total, setTotal] = useState('');
   const [correcting, setCorrecting] = useState(false);
   const [hint, setHint] = useState('');
+  // Filled when it opens, not each time my partner touches the project: what is
+  // being typed stays.
   useEffect(() => {
-    if (!open || !project) return;
+    if (!open || !shown) return;
     setAdd('');
-    setGoal(amountText(project.goalCents));
-    setTotal(amountText(project.savedCents));
+    setGoal(amountText(shown.goalCents));
+    setTotal(amountText(shown.savedCents));
     setCorrecting(false);
     setHint('');
-  }, [open, project]);
+  }, [open, shown]);
   if (!project) return null;
   const exists = hasFund(project);
 
   const save = () => {
-    const r = fundPatch({ add, goal, total, correcting }, project);
+    const r = fundPatch({ add, goal, total, correcting }, shown ?? project);
     if (!r.ok) return setHint(r.error);
     onSave(r.value);
   };
@@ -425,22 +451,27 @@ export function StorySheet({
   city: string | null;
   today: string;
   busy: boolean;
-  onSave: (v: { since: string | null; city: string | null }) => void;
+  onSave: (v: StoryPatch) => void;
 }) {
+  const [shown, setShown] = useState({ since, city });
   const [sinceText, setSince] = useState('');
   const [cityText, setCity] = useState('');
   const [hint, setHint] = useState('');
   useEffect(() => {
     if (!open) return;
+    setShown({ since, city });
     setSince(since ? toDateInput(since) : '');
     setCity(city ?? '');
     setHint('');
-  }, [open, since, city]);
+    // When it opens only: what is being typed stays, even if my partner saves theirs.
+  }, [open]);
 
   const save = () => {
     const r = storyInput(sinceText, cityText, today);
     if (!r.ok) return setHint(r.error);
-    onSave(r.value);
+    const patch = changed(shown, r.value);
+    if (patch) onSave(patch);
+    else onClose();
   };
 
   return (

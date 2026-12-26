@@ -46,7 +46,7 @@ import { connectionLead, messageFor } from '../../lib/errors.it';
 import { tick } from '../../lib/haptics';
 import { buildRow, listenRow, playRow } from '../../lib/pilastri';
 import { ritualView, type RitualAction, type RitualStep } from '../../lib/rituale';
-import { usePull, useShownError } from '../../state/live';
+import { useFreshOnFocus, usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { useSendTiPenso } from '../../state/ti-penso';
 import { useTonight } from '../../state/tonight';
@@ -73,6 +73,7 @@ export default function Oggi() {
   const partner = couple?.partner?.firstName ?? today.data?.partner.firstName ?? 'il tuo partner';
   const t = today.data;
   const shown = useShownError(today);
+  useFreshOnFocus();
   const err = shown instanceof ApiError ? shown.code : shown ? 'UNKNOWN' : null;
   const offline = err === 'OFFLINE';
 

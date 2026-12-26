@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
+import { settle } from '../../api/settle';
 import type { CoupleState, InvitePreview } from '../../api/types';
 import { HourglassMedium, LinkBreak, Users, WhatsappLogo, WifiSlash } from '../../components/icons';
 import { openWhatsApp, StateView, StepHeader } from '../../components/inizio';
@@ -73,7 +74,7 @@ export default function Invito() {
     mutationFn: () => api.post<CoupleState>('/api/couple/join', { code }),
     onSuccess: async (state) => {
       await forget(code).catch(() => undefined);
-      qc.setQueryData(['couple'], state);
+      await settle(qc, ['couple'], state);
       router.replace('/inizio/collega');
     },
     onError: async (err) => {

@@ -1,7 +1,45 @@
 import { describe, expect, it } from 'vitest';
-import { amountText, cycleInput, fundPatch, storyInput } from './noi-forms';
+import { amountText, changed, cycleInput, fundPatch, projectPatch, storyInput } from './noi-forms';
 
 const today = '2026-12-19';
+
+describe('changed: what my partner saved meanwhile is never put back', () => {
+  const shown = { since: '2024-02-14' as string | null, city: 'Firenze' as string | null };
+  it('only what I changed since the sheet opened', () => {
+    expect(changed(shown, { since: '2024-02-14', city: 'Siena' })).toEqual({ city: 'Siena' });
+    expect(changed(shown, { since: null, city: 'Firenze' })).toEqual({ since: null });
+  });
+  it('nothing changed → nothing to send', () => {
+    expect(changed(shown, { ...shown })).toBeNull();
+  });
+});
+
+describe('projectPatch', () => {
+  const shown = { title: 'Lisbona', targetLabel: 'estate 2027', targetDate: null };
+  it('the name alone leaves the date as it is now, and the other way round', () => {
+    expect(projectPatch({ title: 'Porto', quando: 'estate 2027' }, shown)).toEqual({
+      title: 'Porto',
+    });
+    // The label and the day always go together: never one of mine with one of theirs.
+    expect(projectPatch({ title: 'Lisbona', quando: 'estate 2028' }, shown)).toEqual({
+      targetLabel: 'estate 2028',
+      targetDate: null,
+    });
+    expect(projectPatch({ title: 'Lisbona', quando: '14/02/2027' }, shown)).toEqual({
+      targetLabel: '14/02/2027',
+      targetDate: '2027-02-14',
+    });
+    expect(projectPatch({ title: 'Lisbona', quando: '' }, shown)).toEqual({
+      targetLabel: null,
+      targetDate: null,
+    });
+  });
+  it('nothing changed → nothing to send', () => {
+    expect(projectPatch({ title: 'Lisbona', quando: ' estate 2027 ' }, shown)).toBeNull();
+    const dated = { title: 'Lisbona', targetLabel: null, targetDate: '2027-02-14' };
+    expect(projectPatch({ title: 'Lisbona', quando: '14/02/2027' }, dated)).toBeNull();
+  });
+});
 
 describe('storyInput', () => {
   it('a past date and a city', () => {

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
+import { settle } from '../../api/settle';
 import type { CoupleState } from '../../api/types';
 import { ClipboardText, Users } from '../../components/icons';
 import { CodeInput, StepHeader } from '../../components/inizio';
@@ -22,18 +23,25 @@ export default function Codice() {
   const [code, setCode] = useState('');
   const [errorCode, setErrorCode] = useState<string | null>(null);
 
+  const joined = async (state: CoupleState) => {
+    await settle(qc, ['couple'], state);
+    router.replace('/inizio/collega');
+  };
   const join = useMutation({
     mutationFn: (c: string) => api.post<CoupleState>('/api/couple/join', { code: c }),
-    onSuccess: (state) => {
-      qc.setQueryData(['couple'], state);
-      router.replace('/inizio/collega');
-    },
-    onError: (err, c) => {
+    onSuccess: joined,
+    onError: async (err, c) => {
       const e = err instanceof ApiError ? err.code : 'UNKNOWN';
       // One account, one space: explained on its own screen (maquette Marco).
       if (e === 'ALREADY_IN_COUPLE')
-        router.replace({ pathname: '/inizio/gia-in-coppia', params: { codice: c } });
-      else setErrorCode(e);
+        return router.replace({ pathname: '/inizio/gia-in-coppia', params: { codice: c } });
+      // The code of my own space: mine, or the one just joined when the first
+      // answer was lost on the way and the button was touched again.
+      if (e === 'OWN_INVITE') {
+        const mine = await api.get<CoupleState>('/api/couple').catch(() => null);
+        if (mine?.partner) return joined(mine);
+      }
+      setErrorCode(e);
     },
   });
 

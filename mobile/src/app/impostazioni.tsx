@@ -4,7 +4,7 @@
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../api/client';
@@ -127,6 +127,15 @@ export default function Impostazioni() {
         .catch(() => undefined);
     }, []),
   );
+
+  // The space is gone while I was asking to leave it: my departure went
+  // through, only its answer was lost. Same end as if it had arrived.
+  const alreadyOut = open === 'leave' && couple.data === null;
+  useEffect(() => {
+    if (!alreadyOut) return;
+    setOpen(null);
+    backToStart();
+  }, [alreadyOut]);
 
   // Opened from Noi, or from the closed space (the tabs are gone then).
   const goBack = () =>

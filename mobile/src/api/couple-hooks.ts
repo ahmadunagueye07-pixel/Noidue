@@ -1,10 +1,11 @@
 // Noi : projets, tappe, fondo, histoire du couple et cycle. Le cache
 // ['couple'] reste la seule source : chaque réponse du serveur le remplace.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { shareBody, type CycleData } from '../lib/cycle';
 import { prefs } from '../lib/storage';
 import { useSession } from '../state/session';
-import { ApiError } from './client';
+import { useSendMark } from './send-mark';
+import { settle } from './settle';
 import type { CoupleState, LifeProjectDTO, ProjectType } from './types';
 
 export const coupleKey = ['couple'] as const;
@@ -14,12 +15,13 @@ const projectPath = (id: string) => `/api/couple/projects/${encodeURIComponent(i
 const stepPath = (projectId: string, stepId: string) =>
   `${projectPath(projectId)}/steps/${encodeURIComponent(stepId)}`;
 
+type Projects = (ps: LifeProjectDTO[]) => LifeProjectDTO[];
+const withProjects = (fn: Projects) => (s: CoupleState | null | undefined) =>
+  s ? { ...s, projects: fn(s.projects) } : s;
+
 function useCoupleCache() {
   const qc = useQueryClient();
-  const projects = (fn: (ps: LifeProjectDTO[]) => LifeProjectDTO[]) =>
-    qc.setQueryData<CoupleState | null>(coupleKey, (s) =>
-      s ? { ...s, projects: fn(s.projects) } : s,
-    );
+  const projects = (fn: Projects) => settle<CoupleState | null>(qc, coupleKey, withProjects(fn));
   return {
     qc,
     projects,
@@ -29,6 +31,8 @@ function useCoupleCache() {
         ps.some((x) => x.id === p.id) ? ps.map((x) => (x.id === p.id ? p : x)) : [...ps, p],
       ),
     remove: (id: string) => projects((ps) => ps.filter((x) => x.id !== id)),
+    /** After a failure, what is really there: it may have arrived, or be gone meanwhile. */
+    reread: () => void qc.invalidateQueries({ queryKey: coupleKey }),
   };
 }
 
@@ -44,9 +48,15 @@ export interface NewProject {
 export function useAddProject() {
   const { api } = useSession();
   const cache = useCoupleCache();
+  const mark = useSendMark();
   return useMutation({
-    mutationFn: (input: NewProject) => api.post<LifeProjectDTO>('/api/couple/projects', input),
-    onSuccess: cache.put,
+    mutationFn: (input: NewProject) =>
+      api.post<LifeProjectDTO>('/api/couple/projects', { ...input, clientId: mark.of(input) }),
+    onSuccess: (p) => {
+      mark.arrived();
+      return cache.put(p);
+    },
+    onError: cache.reread,
   });
 }
 
@@ -63,10 +73,21 @@ export interface ProjectPatch {
 export function useUpdateProject() {
   const { api } = useSession();
   const cache = useCoupleCache();
+  const mark = useSendMark();
   return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: ProjectPatch }) =>
-      api.patch<LifeProjectDTO>(projectPath(id), patch),
-    onSuccess: cache.put,
+    /** `shown`: the total on the screen when the amount to add was typed. */
+    mutationFn: ({ id, patch, shown }: { id: string; patch: ProjectPatch; shown?: number }) =>
+      api.patch<LifeProjectDTO>(
+        projectPath(id),
+        patch.addCents === undefined
+          ? patch
+          : { ...patch, clientId: mark.of([id, patch, shown ?? null]) },
+      ),
+    onSuccess: (p, { patch }) => {
+      if (patch.addCents !== undefined) mark.arrived();
+      return cache.put(p);
+    },
+    onError: cache.reread,
   });
 }
 
@@ -76,6 +97,7 @@ export function useDeleteProject() {
   return useMutation({
     mutationFn: (id: string) => api.del<null>(projectPath(id)),
     onSuccess: (_r, id) => cache.remove(id),
+    onError: cache.reread,
   });
 }
 
@@ -88,10 +110,18 @@ export interface StepInput {
 export function useAddStep() {
   const { api } = useSession();
   const cache = useCoupleCache();
+  const mark = useSendMark();
   return useMutation({
-    mutationFn: ({ projectId, step }: { projectId: string; step: StepInput }) =>
-      api.post<LifeProjectDTO>(`${projectPath(projectId)}/steps`, step),
-    onSuccess: cache.put,
+    mutationFn: (v: { projectId: string; step: StepInput }) =>
+      api.post<LifeProjectDTO>(`${projectPath(v.projectId)}/steps`, {
+        ...v.step,
+        clientId: mark.of(v),
+      }),
+    onSuccess: (p) => {
+      mark.arrived();
+      return cache.put(p);
+    },
+    onError: cache.reread,
   });
 }
 
@@ -106,11 +136,10 @@ export function useUpdateStep() {
       patch: Partial<StepInput> & { done?: boolean };
     }) => api.patch<LifeProjectDTO>(stepPath(v.projectId, v.stepId), v.patch),
     onMutate: async ({ projectId, stepId, patch }) => {
-      await cache.qc.cancelQueries({ queryKey: coupleKey });
       const prev = cache.qc.getQueryData<CoupleState | null>(coupleKey);
       const done = patch.done;
       if (done !== undefined)
-        cache.projects((ps) =>
+        await cache.projects((ps) =>
           ps.map((p) =>
             p.id !== projectId
               ? p
@@ -121,6 +150,7 @@ export function useUpdateStep() {
     },
     onError: (_e, _v, ctx) => {
       if (ctx) cache.qc.setQueryData(coupleKey, ctx.prev);
+      cache.reread();
     },
     onSuccess: cache.put,
   });
@@ -133,17 +163,19 @@ export function useDeleteStep() {
     mutationFn: ({ projectId, stepId }: { projectId: string; stepId: string }) =>
       api.del<LifeProjectDTO>(stepPath(projectId, stepId)),
     onSuccess: cache.put,
+    onError: cache.reread,
   });
 }
 
 /** « Insieme da » and the city, at the top of Noi. */
+export type StoryPatch = { since?: string | null; city?: string | null };
+
 export function useSaveStory() {
   const { api } = useSession();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { since: string | null; city: string | null }) =>
-      api.patch<CoupleState>('/api/couple/settings', v),
-    onSuccess: (s) => qc.setQueryData(coupleKey, s),
+    mutationFn: (v: StoryPatch) => api.patch<CoupleState>('/api/couple/settings', v),
+    onSuccess: (s) => settle(qc, coupleKey, s),
   });
 }
 
@@ -157,28 +189,32 @@ export interface DateBody {
   date: string;
 }
 
-function useCoupleMutation<V>(call: (v: V) => Promise<CoupleState>) {
+function useCoupleMutation<V>(call: (v: V) => Promise<CoupleState>, arrived?: () => void) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: call,
-    onSuccess: (s: CoupleState) => qc.setQueryData(coupleKey, s),
-    // The partner changed the list meanwhile (a date gone, the 20 reached):
-    // show theirs, so the next touch works.
-    onError: (e: unknown) => {
-      if (e instanceof ApiError && (e.code === 'NOT_FOUND' || e.code === 'TOO_MANY_DATES'))
-        void qc.invalidateQueries({ queryKey: coupleKey });
+    onSuccess: (s: CoupleState) => {
+      arrived?.();
+      return settle(qc, coupleKey, s);
     },
+    // The partner changed the list meanwhile (a date gone, the 20 reached), or
+    // only the answer was lost: show what is there, so the next touch works.
+    onError: () => void qc.invalidateQueries({ queryKey: coupleKey }),
   });
 }
 
 export function useAddDate() {
   const { api } = useSession();
-  return useCoupleMutation((v: DateBody) => api.post<CoupleState>('/api/couple/dates', v));
+  const mark = useSendMark();
+  return useCoupleMutation(
+    (v: DateBody) => api.post<CoupleState>('/api/couple/dates', { ...v, clientId: mark.of(v) }),
+    () => mark.arrived(),
+  );
 }
 
 export function useUpdateDate() {
   const { api } = useSession();
-  return useCoupleMutation(({ id, ...v }: DateBody & { id: string }) =>
+  return useCoupleMutation(({ id, ...v }: Partial<DateBody> & { id: string }) =>
     api.patch<CoupleState>(datePath(id), v),
   );
 }
@@ -231,11 +267,10 @@ export function useSaveMyCycle() {
   });
 }
 
-function setShared(qc: ReturnType<typeof useQueryClient>, cycleShared: boolean) {
-  qc.setQueryData<CoupleState | null>(coupleKey, (s) =>
+const setShared = (qc: QueryClient, cycleShared: boolean) =>
+  settle<CoupleState | null>(qc, coupleKey, (s) =>
     s ? { ...s, me: { ...s.me, cycleShared } } : s,
   );
-}
 
 export function useShareCycle() {
   const { api } = useSession();
@@ -267,7 +302,7 @@ export function useClearMyCycle() {
     },
     onSuccess: () => {
       qc.setQueryData(cycleKey, null);
-      setShared(qc, false);
+      return setShared(qc, false);
     },
   });
 }

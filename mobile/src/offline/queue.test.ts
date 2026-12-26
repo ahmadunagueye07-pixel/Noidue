@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client';
-import { createOfflineQueue, type KeyValue, type QueueItem } from './queue';
+import { createOfflineQueue, sendWaiting, type KeyValue, type QueueItem } from './queue';
 
 function memoryKv(): KeyValue {
   const m = new Map<string, string>();
@@ -185,5 +185,44 @@ describe('createOfflineQueue', () => {
     broken = false;
     await q.enqueue(item('c2'));
     expect((await q.pending()).map((i) => i.clientId)).toEqual(['c2']);
+  });
+});
+
+describe('sendWaiting', () => {
+  it('what waits has left before the evening is read', async () => {
+    const steps: string[] = [];
+    const q = createOfflineQueue({
+      store: memoryKv(),
+      send: async (i) => {
+        await new Promise((r) => setTimeout(r, 5));
+        steps.push(`sent ${i.clientId}`);
+      },
+    });
+    await q.enqueue(item('c1'));
+    await sendWaiting(q, 1_000);
+    steps.push('read');
+    expect(steps).toEqual(['sent c1', 'read']);
+  });
+
+  it('nothing waits: nothing is asked of the network', async () => {
+    const send = vi.fn(async () => undefined);
+    await sendWaiting(createOfflineQueue({ store: memoryKv(), send }), 1_000);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('a send that never ends does not hold the reading back', async () => {
+    const q = createOfflineQueue({ store: memoryKv(), send: () => new Promise(() => undefined) });
+    await q.enqueue(item('c1'));
+    const t0 = Date.now();
+    await sendWaiting(q, 30);
+    expect(Date.now() - t0).toBeLessThan(500);
+  });
+
+  it('a phone whose storage fails still reads the evening', async () => {
+    const broken = {
+      pending: () => Promise.reject(new Error('disk')),
+      flush: () => Promise.reject(new Error('disk')),
+    };
+    await expect(sendWaiting(broken, 30)).resolves.toBeUndefined();
   });
 });

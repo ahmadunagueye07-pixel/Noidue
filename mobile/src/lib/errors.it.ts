@@ -7,6 +7,7 @@ export const DEFAULT_MESSAGE = 'Qualcosa non è andato. Riprova tra un attimo.';
 export const MESSAGES: Record<string, string> = {
   OFFLINE: 'Connessione assente o debole. Non abbiamo perso nulla: riprova tra un attimo.',
   SESSION_EXPIRED: 'Per sicurezza, accedi di nuovo.',
+  ACCOUNT_GONE: 'Questo account non esiste più.',
   SERVER: DEFAULT_MESSAGE,
   INVITE_NOT_FOUND:
     'Questo codice non ci risulta. Controllatelo insieme, oppure chiedi un nuovo invito.',

@@ -5,7 +5,7 @@
 // et lib/couple-dates.ts.
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   AppState,
@@ -101,8 +101,9 @@ import {
   storyLine,
   storyNumbers,
 } from '../../lib/noi';
+import { changed } from '../../lib/noi-forms';
 import { useLock } from '../../lock/LockGate';
-import { usePull, useShownError } from '../../state/live';
+import { useFreshOnFocus, usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { useSendTiPenso } from '../../state/ti-penso';
 import { colors } from '../../theme/colors';
@@ -110,7 +111,7 @@ import { colors } from '../../theme/colors';
 type Open =
   | { kind: 'project'; project: LifeProjectDTO | null }
   | { kind: 'step'; projectId: string; step: ProjectStepDTO | null }
-  | { kind: 'fund'; projectId: string }
+  | { kind: 'fund'; projectId: string; shown: LifeProjectDTO }
   | { kind: 'story' }
   | { kind: 'date'; date: CoupleDateDTO | null }
   | { kind: 'birthday' }
@@ -185,10 +186,11 @@ export default function Noi() {
   const dates = c?.dates ?? [];
   const opened = openId === undefined ? (projects[0]?.id ?? null) : openId;
   const shown = useShownError(couple);
+  useFreshOnFocus();
   const err = shown ?? today.error;
   const offline = codeOf(err) === 'OFFLINE' && !!err;
   const together = !!c && c.status !== 'WAITING' && !!partner;
-  const memories = useMemories(together);
+  const memories = useMemories({ enabled: together, watching: useIsFocused() });
   const album = memories.data?.enabled ? memories.data : null;
 
   const fail = (e: unknown) => toast.show(messageFor(codeOf(e)));
@@ -281,7 +283,7 @@ export default function Noi() {
 
   const savePatch = (id: string, patch: ProjectPatch, message: string) =>
     updateProject.mutate(
-      { id, patch },
+      { id, patch, ...(sheet?.kind === 'fund' ? { shown: sheet.shown.savedCents } : {}) },
       {
         onSuccess: () => {
           close();
@@ -310,8 +312,11 @@ export default function Noi() {
       },
       onError: fail,
     };
-    if (editing) updateDate.mutate({ id: editing.id, ...v }, handlers);
-    else addDate.mutate(v, handlers);
+    if (!editing) return addDate.mutate(v, handlers);
+    const { title, monthDay, year } = editing;
+    const patch = changed({ title, date: year ? `${year}-${monthDay}` : monthDay }, v);
+    if (patch) updateDate.mutate({ id: editing.id, ...patch }, handlers);
+    else close();
   };
 
   // ── Cycle ──
@@ -407,7 +412,7 @@ export default function Noi() {
               onMarkDone={(s) => markDone(p.id, s)}
               onStep={(s) => setSheet({ kind: 'step', projectId: p.id, step: s })}
               onAddStep={() => setSheet({ kind: 'step', projectId: p.id, step: null })}
-              onFund={() => setSheet({ kind: 'fund', projectId: p.id })}
+              onFund={() => setSheet({ kind: 'fund', projectId: p.id, shown: p })}
               onEdit={() => setSheet({ kind: 'project', project: p })}
               onHouse={
                 p.type === 'CASA' && house
@@ -569,23 +574,24 @@ export default function Noi() {
         me={me}
         partner={partner}
         busy={addStep.isPending || updateStep.isPending}
-        onSave={(input) => {
-          if (sheet?.kind !== 'step') return;
-          const { projectId, step } = sheet;
-          if (step)
-            return updateStep.mutate(
-              { projectId, stepId: step.id, patch: input },
-              {
-                onSuccess: () => {
-                  close();
-                  toast.show('Tappa aggiornata.');
-                },
-                onError: fail,
+        onUpdate={(patch) => {
+          if (sheet?.kind !== 'step' || !sheet.step) return;
+          updateStep.mutate(
+            { projectId: sheet.projectId, stepId: sheet.step.id, patch },
+            {
+              onSuccess: () => {
+                close();
+                toast.show('Tappa aggiornata.');
               },
-            );
+              onError: fail,
+            },
+          );
+        }}
+        onAdd={(input) => {
+          if (sheet?.kind !== 'step') return;
           const first = sheetProject?.steps.length === 0;
           addStep.mutate(
-            { projectId, step: input },
+            { projectId: sheet.projectId, step: input },
             {
               onSuccess: () => {
                 close();
@@ -621,6 +627,7 @@ export default function Noi() {
         open={sheet?.kind === 'fund'}
         onClose={close}
         project={sheetProject}
+        shown={sheet?.kind === 'fund' ? sheet.shown : null}
         busy={updateProject.isPending}
         onSave={(patch) => {
           if (!patch || !sheetProject) return close();

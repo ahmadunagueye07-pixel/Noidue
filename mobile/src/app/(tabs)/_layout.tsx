@@ -1,12 +1,13 @@
 // Barre d'onglets de la maquette : actif en terracotta, point doré dessous.
 // 4 onglets en V1 : le Chat de la maquette est gardé pour la V2.
 import { useQueryClient } from '@tanstack/react-query';
-import { Redirect } from 'expo-router';
+import { Redirect, useIsFocused } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/tabs';
 import type { Icon } from 'phosphor-react-native';
 import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LIVE_MS } from '../../api/retry';
 import { Feather, InfinityLoop, PuzzlePiece, SunHorizon } from '../../components/icons';
 import { playHearts } from '../../components/cuori';
 import { useToast } from '../../components/inizio';
@@ -86,7 +87,9 @@ export default function TabsLayout() {
   const toast = useToast({ bottom: barRoom(insets.bottom, useWide()) });
   const { data: known } = useCouple();
   const alone = known?.status === 'WAITING' && !known.closed;
-  const couple = useCouple(alone ? { poll: WAITING_POLL_MS } : {});
+  // Then as long as the tabs are on screen: a project, a date, a departure.
+  const here = useIsFocused();
+  const couple = useCouple({ poll: here && (alone ? WAITING_POLL_MS : LIVE_MS) });
 
   // The partner has just joined: every tab opens, wherever the person is.
   const wasAlone = useRef(alone);

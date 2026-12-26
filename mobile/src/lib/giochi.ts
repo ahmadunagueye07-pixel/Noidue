@@ -151,7 +151,8 @@ export function sfidaView(v: GiochiDTO): SfidaView {
   const today = days.includes(v.day);
   const won = done >= target;
   // Won or not started: the count alone (the card's corner already says « Fino a domenica »).
-  let line = `${done} ${done === 1 ? u.one : u.many} su ${target}`;
+  // Never « 0 mattine su » and « 3 » alone on the next line.
+  let line = `${done} ${done === 1 ? u.one : u.many} su ${target}`.replace(/ /g, '\u00a0');
   if (!won && today) line += ` · ${u.today}`;
   else if (!won && done) line += ` · ${u.first}, ${GIORNI[utc(days[0]!).getUTCDay()]}`;
   return {
