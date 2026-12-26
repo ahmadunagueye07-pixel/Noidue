@@ -7,7 +7,7 @@ import { prisma } from '@/lib/server/prisma';
 import { CoupleError, getCoupleState, PROJECT_TYPES } from './couple';
 import { isCalendarDate } from './day';
 import { projectsInclude, toProjectDTO } from './project-dto';
-import { initialSteps, VICINI } from './project-templates';
+import { initialSteps, VERSO } from './project-templates';
 import { enqueuePush } from './push';
 import type { CoupleState, LifeProjectDTO, ProjectType } from './types';
 
@@ -352,7 +352,7 @@ export async function updateStep(
         kind: 'project_step',
         dedupeKey: `step:${stepId}`,
         nome: m.me.firstName,
-        vars: { vicini: VICINI[step.project.type as ProjectType] ?? VICINI.ALTRO },
+        vars: { verso: VERSO[step.project.type as ProjectType] ?? VERSO.ALTRO },
         scheduledAt: now,
       });
   });

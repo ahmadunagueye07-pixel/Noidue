@@ -5,7 +5,8 @@ import { prisma } from '@/lib/server/prisma';
 import { createLogger } from '@/lib/server/logger';
 import { LATEST_RITUAL } from './couple';
 import { coupleDay, localTime } from './day';
-import { enqueuePush } from './push';
+import { enqueuePush, ritualCopy } from './push';
+import { PAUSE_AFTER, callsTonight, daysAway, inTheHabit, lastSigns } from './rhythm';
 import { ensureQuestion } from './ritual';
 import { effectiveRitualTime } from './ritual-time';
 
@@ -212,6 +213,8 @@ export async function drainPushJobs(
 /**
  * Evening clock, run every 5 minutes: the ritual push at the couple's time,
  * then one reminder at 22:30 for whoever has not answered. Nothing after 23:30.
+ * Who has already answered is left alone, and a couple on a break hears less
+ * and less (rhythm.ts).
  *
  * Scales with the evening, not the user base: couples are fetched per time
  * zone and only once their ritual time has passed, and the "already sent?"
@@ -260,46 +263,71 @@ export async function runRitualTick(
       ).map((j) => j.dedupeKey),
     );
 
-    for (const c of pairs) {
-      const todo = c.members.filter((m) => !sent.has(ritualKey(c.id, m.userId)));
-      if (todo.length === 0) continue;
-      await ensureQuestion(c.id, day);
+    // Couples who may still have something to hear tonight.
+    const open = pairs.filter((c) =>
+      c.members.some(
+        (m) =>
+          !sent.has(ritualKey(c.id, m.userId)) ||
+          (t >= REMINDER_AT && !sent.has(reminderKey(c.id, m.userId))),
+      ),
+    );
+    if (open.length === 0) continue;
+    const ids = open.map((c) => c.id);
+    const [answers, signs] = await Promise.all([
+      prisma.answer.findMany({
+        where: { coupleId: { in: ids }, day },
+        select: { coupleId: true, userId: true },
+      }),
+      lastSigns(ids, day),
+    ]);
+    const answered = new Set(answers.map((a) => `${a.coupleId}:${a.userId}`));
+    const begun = new Set(answers.map((a) => a.coupleId));
+
+    for (const c of open) {
+      const other = (userId: string) => c.members.find((x) => x.userId !== userId)!;
+      const away = (m: { userId: string; joinedAt: Date }) =>
+        daysAway(signs.get(m.userId), coupleDay(m.joinedAt, timezone), day);
+
+      // Once one of them has answered, the other has just been told
+      // (« Tocca a te »): the evening call would only repeat it.
+      const todo = c.members.filter(
+        (m) => !begun.has(c.id) && !sent.has(ritualKey(c.id, m.userId)) && callsTonight(away(m)),
+      );
+      if (todo.length > 0) await ensureQuestion(c.id, day);
       for (const m of todo) {
+        const nome = other(m.userId).user.firstName;
         await enqueuePush(prisma, {
           userId: m.userId,
           kind: 'ritual',
           dedupeKey: ritualKey(c.id, m.userId),
+          nome,
+          copy: ritualCopy(day, nome),
           scheduledAt: now,
         });
         ritual++;
       }
-    }
 
-    if (t < REMINDER_AT) continue;
-    const pending = pairs.filter(
-      (c) =>
-        t >= reminderTimeFor(effectiveRitualTime(c, day)) &&
-        c.members.some((m) => !sent.has(reminderKey(c.id, m.userId))),
-    );
-    if (pending.length === 0) continue;
-    const answers = await prisma.answer.findMany({
-      where: { coupleId: { in: pending.map((c) => c.id) }, day },
-      select: { coupleId: true, userId: true },
-    });
-    const answered = new Set(answers.map((a) => `${a.coupleId}:${a.userId}`));
-    for (const c of pending) {
+      if (t < REMINDER_AT || t < reminderTimeFor(effectiveRitualTime(c, day))) continue;
+      const habit = inTheHabit(
+        c.members.map((m) => signs.get(m.userId)),
+        c.startedAt,
+        day,
+      );
       for (const m of c.members) {
         const key = reminderKey(c.id, m.userId);
         if (sent.has(key) || answered.has(`${c.id}:${m.userId}`)) continue;
-        const other = c.members.find((x) => x.userId !== m.userId)!;
+        // Someone on a break has already had one notification tonight, at most.
+        if (away(m) > PAUSE_AFTER) continue;
+        const waiting = answered.has(`${c.id}:${other(m.userId).userId}`);
+        if (!waiting && !habit) continue;
         await enqueuePush(
           prisma,
-          answered.has(`${c.id}:${other.userId}`)
+          waiting
             ? {
                 userId: m.userId,
                 kind: 'reminder',
                 dedupeKey: key,
-                nome: other.user.firstName,
+                nome: other(m.userId).user.firstName,
                 scheduledAt: now,
               }
             : { userId: m.userId, kind: 'flame_risk', dedupeKey: key, scheduledAt: now },
@@ -348,6 +376,8 @@ export async function runMorningTick(deps: { now?: Date } = {}): Promise<{ morni
       },
       select: {
         userId: true,
+        joinedAt: true,
+        coupleId: true,
         user: { select: { morningMoodTime: true } },
         couple: {
           select: { members: { select: { userId: true, user: { select: { firstName: true } } } } },
@@ -361,7 +391,8 @@ export async function runMorningTick(deps: { now?: Date } = {}): Promise<{ morni
         t < addMinutes(m.user.morningMoodTime ?? '99:99', MORNING_WINDOW_MIN),
     );
     if (due.length === 0) continue;
-    const [moods, sent] = await Promise.all([
+    const [signs, moods, sent] = await Promise.all([
+      lastSigns([...new Set(due.map((m) => m.coupleId))], day),
       prisma.mood.findMany({
         where: { day, userId: { in: due.map((m) => m.userId) } },
         select: { userId: true },
@@ -374,6 +405,9 @@ export async function runMorningTick(deps: { now?: Date } = {}): Promise<{ morni
     const skip = new Set([...moods.map((m) => key(m.userId)), ...sent.map((j) => j.dedupeKey)]);
     for (const m of due) {
       if (skip.has(key(m.userId))) continue;
+      // Paused after a week without a sign; back with the first one.
+      if (daysAway(signs.get(m.userId), coupleDay(m.joinedAt, timezone), day) > PAUSE_AFTER)
+        continue;
       const partner = m.couple.members.find((x) => x.userId !== m.userId);
       morning += await enqueuePush(prisma, {
         userId: m.userId,

@@ -54,7 +54,7 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
     body: 'Guarda il vostro cielo di stasera.',
   },
   ti_penso: { title: '{nome} ti pensa', body: '♥' },
-  project_step: { title: '{nome} ha completato una tappa', body: 'Siete più vicini {vicini}.' },
+  project_step: { title: '{nome} ha completato una tappa', body: 'Un passo in più verso {verso}.' },
   ritual_time: { title: '{nome} ha spostato la domanda della sera', body: '{quando} alle {ora}.' },
   morning_mood: {
     title: 'Che tempo fa, stamattina?',
@@ -62,7 +62,7 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
   },
   partner_joined: {
     title: '{nome} è con te su Noidue',
-    body: 'Il vostro spazio è aperto, per tutti e due.',
+    body: 'Il vostro spazio è aperto: la prima domanda arriva la sera.',
   },
   partner_left: {
     title: '{nome} ha lasciato lo spazio di coppia',
@@ -72,7 +72,7 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
     title: 'Il vostro spazio su Noidue si è chiuso',
     body: '{nome} ha eliminato il suo account.',
   },
-  journey_step: { title: '{nome} ha segnato la tappa di stasera', body: 'Fatta, per tutti e due.' },
+  journey_step: { title: '{nome} ha segnato la tappa di stasera', body: 'Fatta, per voi due.' },
   partner_reacted: {
     title: '{nome} ha reagito alla tua risposta',
     body: 'Guarda la sua reazione.',
@@ -115,6 +115,31 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
   },
 };
 
+/**
+ * The evening call, said in another way every evening: the same sentence at
+ * the same time every day stops being read. Never the question itself, which
+ * could be read on a locked screen. The first one is the example shown in the
+ * app before the permission.
+ */
+const RITUAL_COPY: readonly { title: string; body: string }[] = [
+  PUSH_COPY.ritual,
+  { title: 'Due minuti per voi due', body: 'La domanda di stasera vi aspetta.' },
+  { title: 'Tu e {nome}, stasera', body: "C'è una domanda nuova, la stessa per voi due." },
+  { title: 'Una domanda, due risposte', body: 'Si aprono solo quando ci sono entrambe.' },
+  { title: "Com'è andata la giornata?", body: 'Chiudetela insieme, con la domanda di stasera.' },
+  { title: 'Chissà che cosa risponderà {nome}', body: 'La domanda di stasera è appena arrivata.' },
+  { title: 'Il vostro momento della sera', body: 'Due minuti qui, poi la serata è tutta vostra.' },
+  { title: 'Un altro pezzetto di voi due', body: 'La domanda di stasera è pronta.' },
+  { title: 'Ovunque siate, stasera', body: 'La domanda è la stessa, per te e per {nome}.' },
+  { title: 'È arrivata la vostra domanda', body: "C'è tempo fino a mezzanotte, senza fretta." },
+];
+
+/** The words of the evening call of `day`, the same for both partners. */
+export function ritualCopy(day: string, nome: string | null): { title: string; body: string } {
+  const usable = RITUAL_COPY.filter((c) => nome?.trim() || !`${c.title}${c.body}`.includes('{'));
+  return usable[Math.floor(Date.parse(`${day}T12:00:00Z`) / 86_400_000) % usable.length]!;
+}
+
 /** Screen the app opens when the notification is tapped. */
 const TARGET: Record<PushKind, 'domanda' | 'oggi' | 'noi' | 'giochi'> = {
   ritual: 'domanda',
@@ -150,6 +175,8 @@ export interface EnqueuePushInput {
   nome?: string | null;
   /** Other `{placeholders}` of the copy (never an answer, a message or a step title). */
   vars?: Record<string, string>;
+  /** Other words than PUSH_COPY's for this kind (`ritualCopy`). */
+  copy?: { title: string; body: string };
   /**
    * Not before this instant: the caller's own clock (`now`), so a job
    * queued under an injected clock is due under that same clock.
@@ -165,7 +192,7 @@ type PushTx = Pick<Prisma.TransactionClient, 'pushJob'>;
  * Returns 1 when queued, 0 when the dedupe key was already used.
  */
 export async function enqueuePush(tx: PushTx, input: EnqueuePushInput): Promise<number> {
-  const copy = PUSH_COPY[input.kind];
+  const copy = input.copy ?? PUSH_COPY[input.kind];
   const nome = input.nome?.trim() || 'Il tuo partner';
   const fill = (t: string): string =>
     Object.entries({ nome, ...input.vars }).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, v), t);

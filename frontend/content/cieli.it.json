@@ -2,7 +2,7 @@
   "daRivedere": true,
   "cieli": {
     "FELICE|FELICE": {
-      "testo": "Sole pieno, per tutti e due",
+      "testo": "Sole pieno, per voi due",
       "icona": "sun"
     },
     "FELICE|PIOVOSO": {
@@ -22,7 +22,7 @@
       "icona": "cloud-lightning"
     },
     "PIOVOSO|PIOVOSO": {
-      "testo": "Pioggia per tutti e due: tè caldo e poche parole",
+      "testo": "Pioggia per voi due: tè caldo e poche parole",
       "icona": "cloud-rain"
     },
     "PIOVOSO|SERENO": {
@@ -34,11 +34,11 @@
       "icona": "cloud-rain"
     },
     "PIOVOSO|TEMPESTOSO": {
-      "testo": "Pioggia e tuoni: restate vicini",
+      "testo": "Pioggia e tuoni: statevi accanto",
       "icona": "cloud-lightning"
     },
     "SERENO|SERENO": {
-      "testo": "Sereno per tutti e due",
+      "testo": "Sereno, per voi due",
       "icona": "sun"
     },
     "SERENO|STANCO": {
@@ -50,7 +50,7 @@
       "icona": "cloud-lightning"
     },
     "STANCO|STANCO": {
-      "testo": "Nuvoloso: stasera si va piano e vicini",
+      "testo": "Nuvoloso: stasera si va piano, mano nella mano",
       "icona": "cloud"
     },
     "STANCO|TEMPESTOSO": {

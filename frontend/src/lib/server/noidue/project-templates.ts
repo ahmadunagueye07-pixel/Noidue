@@ -22,15 +22,15 @@ export const STEP_TEMPLATES: Record<ProjectType, readonly string[]> = {
   ALTRO: [],
 };
 
-/** « Siete più vicini … » — celebration line and push body. */
-export const VICINI: Record<ProjectType, string> = {
-  MATRIMONIO: 'al vostro matrimonio',
-  VIAGGIO: 'al vostro viaggio',
-  CASA: 'a casa vostra',
-  BEBE: 'al vostro bebè',
-  STUDI: 'al vostro traguardo',
-  NUOVA_VITA: 'alla vostra nuova vita',
-  ALTRO: 'al vostro progetto',
+/** « Un passo in più verso … » — celebration line and push body. */
+export const VERSO: Record<ProjectType, string> = {
+  MATRIMONIO: 'il vostro matrimonio',
+  VIAGGIO: 'il vostro viaggio',
+  CASA: 'casa vostra',
+  BEBE: 'il vostro bebè',
+  STUDI: 'il vostro traguardo',
+  NUOVA_VITA: 'la vostra nuova vita',
+  ALTRO: 'il vostro progetto',
 };
 
 /** Steps a new project starts with: the couple's own first step, then the template. */

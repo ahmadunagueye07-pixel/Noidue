@@ -40,7 +40,7 @@ describeDb('mood', () => {
     const b = await moodBlock(await loadCoupleContext(g), '2026-12-15');
     expect(b.week.map((d) => d.label)).toEqual(['LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB', 'DOM']);
     expect(b.week.filter((d) => d.isToday).map((d) => d.day)).toEqual(['2026-12-15']);
-    expect(b.week[1]!.sky).toEqual({ testo: 'Sereno per tutti e due', icona: 'sun' });
+    expect(b.week[1]!.sky).toEqual({ testo: 'Sereno, per voi due', icona: 'sun' });
     expect(b.week[0]!.sky).toBeNull();
   });
 

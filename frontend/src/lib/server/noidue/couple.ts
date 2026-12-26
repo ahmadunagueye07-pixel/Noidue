@@ -188,7 +188,7 @@ export async function createCouple(userId: string, now = new Date()): Promise<Co
       data: {
         inviteCode,
         inviteExpiresAt: new Date(now.getTime() + INVITE_TTL_MS),
-        members: { create: { userId } },
+        members: { create: { userId, joinedAt: now } },
       },
       include: coupleInclude,
     });
@@ -301,7 +301,7 @@ function joinTx(userId: string, code: string, now: Date): Promise<string> {
         });
         await tx.couple.delete({ where: { id: mine.coupleId } });
       }
-      await tx.coupleMember.create({ data: { coupleId: target.id, userId } });
+      await tx.coupleMember.create({ data: { coupleId: target.id, userId, joinedAt: now } });
       // A shared cycle was agreed with one partner: it never follows into a
       // new space (coming back to the same one keeps nothing either: leaving
       // already cleared it).

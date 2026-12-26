@@ -214,7 +214,7 @@ describeDb('life projects', () => {
     expect(jobs).toHaveLength(1);
     expect(jobs[0]!.userId).toBe(m);
     expect(jobs[0]!.title).toBe('Giulia ha completato una tappa');
-    expect(jobs[0]!.body).toBe('Siete più vicini al vostro matrimonio.');
+    expect(jobs[0]!.body).toBe('Un passo in più verso il vostro matrimonio.');
     expect(jobs[0]!.body).not.toContain(step.title);
   });
 

@@ -38,7 +38,7 @@ export const GAMES: readonly Game[] = [
     'rose',
     5,
     ['Divertenti', 'Profondi'],
-    'Dieci domande: cinque su di te, cinque su chi ami. Rispondete ognuno per conto suo, poi scoprite insieme quante ne avete indovinate.',
+    'Dieci domande: cinque su di te, cinque su chi ami. Rispondete senza consultarvi, poi scoprite insieme quante ne avete indovinate.',
   ),
   G(
     'disegna',
@@ -56,7 +56,7 @@ export const GAMES: readonly Game[] = [
     'rose',
     5,
     ['Divertenti'],
-    'Scrivete tre cose su di voi: due vere e una inventata. Poi ognuno va a caccia della bugia.',
+    'Scrivete tre cose su di voi: due vere e una inventata. Poi si va a caccia della bugia.',
   ),
   G(
     'casa',
@@ -120,7 +120,7 @@ export const GAMES: readonly Game[] = [
     'sage',
     10,
     ['Torridi'],
-    'Scrivete in segreto tre desideri. Poi li aprite insieme, e ognuno ne sceglie uno da realizzare.',
+    'Scrivete in segreto tre desideri. Poi li aprite insieme, e ne scegliete uno a testa da realizzare.',
     true,
   ),
 ];
