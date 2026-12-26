@@ -1,6 +1,13 @@
 // Écran Noi : ce qu'on affiche, calculé ici (pur, testé) — l'écran ne fait
 // que le rendre. Les phrases restent neutres : on ne connaît pas les genres.
-import type { LifeProjectDTO, MoodBlock, Partner, ProjectType, WeekDay } from '../api/types';
+import type {
+  LifeProjectDTO,
+  MoodBlock,
+  Partner,
+  ProjectType,
+  TodayDTO,
+  WeekDay,
+} from '../api/types';
 import { togetherLabel } from './countdown';
 import { inDays, nextStart, type CycleData } from './cycle';
 import { daysBetween, parseDateInput, shortItalianDate, toDateInput } from './dates';
@@ -10,18 +17,18 @@ import { isLow, MOOD_LABEL } from './moods';
 // ── Projets ────────────────────────────────────────────────────────────────
 
 /** Même texte que la notification envoyée au partenaire (serveur, project-templates.ts). */
-const VICINI: Record<ProjectType, string> = {
-  MATRIMONIO: 'al vostro matrimonio',
-  VIAGGIO: 'al vostro viaggio',
-  CASA: 'a casa vostra',
-  BEBE: 'al vostro bebè',
-  STUDI: 'al vostro traguardo',
-  NUOVA_VITA: 'alla vostra nuova vita',
-  ALTRO: 'al vostro progetto',
+const VERSO: Record<ProjectType, string> = {
+  MATRIMONIO: 'il vostro matrimonio',
+  VIAGGIO: 'il vostro viaggio',
+  CASA: 'casa vostra',
+  BEBE: 'il vostro bebè',
+  STUDI: 'il vostro traguardo',
+  NUOVA_VITA: 'la vostra nuova vita',
+  ALTRO: 'il vostro progetto',
 };
 
 export function celebrationText(type: ProjectType): string {
-  return `Tappa completata · Siete più vicini ${VICINI[type]}`;
+  return `Tappa completata · Un passo in più verso ${VERSO[type]}`;
 }
 
 export interface Progress {
@@ -169,6 +176,46 @@ export function storyLine(since: string | null, city: string | null, today: stri
     (x): x is string => !!x,
   );
   return parts.length ? parts.join(' · ') : null;
+}
+
+/** 1046 → « 1.046 », as Italians write it. */
+const count = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+
+export interface StoryNumber {
+  n: string;
+  label: string;
+}
+
+/**
+ * The couple in three numbers, once a first evening is done: before that, and
+ * for a flame that is out, there is nothing to count and nothing to blame.
+ */
+export function storyNumbers(
+  t: Pick<TodayDTO, 'day' | 'couple' | 'flame'>,
+  since: string | null,
+): StoryNumber[] {
+  const { daysTogether, evenings } = t.couple;
+  if (evenings === 0) return [];
+  const days = since ? Math.max(1, daysBetween(since, t.day)) : daysTogether;
+  const flame = t.flame?.days ?? 0;
+  const of = (n: number, one: string, many: string) => ({
+    n: count(n),
+    label: n === 1 ? one : many,
+  });
+  return [
+    since
+      ? of(days, 'giorno insieme', 'giorni insieme')
+      : of(days, 'giorno su Noidue', 'giorni su Noidue'),
+    of(evenings, 'serata condivisa', 'serate condivise'),
+    ...(flame > 0 ? [of(flame, 'giorno di fiamma', 'giorni di fiamma')] : []),
+  ];
+}
+
+/** The way back to the evenings already lived, among the memories. */
+export function eveningsLine(evenings: number): string {
+  return evenings === 1
+    ? 'La prima è già qui, da rileggere quando volete.'
+    : `${count(evenings)}, da rileggere quando volete.`;
 }
 
 export interface CycleView {

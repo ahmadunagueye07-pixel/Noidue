@@ -264,7 +264,7 @@ export function RitualHero({
           accessible
           accessibilityLabel={
             here.me && here.partner
-              ? 'Oggi ci siete tutti e due'
+              ? `Oggi ci siete, tu e ${partner}`
               : here.me
                 ? `Oggi manca solo ${partner}`
                 : here.partner
@@ -378,7 +378,7 @@ export function DiscoverCard({
         accessibilityLiveRegion="polite"
         style={[styles.heroTitle, styles.centered, { fontSize: 29, lineHeight: 34 }]}
       >
-        {'Avete risposto\ntutti e due.'}
+        {'Le vostre risposte\nsono pronte.'}
       </Text>
       <Text style={styles.asked}>{`«${question}»`}</Text>
       <Text style={[styles.heroLine, styles.centered]}>

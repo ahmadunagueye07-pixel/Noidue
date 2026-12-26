@@ -193,7 +193,7 @@ export function ProjectSheet({
       {project ? (
         <ConfirmDelete
           label="Elimina il progetto"
-          question={`Eliminare «${project.title}»? Tappe e fondo spariscono per tutti e due.`}
+          question={`Eliminare «${project.title}»? Tappe e fondo spariscono da entrambi i telefoni.`}
           onConfirm={() => onDelete(project.id)}
         />
       ) : null}
@@ -351,7 +351,7 @@ export function FundSheet({
   return (
     <Sheet open={open} onClose={onClose} title={exists ? 'Il vostro fondo' : 'Apri un fondo'}>
       <Text style={sheet.sub}>
-        {exists ? fundLine(project) : "Mettete da parte, un po' alla volta. Lo vedete tutti e due."}
+        {exists ? fundLine(project) : "Mettete da parte, un po' alla volta. Il fondo è di voi due."}
       </Text>
       <View style={f.fields}>
         {correcting ? (
@@ -367,7 +367,7 @@ export function FundSheet({
           />
         ) : (
           <Field
-            label="Aggiungete (€)"
+            label="Da aggiungere (€)"
             value={add}
             onChangeText={(v) => {
               setAdd(v);
@@ -445,7 +445,7 @@ export function StorySheet({
 
   return (
     <Sheet open={open} onClose={onClose} title="La vostra storia">
-      <Text style={sheet.sub}>In cima a Noi, per tutti e due.</Text>
+      <Text style={sheet.sub}>In cima a Noi, per voi due.</Text>
       <View style={f.fields}>
         <Field
           label="Insieme dal"

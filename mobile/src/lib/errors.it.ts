@@ -23,7 +23,7 @@ export const MESSAGES: Record<string, string> = {
   NOT_YET: 'La domanda di stasera non è ancora arrivata.',
   PREMIUM_REQUIRED: 'Questo gioco fa parte di Premium.',
   OUT_OF_ORDER: 'Prima servono le due parti: riprova tra un attimo.',
-  ALREADY_SEALED: 'La tua risposta è già custodita.',
+  ALREADY_SEALED: 'La tua risposta è già al sicuro.',
   INVALID_DAY: 'Questa domanda è passata: ce ne sarà una nuova stasera.',
   INVALID_INPUT: 'Qualcosa non torna. Controlla e riprova.',
   TEST_CODE_INVALID: 'Codice di prova non corretto. Controllalo e riprova.',

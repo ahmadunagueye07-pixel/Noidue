@@ -340,7 +340,7 @@ function PlayDrawing({ p, names, draft, onDraft, onSeal, sealing, notice, onClos
         <TimerPill
           text={
             timer.over
-              ? 'Tempo. Un ultimo tocco, se serve'
+              ? 'Tempo scaduto. Un ultimo tocco, se serve'
               : timer.running
                 ? clock(timer.left)
                 : 'Due minuti, dal primo tratto'

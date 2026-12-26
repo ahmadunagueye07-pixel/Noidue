@@ -45,8 +45,8 @@ const ONE_PHONE = new Set(['ricordi', 'sfida']);
 
 /** What comes before « Iniziamo » in a Torrido: nobody is asked twice, or alone. */
 const CONSENT: Record<string, { note: string; go: string }> = {
-  sfida: { note: 'Solo se ne avete voglia tutti e due.', go: 'Sì, tutti e due' },
-  desideri: { note: 'Si apre solo se avete voglia di giocare tutti e due.', go: 'Iniziamo' },
+  sfida: { note: "Solo se ne avete voglia tutt'e due.", go: 'Sì, ci stiamo' },
+  desideri: { note: "Si apre solo se ne avete voglia tutt'e due.", go: 'Iniziamo' },
 };
 
 /** The short card of a game: the rule in a few words, how long, « Iniziamo ». */
@@ -76,7 +76,7 @@ export function GameSheet({
   const how = partita
     ? partitaLine(partita, partner)
     : g && !ONE_PHONE.has(g.id)
-      ? `Ognuno gioca sul suo telefono, quando vuole. Appena hai finito, avvisiamo ${partner}.`
+      ? `Giocate dai vostri telefoni, quando volete. Appena hai finito, avvisiamo ${partner}.`
       : null;
   return (
     <Sheet open={!!g} onClose={onClose} title={g?.name ?? ''}>
@@ -215,7 +215,7 @@ export function PremiumSheet({ open, onClose }: { open: boolean; onClose: () => 
     >
       {[
         'Tutti i 10 giochi, anche i Torridi',
-        'Lo paga uno, vale per tutti e due',
+        'Un solo abbonamento, vale per voi due',
         'Disdite quando volete',
       ].map((t) => (
         <View key={t} style={styles.perk}>
@@ -261,7 +261,7 @@ export function PremiumSheet({ open, onClose }: { open: boolean; onClose: () => 
         <View style={{ marginTop: 14 }}>
           <Notice
             icon={LockSimple}
-            text="L'abbonamento si attiva con la pubblicazione sui negozi. In questa versione di prova i giochi Torridi restano chiusi."
+            text="L'abbonamento arriva quando Noidue sarà sugli store. In questa versione di prova i giochi Torridi restano chiusi."
           />
         </View>
       ) : null}
@@ -271,7 +271,7 @@ export function PremiumSheet({ open, onClose }: { open: boolean; onClose: () => 
         style={{ marginTop: 16 }}
       />
       <Text style={styles.legal}>
-        {`Pagamento con ${store}. Disdite quando volete, anche durante la prova.`}
+        {`Pagamento tramite ${store}. Disdite quando volete, anche durante la prova.`}
       </Text>
       <TextButton
         label="Non ora"

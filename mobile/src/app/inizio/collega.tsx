@@ -173,7 +173,7 @@ export default function Collega() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
-      {/* The invited partner's « siete collegati » stands alone (maquette Marco). */}
+      {/* The invited partner's « ora siete in due » stands alone (maquette Marco). */}
       <StepHeader
         step={2}
         back={c?.status !== 'COMPLETE'}
@@ -244,7 +244,7 @@ function Waiting(props: {
         </View>
         <H1 center style={{ marginTop: 30 }}>{`In attesa ${diPartner(props.partner)}…`}</H1>
         <Lead center style={{ maxWidth: 300 }}>
-          {`L'invito è partito su WhatsApp. Appena ${name} entra, il vostro spazio si apre per tutti e due.`}
+          {`L'invito è partito su WhatsApp. Appena ${name} entra, il vostro spazio si apre.`}
         </Lead>
         <Text style={styles.reserve}>
           Codice di riserva: <Text style={styles.reserveCode}>{props.code}</Text>
@@ -259,7 +259,7 @@ function Waiting(props: {
 }
 
 function Joined({ me, partner, joiner }: { me: string; partner: string; joiner: boolean }) {
-  const title = me && partner ? `${me} e ${partner}, siete collegati.` : 'Siete collegati.';
+  const title = me && partner ? `${me} e ${partner}, ora siete in due.` : 'Ora siete in due.';
   return (
     <>
       <View style={[styles.center, { paddingBottom: 24 }]}>

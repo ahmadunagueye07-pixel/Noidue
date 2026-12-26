@@ -39,7 +39,7 @@ export function StepHeader({
   step: 1 | 2 | 3 | 4;
   of?: 3 | 4;
   back?: boolean;
-  /** Garde la place sans rien montrer (« siete collegati »). */
+  /** Garde la place sans rien montrer (« ora siete in due »). */
   hidden?: boolean;
 }) {
   const insets = useSafeAreaInsets();

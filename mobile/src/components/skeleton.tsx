@@ -26,7 +26,7 @@ export function SlowNote() {
         color: colors.soft,
       }}
     >
-      {slow ? 'La connessione è un po’ lenta: ancora un attimo.' : ''}
+      {slow ? "La connessione è un po' lenta: ancora un attimo." : ''}
     </Text>
   );
 }

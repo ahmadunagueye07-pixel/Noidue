@@ -1,7 +1,7 @@
 // Cartes de l'écran Noi (maquette « La météo à deux et les projets d'une vie ») :
 // en-tête, météo à deux, semaine, projets, cartes pratiques.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Icon } from 'phosphor-react-native';
 import type {
@@ -27,6 +27,7 @@ import {
   type CycleView,
   type OwnerTone,
   type Progress,
+  type StoryNumber,
 } from '../lib/noi';
 import { colors } from '../theme/colors';
 import {
@@ -112,11 +113,14 @@ export function SettingsGear({ onPress }: { onPress: () => void }) {
 export function NoiHeader({
   names,
   line,
+  numbers,
   onStory,
   onSettings,
 }: {
   names: string;
   line: string | null;
+  /** Days, evenings, flame; empty on the first days. */
+  numbers: StoryNumber[];
   onStory: () => void;
   onSettings: () => void;
 }) {
@@ -140,6 +144,20 @@ export function NoiHeader({
           <Text style={st.storyAdd}>Aggiungete la data del vostro inizio</Text>
         )}
       </Pressable>
+      {numbers.length ? (
+        <View
+          accessible
+          accessibilityLabel={numbers.map((x) => `${x.n} ${x.label}`).join(', ')}
+          style={st.numbers}
+        >
+          {numbers.map((x, i) => (
+            <View key={x.label} style={[st.number, i > 0 && st.numberRule]}>
+              <Text style={st.numberValue}>{x.n}</Text>
+              <Text style={st.numberLabel}>{x.label}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -167,6 +185,8 @@ function MoodPills({
   partnerOf?: string;
 }) {
   const readOnly = partnerOf !== undefined;
+  // On the narrowest phones « Piovoso » and « Tempestoso » would touch.
+  const small = useWindowDimensions().width < 350;
   return (
     <View
       style={st.pills}
@@ -204,6 +224,7 @@ function MoodPills({
               numberOfLines={1}
               style={[
                 st.pillText,
+                small && { fontSize: 10 },
                 on
                   ? { fontFamily: 'Nunito_800ExtraBold', color: colors.bordeaux }
                   : { fontFamily: readOnly ? 'Nunito_600SemiBold' : 'Nunito_700Bold' },
@@ -258,7 +279,9 @@ function Gestures({
         style={[st.gestureBox, { marginTop: 12, padding: 16, borderColor: 'rgba(201,168,106,.5)' }]}
       >
         <Text style={st.gestureHero}>{`Un piccolo gesto per ${partner}:`}</Text>
-        <Text style={st.gestureSub}>Oggi siete giù tutti e due. Basta poco, e niente fretta.</Text>
+        <Text style={st.gestureSub}>
+          Oggi è una giornata così, per voi due. Basta poco, e niente fretta.
+        </Text>
         <View style={{ marginTop: 12, gap: 8 }}>
           {items.map(({ label, icon: I, onPress }) => (
             <Pressable
@@ -775,9 +798,9 @@ export function SectionHead({
 }: {
   title: string;
   /** What a screen reader says for « Aggiungi ». */
-  addLabel: string;
-  /** null: no room left, no button. */
-  onAdd: (() => void) | null;
+  addLabel?: string;
+  /** null: nothing to add, or no room left; no button. */
+  onAdd?: (() => void) | null;
 }) {
   return (
     <View style={st.sectionHead}>
@@ -787,7 +810,7 @@ export function SectionHead({
       {onAdd ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={addLabel}
+          accessibilityLabel={addLabel ?? 'Aggiungi'}
           onPress={onAdd}
           style={({ pressed }) => [
             st.addBtn,
@@ -814,41 +837,54 @@ export function ProjectsHeader({ onAdd, canAdd }: { onAdd: () => void; canAdd: b
 
 // ── Cartes pratiques ───────────────────────────────────────────────────────
 
-export function PracticalCards({
-  finance,
+/** The savings of all the projects together, under them. */
+export function FinanceCard({ amount, line }: { amount: string | null; line: string }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={['Finanze insieme', amount, line].filter(Boolean).join(', ')}
+      style={[st.wide, { marginTop: 12, alignItems: 'center' }]}
+    >
+      <View style={[st.wideIcon, { backgroundColor: 'rgba(233,195,192,.35)' }]}>
+        <Coins size={22} color={colors.bordeaux} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={st.wideTitle}>Finanze insieme</Text>
+        <Text style={st.wideLine}>{line}</Text>
+      </View>
+      {amount ? <Text style={st.big}>{amount}</Text> : null}
+    </View>
+  );
+}
+
+export function CycleCard({
   cycle,
-  onCycleAction,
-  onCycleEdit,
+  onAction,
+  onEdit,
 }: {
-  finance: { amount: string | null; line: string };
   cycle: CycleView;
-  onCycleAction: () => void;
-  onCycleEdit: (() => void) | null;
+  onAction: () => void;
+  onEdit: (() => void) | null;
 }) {
   return (
-    <View style={st.practical}>
-      <View style={st.smallCard}>
-        <View style={[st.smallIcon, { backgroundColor: 'rgba(233,195,192,.35)' }]}>
-          <Coins size={18} color={colors.bordeaux} />
-        </View>
-        <Text style={st.smallTitle}>Finanze insieme</Text>
-        {finance.amount ? <Text style={st.big}>{finance.amount}</Text> : null}
-        <Text style={st.smallLine}>{finance.line}</Text>
+    <View style={[st.wide, { marginTop: 12 }]}>
+      <View style={[st.wideIcon, { backgroundColor: 'rgba(126,143,110,.17)' }]}>
+        <Drop size={22} color={colors.sage} />
       </View>
-      <View style={st.smallCard}>
-        <View style={[st.smallIcon, { backgroundColor: 'rgba(126,143,110,.17)' }]}>
-          <Drop size={18} color={colors.sage} />
-        </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
         <Pressable
-          disabled={!onCycleEdit}
-          accessibilityRole={onCycleEdit ? 'button' : 'text'}
-          {...(onCycleEdit ? { accessibilityHint: 'Modifica le date' } : {})}
-          onPress={() => onCycleEdit?.()}
+          disabled={!onEdit}
+          accessibilityRole={onEdit ? 'button' : 'text'}
+          {...(onEdit ? { accessibilityHint: 'Modifica le date' } : {})}
+          onPress={() => onEdit?.()}
+          style={st.cycleHead}
         >
-          <Text style={st.smallTitle}>Ciclo</Text>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={st.wideTitle}>Ciclo</Text>
+            <Text style={st.wideLine}>{cycle.line}</Text>
+            {cycle.partnerLine ? <Text style={st.wideLine}>{cycle.partnerLine}</Text> : null}
+          </View>
           {cycle.date ? <Text style={st.big}>{cycle.date}</Text> : null}
-          <Text style={st.smallLine}>{cycle.line}</Text>
-          {cycle.partnerLine ? <Text style={st.smallLine}>{cycle.partnerLine}</Text> : null}
         </Pressable>
         {cycle.status ? (
           <View style={st.cycleStatus}>
@@ -860,7 +896,7 @@ export function PracticalCards({
             <Text style={st.cycleStatusText}>{cycle.status}</Text>
           </View>
         ) : null}
-        <Pressable accessibilityRole="button" onPress={onCycleAction} style={st.cycleLink}>
+        <Pressable accessibilityRole="button" onPress={onAction} style={st.cycleLink}>
           <Text style={st.cycleLinkText}>{cycle.action}</Text>
         </Pressable>
       </View>
@@ -898,6 +934,22 @@ const st = StyleSheet.create({
     fontSize: 14,
     color: colors.bordeaux,
     textDecorationLine: 'underline',
+    textAlign: 'center',
+  },
+  numbers: { marginTop: 14, alignSelf: 'stretch', flexDirection: 'row' },
+  number: { flex: 1, paddingHorizontal: 6, alignItems: 'center' },
+  numberRule: { borderLeftWidth: 1, borderLeftColor: 'rgba(201,168,106,.45)' },
+  numberValue: {
+    fontFamily: 'CormorantGaramond_600SemiBold',
+    fontSize: 30,
+    lineHeight: 34,
+    color: colors.bordeaux,
+  },
+  numberLabel: {
+    fontFamily: 'Nunito_600SemiBold',
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.soft,
     textAlign: 'center',
   },
   labelBordeaux: {
@@ -1266,32 +1318,38 @@ const st = StyleSheet.create({
   fundText: { flex: 1, fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.ink },
   cardActions: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -16, marginTop: -6 },
   smallBtn: { minHeight: 44 },
-  practical: { marginTop: 24, flexDirection: 'row', gap: 12, alignItems: 'stretch' },
-  smallCard: {
-    flex: 1,
+  wide: {
     padding: 16,
+    flexDirection: 'row',
+    gap: 14,
     borderRadius: 20,
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: 'rgba(201,168,106,.35)',
     ...SHADOW,
   },
-  smallIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  wideIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  smallTitle: { marginTop: 10, fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.ink },
-  big: {
+  wideTitle: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.ink },
+  wideLine: {
     marginTop: 2,
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.soft,
+  },
+  big: {
     fontFamily: 'CormorantGaramond_600SemiBold',
     fontSize: 26,
     lineHeight: 30,
     color: colors.bordeaux,
   },
-  smallLine: { fontFamily: 'Nunito_400Regular', fontSize: 12, lineHeight: 17, color: colors.soft },
+  cycleHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   cycleStatus: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
   cycleStatusText: {
     flex: 1,

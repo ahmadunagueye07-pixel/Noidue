@@ -5,7 +5,7 @@ import { Redirect } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/tabs';
 import type { Icon } from 'phosphor-react-native';
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather, InfinityLoop, PuzzlePiece, SunHorizon } from '../../components/icons';
 import { useToast } from '../../components/inizio';
@@ -19,12 +19,28 @@ const TABS: Record<string, { label: string; icon: Icon }> = {
   noi: { label: 'Noi', icon: InfinityLoop },
 };
 
+/** Width of the centred column on a tablet (`app/_layout.tsx`). */
+const COLUMN = 640;
+
+/** Past the column, the line above the bar would stop in mid-air: the bar floats instead. */
+const useWide = () => useWindowDimensions().width > COLUMN;
+
+/** Room the bar takes at the bottom of the screen: the toast shows above it. */
+const barRoom = (bottom: number, wide: boolean) =>
+  wide ? 64 + Math.max(bottom, 12) : 59 + Math.max(bottom, 8);
+
 function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const wide = useWide();
   return (
     <View
       accessibilityRole="tablist"
-      style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}
+      style={[
+        styles.bar,
+        wide
+          ? [styles.barWide, { marginBottom: Math.max(insets.bottom, 12) }]
+          : { paddingBottom: Math.max(insets.bottom, 8) },
+      ]}
     >
       {state.routes.map((route, i) => {
         const tab = TABS[route.name];
@@ -65,8 +81,7 @@ export default function TabsLayout() {
   const { signedIn } = useSession();
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
-  // The tab bar is part of this layout (59 high, plus its bottom room): the toast shows above it.
-  const toast = useToast({ bottom: 59 + Math.max(insets.bottom, 8) });
+  const toast = useToast({ bottom: barRoom(insets.bottom, useWide()) });
   const { data: known } = useCouple();
   const alone = known?.status === 'WAITING' && !known.closed;
   const couple = useCouple(alone ? { poll: WAITING_POLL_MS } : {});
@@ -111,6 +126,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cream,
     borderTopWidth: 1,
     borderTopColor: 'rgba(201,168,106,.35)',
+  },
+  barWide: {
+    marginHorizontal: 20,
+    paddingBottom: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(201,168,106,.35)',
+    borderRadius: 32,
+    backgroundColor: colors.white,
   },
   tab: { flex: 1, height: 54, alignItems: 'center', justifyContent: 'center', gap: 2 },
   label: { fontSize: 11 },

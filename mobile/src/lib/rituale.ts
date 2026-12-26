@@ -58,7 +58,7 @@ export function ritualView(t: TodayDTO, partner: string, f: RitualFacts): Ritual
       title: `Stasera alle ${t.ritualTime}, ${first ? 'la vostra prima domanda' : 'una domanda per voi due'}.`,
       line: mood
         ? `${partner} vede il tuo meteo. Alle ${t.ritualTime} vi avvisiamo noi.`
-        : `${first ? 'Benvenuti nel vostro spazio. ' : ''}Intanto, racconta a ${partner} come stai.`,
+        : `${first ? 'Questo è il vostro spazio. ' : ''}Intanto, racconta a ${partner} come stai.`,
       steps: steps('next'),
       cta: mood ? null : { label: 'Scegli il tuo meteo', action: 'MOOD' },
     });
@@ -95,7 +95,7 @@ export function ritualView(t: TodayDTO, partner: string, f: RitualFacts): Ritual
 
   if (!f.opened)
     return view({
-      title: 'Avete risposto tutti e due.',
+      title: 'Le vostre risposte sono pronte.',
       line: 'Prendetevi un momento, poi apritele insieme.',
       steps: steps('now'),
       cta: { label: 'Scoprite le risposte', action: 'REVEAL' },

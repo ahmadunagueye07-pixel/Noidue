@@ -210,9 +210,7 @@ export default function Giochi() {
                 sfida.mutate(undefined, {
                   onSuccess: (n) => {
                     const won = sfidaView(n).won;
-                    toast.show(
-                      won ? 'Sfida riuscita, per tutti e due.' : 'Segnata per tutti e due.',
-                    );
+                    toast.show(won ? 'Sfida riuscita, per voi due.' : 'Segnata, per voi due.');
                   },
                   onError: (e) => toast.show(messageFor(codeOf(e) ?? 'UNKNOWN')),
                 })

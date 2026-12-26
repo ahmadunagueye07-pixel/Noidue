@@ -337,7 +337,7 @@ export function DailyPhotoSheet({
       <Text style={sheet.sub}>
         {partnerShared
           ? `${partnerName} ha già condiviso la sua: con la tua, finiscono nei vostri ricordi.`
-          : `La vede subito ${partnerName}. Quando ci siete tutti e due, finisce nei vostri ricordi.`}
+          : `La vede subito ${partnerName}. Quando ci sono entrambe, vanno nei vostri ricordi.`}
       </Text>
       {p ? (
         <>
@@ -480,7 +480,7 @@ export function MemorySheet({
   const p = draft.prepared;
   return (
     <Sheet open={open} onClose={close} title="Un nuovo ricordo">
-      <Text style={sheet.sub}>Lo vedete tutti e due, nei vostri ricordi.</Text>
+      <Text style={sheet.sub}>Lo ritrovate nei vostri ricordi.</Text>
       {p ? (
         <>
           <Preview prepared={p} onChange={draft.clear} busy={busy} />

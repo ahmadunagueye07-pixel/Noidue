@@ -178,8 +178,8 @@ export function GardenCard({
   const line = checking
     ? checkingLine
     : lockOn
-      ? `Solo per te. ${partnerName} non lo vede.`
-      : 'Solo per te: si apre con il blocco di Noidue. Tocca per attivarlo.';
+      ? `${partnerName} non lo vede.`
+      : 'Si apre con il blocco di Noidue. Tocca per attivarlo.';
   return (
     <Pressable
       accessibilityRole="button"

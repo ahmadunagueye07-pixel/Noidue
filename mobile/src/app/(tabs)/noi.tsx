@@ -1,6 +1,8 @@
-// Noi — la météo à deux et les projets d'une vie, dans l'ordre de la maquette :
-// en-tête, météo, projets, « Le vostre date », cartes pratiques. L'écran rend ;
-// les règles vivent dans lib/noi.ts, lib/noi-forms.ts et lib/couple-dates.ts.
+// Noi — la météo à deux et les projets d'une vie. D'abord ce que les deux
+// partagent : les trois nombres, la météo, les projets et leurs économies, les
+// dates, les souvenirs. À la fin, ce qui n'appartient qu'à soi : le jardin et
+// le cycle. L'écran rend ; les règles vivent dans lib/noi.ts, lib/noi-forms.ts
+// et lib/couple-dates.ts.
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -46,15 +48,17 @@ import type {
   ProjectStepDTO,
 } from '../../api/types';
 import { GardenModal } from '../../components/giardino';
-import { WifiSlash } from '../../components/icons';
+import { Feather, HouseLine, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import { useReducedMotion } from '../../components/motion';
 import {
+  CycleCard,
+  FinanceCard,
   MeteoNoi,
   NoiHeader,
-  PracticalCards,
   ProjectCard,
   ProjectsHeader,
+  SectionHead,
   SettingsGear,
 } from '../../components/noi';
 import { BirthdaySheet, DateSheet, DatesCard } from '../../components/noi-dates';
@@ -76,6 +80,7 @@ import {
   ProjectPhotos,
 } from '../../components/ricordi';
 import { DailyPhotoSheet, MemorySheet } from '../../components/ricordi-sheets';
+import { Row, RowCard } from '../../components/rows';
 import { NoiSkeleton } from '../../components/skeleton';
 import { OfflineState } from '../../components/states';
 import { Notice } from '../../components/ui';
@@ -86,7 +91,15 @@ import { dateRows, DATES_MAX, type DateRow } from '../../lib/couple-dates';
 import { localDay } from '../../lib/dates';
 import { connectionLead, messageFor } from '../../lib/errors.it';
 import { formatEuro } from '../../lib/money';
-import { cycleView, financeView, gestureBox, projectProgress, storyLine } from '../../lib/noi';
+import {
+  cycleView,
+  eveningsLine,
+  financeView,
+  gestureBox,
+  projectProgress,
+  storyLine,
+  storyNumbers,
+} from '../../lib/noi';
 import { useLock } from '../../lock/LockGate';
 import { usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
@@ -342,6 +355,7 @@ export default function Noi() {
         <NoiHeader
           names={`${myName} & ${partner.firstName || '…'}`}
           line={storyLine(c.since, c.city, day)}
+          numbers={t ? storyNumbers(t, c.since) : []}
           onStory={() => setSheet({ kind: 'story' })}
           onSettings={() => router.push('/impostazioni')}
         />
@@ -366,10 +380,22 @@ export default function Noi() {
         ) : null}
 
         <ProjectsHeader
-          canAdd={projects.length < MAX_PROJECTS}
+          canAdd={projects.length > 0 && projects.length < MAX_PROJECTS}
           onAdd={() => setSheet({ kind: 'project', project: null })}
         />
-        <View style={{ marginTop: 8, gap: 12 }}>
+        {projects.length === 0 ? (
+          <RowCard style={{ marginTop: 12 }}>
+            <Row
+              icon={HouseLine}
+              tint="gold"
+              title="Il vostro primo progetto"
+              line="Una casa, un viaggio, un cane: una tappa alla volta, in due."
+              hint="Aggiungi un progetto"
+              onPress={() => setSheet({ kind: 'project', project: null })}
+            />
+          </RowCard>
+        ) : null}
+        <View style={{ marginTop: projects.length ? 8 : 0, gap: 12 }}>
           {projects.map((p) => (
             <ProjectCard
               key={p.id}
@@ -401,6 +427,8 @@ export default function Noi() {
           ))}
         </View>
 
+        {projects.length > 0 ? <FinanceCard {...financeView(projects)} /> : null}
+
         <DatesCard
           rows={dateRows(c, day)}
           canAdd={dates.length < DATES_MAX}
@@ -411,22 +439,18 @@ export default function Noi() {
           onBirthday={() => setSheet({ kind: 'birthday' })}
         />
 
-        <PracticalCards
-          finance={financeView(projects)}
-          cycle={cycle}
-          onCycleAction={cycleAction}
-          onCycleEdit={mine ? () => setSheet({ kind: 'cycle' }) : null}
-        />
-
-        <GardenCard
-          partnerName={partnerName}
-          lockOn={lock.enabled}
-          checking={garden === 'checking'}
-          checkingLine={scanLine(lock.kind, Platform.OS)}
-          onPress={() => void openGarden()}
-        />
-
         <MemoriesTitle />
+        {t && t.couple.evenings > 0 ? (
+          <RowCard style={{ marginTop: 12 }}>
+            <Row
+              icon={Feather}
+              title="Le vostre serate"
+              line={eveningsLine(t.couple.evenings)}
+              hint="Apre le vostre risposte passate"
+              onPress={() => router.push('/domanda/archivio')}
+            />
+          </RowCard>
+        ) : null}
         {album ? (
           <>
             <DailyPhotos
@@ -460,6 +484,20 @@ export default function Noi() {
         ) : (
           <MemoriesSkeleton />
         )}
+
+        <SectionHead title="Uno spazio tutto tuo" />
+        <GardenCard
+          partnerName={partnerName}
+          lockOn={lock.enabled}
+          checking={garden === 'checking'}
+          checkingLine={scanLine(lock.kind, Platform.OS)}
+          onPress={() => void openGarden()}
+        />
+        <CycleCard
+          cycle={cycle}
+          onAction={cycleAction}
+          onEdit={mine ? () => setSheet({ kind: 'cycle' }) : null}
+        />
       </>
     );
   }
@@ -605,7 +643,7 @@ export default function Noi() {
           saveStory.mutate(v, {
             onSuccess: () => {
               close();
-              toast.show('Salvato. Lo vedete tutti e due.');
+              toast.show('Salvato: lo trovate in cima a Noi.');
             },
             onError: fail,
           })
@@ -650,7 +688,7 @@ export default function Noi() {
           setBirthday.mutate(null, {
             onSuccess: () => {
               close();
-              toast.show('Compleanno tolto.');
+              toast.show('Compleanno rimosso.');
             },
             onError: fail,
           })

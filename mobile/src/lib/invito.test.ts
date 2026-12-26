@@ -22,7 +22,7 @@ describe('invitation (maquette Marco)', () => {
     expect(inviteText('full', 'Giulia').lead).toContain('Controlla con Giulia che l');
     const already = inviteText('already', 'Giulia');
     expect(already.title).toBe('Sei già in uno spazio di coppia');
-    expect(already.lead).toContain('Per entrare in quello di Giulia, prima esci dal tuo attuale');
+    expect(already.lead).toContain('Per entrare in quello di Giulia, prima esci da quello attuale');
     expect(already.note).toBe('Giulia non vede nulla del tuo spazio attuale.');
     expect(writeLabel('Giulia')).toBe('Scrivi a Giulia');
   });

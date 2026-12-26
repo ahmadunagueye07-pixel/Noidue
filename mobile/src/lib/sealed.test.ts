@@ -40,7 +40,7 @@ describe('voile scellé', () => {
 
   it('textes du verrou de la maquette', () => {
     expect(veilModel(today({}), 'Marco').lockText).toBe(
-      'Marco non ha ancora risposto. Le risposte si aprono insieme, quando ci siete tutti e due.',
+      'Marco non ha ancora risposto. Le risposte si aprono insieme, quando ci sono entrambe.',
     );
     expect(
       veilModel(today({ partner: { firstName: 'Marco', hasAnswered: true } }), 'Marco'),

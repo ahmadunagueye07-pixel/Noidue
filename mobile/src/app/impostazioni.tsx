@@ -233,7 +233,7 @@ export default function Impostazioni() {
           <View style={{ marginTop: 16 }}>
             <Notice
               icon={WifiSlash}
-              text="Connessione assente · Le modifiche partono quando torna la rete."
+              text="Connessione assente · Potrai cambiare le impostazioni appena torna la rete."
             />
           </View>
         ) : null}
@@ -305,7 +305,9 @@ export default function Impostazioni() {
               />
               {phoneMuted && notificationsOn ? (
                 <View style={st.muted}>
-                  <Text style={st.mutedText}>Sul telefono gli avvisi di Noidue sono spenti.</Text>
+                  <Text style={st.mutedText}>
+                    Gli avvisi di Noidue sono disattivati sul telefono.
+                  </Text>
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => void Linking.openSettings()}

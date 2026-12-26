@@ -70,7 +70,7 @@ describe('ritualView: one thing to do at a time', () => {
     const first = { ...morning, couple: { daysTogether: 1, evenings: 0 } };
     expect(ritualView(first, 'Marco', none)).toMatchObject({
       title: 'Stasera alle 20:30, la vostra prima domanda.',
-      line: 'Benvenuti nel vostro spazio. Intanto, racconta a Marco come stai.',
+      line: 'Questo è il vostro spazio. Intanto, racconta a Marco come stai.',
     });
     // Not again after a first evening that nobody answered.
     const second = { ...morning, couple: { daysTogether: 2, evenings: 0 } };
@@ -126,7 +126,7 @@ describe('ritualView: one thing to do at a time', () => {
   it('both in: an invitation to open them, and no word of the answers', () => {
     const v = ritualView(both, 'Marco', none);
     expect(v).toMatchObject({
-      title: 'Avete risposto tutti e due.',
+      title: 'Le vostre risposte sono pronte.',
       cta: { label: 'Scoprite le risposte', action: 'REVEAL' },
     });
     expect(JSON.stringify(v)).not.toContain('traghetto');

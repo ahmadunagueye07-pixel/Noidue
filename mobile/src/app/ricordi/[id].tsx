@@ -276,10 +276,10 @@ export default function Ricordo() {
         title={mineToDelete?.daily ? 'Eliminare la tua foto?' : 'Eliminare questo ricordo?'}
         text={
           !mineToDelete?.daily
-            ? 'Sparisce per tutti e due, foto o video compreso. Non si può annullare.'
+            ? 'Sparisce da entrambi i telefoni, foto o video compreso. Non si può annullare.'
             : mineToDelete.day === today
-              ? "Sparisce per tutti e due. Oggi potrai condividerne un'altra."
-              : 'Sparisce per tutti e due, e quel giorno esce dai vostri ricordi. Non si può annullare.'
+              ? "Sparisce da entrambi i telefoni. Oggi potrai condividerne un'altra."
+              : 'Sparisce da entrambi i telefoni, e quel giorno esce dai vostri ricordi. Non si può annullare.'
         }
         confirm="Elimina"
         cancel="Annulla"

@@ -96,7 +96,7 @@ export function partitaLine(p: UnderWay, partner: string): string {
     case 'WAIT':
       return `La tua parte è pronta: aspettiamo ${partner}.`;
     case 'OPEN':
-      return 'Avete giocato tutti e due: ora si scopre.';
+      return 'Le vostre due parti sono pronte: ora si scopre.';
   }
 }
 

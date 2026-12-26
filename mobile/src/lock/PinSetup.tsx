@@ -82,7 +82,7 @@ export function PinSetup({
       sub={
         choose
           ? `${biometrics ? 'Lo userai se il riconoscimento non riesce.' : 'Lo userai per aprire Noidue e il tuo giardino.'} Resta solo su questo telefono.`
-          : 'Per essere sicuri.'
+          : 'Per sicurezza.'
       }
       length={typed.length}
       error={error}

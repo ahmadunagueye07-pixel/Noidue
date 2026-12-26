@@ -25,9 +25,9 @@ export function dayLabel(day: string, today: string): string {
   return year(day) === year(today) ? base : `${base} ${year(day)}`;
 }
 
-/** Under the two photos of a day: « 12 dicembre, di tutti e due ». */
+/** Under the two photos of a day: « 12 dicembre, di voi due ». */
 export function dailyLine(day: string, today: string): string {
-  return `${dayLabel(day, today)}, di tutti e due`;
+  return `${dayLabel(day, today)}, di voi due`;
 }
 
 export interface DailyStatus {
@@ -47,7 +47,7 @@ export function dailyStatus(daily: MemoriesDTO['daily']): DailyStatus {
     };
   return {
     label: `${n} di 2`,
-    note: 'Quando ci siete tutti e due, finisce nei vostri ricordi.',
+    note: 'Quando ci sono entrambe, vanno nei vostri ricordi.',
     both: false,
   };
 }

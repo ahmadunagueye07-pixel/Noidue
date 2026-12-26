@@ -270,7 +270,7 @@ export default function Oggi() {
           }
           onMark={(phrase) =>
             markJourney.mutate(phrase ? { phrase } : {}, {
-              onSuccess: () => toast.show('Tappa segnata, per tutti e due.'),
+              onSuccess: () => toast.show('Tappa segnata, per voi due.'),
             })
           }
         />

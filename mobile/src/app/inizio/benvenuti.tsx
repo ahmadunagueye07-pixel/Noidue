@@ -16,12 +16,12 @@ export function welcomeCopy(o: {
 }): { title: string; line: string } {
   if (!o.joined)
     return {
-      title: `Benvenuto, ${o.me}.`.replace('Benvenuto, .', 'Benvenuti.'),
+      title: o.me ? `Che bello averti qui, ${o.me}.` : 'Che bello avervi qui.',
       line: `Appena ${o.partner} entra, arriva la vostra prima domanda.`,
     };
   const when = o.ritual > o.nowHHMM ? 'Stasera' : 'Domani sera';
   return {
-    title: `Benvenuti, ${o.me} e ${o.partner}.`,
+    title: `Che bello avervi qui, ${o.me} e ${o.partner}.`,
     line: `${when} alle ${o.ritual} arriva la vostra prima domanda.`,
   };
 }

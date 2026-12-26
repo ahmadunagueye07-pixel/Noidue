@@ -57,7 +57,7 @@ function clockOf(d: Date, timeZone: string): { day: string; time: string } {
 }
 
 export function ritualSub(fromTomorrow: boolean): string {
-  return fromTomorrow ? 'Cambia da domani, per tutti e due' : 'La stessa ora per tutti e due';
+  return fromTomorrow ? 'Cambia da domani, per voi due' : 'La stessa ora per voi due';
 }
 
 export function ritualToast(time: string, fromTomorrow: boolean, partner: string | null): string {

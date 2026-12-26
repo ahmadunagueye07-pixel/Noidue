@@ -127,7 +127,7 @@ describe('the games on screen', () => {
     expect(line('PLAY')).toBe('Partita iniziata: tocca a te.');
     expect(line('GUESS')).toBe('Manca solo la tua scelta.');
     expect(line('WAIT')).toBe('La tua parte è pronta: aspettiamo Marco.');
-    expect(line('OPEN')).toBe('Avete giocato tutti e due: ora si scopre.');
+    expect(line('OPEN')).toBe('Le vostre due parti sono pronte: ora si scopre.');
   });
 
   it('the same in two words, on the card of the game', () => {

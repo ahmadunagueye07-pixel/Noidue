@@ -60,7 +60,8 @@ export function playRow(v: GiochiDTO | undefined, partner: string): PillarRow {
   for (const p of v.partite) {
     const name = v.games.find((g) => g.id === p.gameId)?.name;
     if (!name || p.state === 'WAIT') continue;
-    if (p.state === 'OPEN') return row(`${name}: ora si scopre`, 'Avete giocato tutti e due.');
+    if (p.state === 'OPEN')
+      return row(`${name}: ora si scopre`, 'Le vostre due parti sono pronte.');
     return p.partnerSealed
       ? row(`${partner} ti aspetta in ${name}`, 'La sua parte è sigillata: tocca a te.')
       : row(`${name}, una partita aperta`, 'Tocca a te, quando vuoi.');

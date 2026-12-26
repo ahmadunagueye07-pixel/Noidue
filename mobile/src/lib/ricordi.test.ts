@@ -58,7 +58,7 @@ describe('dates des souvenirs', () => {
   it("le jour, avec l'année seulement si ce n'est pas cette année", () => {
     expect(dayLabel('2026-12-12', TODAY)).toBe('12 dicembre');
     expect(dayLabel('2025-12-12', TODAY)).toBe('12 dicembre 2025');
-    expect(dailyLine('2026-12-12', TODAY)).toBe('12 dicembre, di tutti e due');
+    expect(dailyLine('2026-12-12', TODAY)).toBe('12 dicembre, di voi due');
   });
 });
 
@@ -67,7 +67,7 @@ describe('foto del giorno', () => {
     expect(dailyStatus({ mine: null, partner: null }).label).toBe('0 di 2');
     expect(dailyStatus({ mine: null, partner: memory() })).toEqual({
       label: '1 di 2',
-      note: 'Quando ci siete tutti e due, finisce nei vostri ricordi.',
+      note: 'Quando ci sono entrambe, vanno nei vostri ricordi.',
       both: false,
     });
     expect(dailyStatus({ mine: memory(), partner: memory({ mine: false }) })).toEqual({
@@ -100,7 +100,7 @@ describe("entrées de l'album", () => {
     expect(entryLine(single, TODAY)).toBe('Firenze, agosto 2025');
     expect(entryKey(single)).toBe('m1');
     expect(entryTitle(pair)).toBe('Foto del giorno');
-    expect(entryLine(pair, TODAY)).toBe('12 dicembre, di tutti e due');
+    expect(entryLine(pair, TODAY)).toBe('12 dicembre, di voi due');
     expect(entryKey(pair)).toBe('daily:2026-12-12');
     expect(entryTitle(lone)).toBe('Foto del giorno');
     expect(entryLine(lone, TODAY)).toBe('1 dicembre');

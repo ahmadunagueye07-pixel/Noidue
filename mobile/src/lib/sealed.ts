@@ -27,6 +27,6 @@ export function veilModel(t: TodayDTO, partner: string): VeilModel {
   else if (theyAnswered)
     lockText = `La risposta di ${partner} è qui, ma resta chiusa finché non rispondi anche tu.`;
   else
-    lockText = `${partner} non ha ancora risposto. Le risposte si aprono insieme, quando ci siete tutti e due.`;
+    lockText = `${partner} non ha ancora risposto. Le risposte si aprono insieme, quando ci sono entrambe.`;
   return { height: VEIL_HEIGHT, count, lockText };
 }

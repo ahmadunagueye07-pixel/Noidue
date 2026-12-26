@@ -4,6 +4,7 @@ import {
   celebrationText,
   cycleView,
   dayDetail,
+  eveningsLine,
   financeView,
   fundLine,
   fundPct,
@@ -14,6 +15,7 @@ import {
   quandoText,
   skyView,
   storyLine,
+  storyNumbers,
   targetFromQuando,
   weekLetter,
 } from './noi';
@@ -215,11 +217,11 @@ describe('skyView', () => {
   });
   it("otherwise yesterday's, dimmed", () => {
     const week = [
-      day({ sky: { testo: 'Sole pieno, per tutti e due', icona: 'sun' } }),
+      day({ sky: { testo: 'Sole pieno, per voi due', icona: 'sun' } }),
       day({ day: '2026-12-15', label: 'MAR', isToday: true }),
     ];
     expect(skyView(block({ week }))).toEqual({
-      title: 'Ieri: Sole pieno, per tutti e due',
+      title: 'Ieri: Sole pieno, per voi due',
       icon: 'sun',
       dim: true,
     });
@@ -252,6 +254,55 @@ describe('storyLine', () => {
     expect(storyLine('2025-08-10', null, '2026-12-19')).toBe('Insieme da 1 anno e 4 mesi');
     expect(storyLine(null, ' Firenze ', '2026-12-19')).toBe('Firenze');
     expect(storyLine(null, null, '2026-12-19')).toBeNull();
+  });
+});
+
+describe('storyNumbers', () => {
+  const t = (evenings: number, flame: number, daysTogether = 12) => ({
+    day: '2026-12-26',
+    couple: { daysTogether, evenings },
+    flame: flame
+      ? {
+          days: flame,
+          streak: flame,
+          todayDone: true,
+          atRisk: false,
+          mePresent: true,
+          partnerPresent: true,
+        }
+      : null,
+  });
+
+  it('nothing to count before the first evening', () => {
+    expect(storyNumbers(t(0, 1), '2024-02-14')).toEqual([]);
+  });
+
+  it('the days of the story when we know them, the days on Noidue otherwise', () => {
+    expect(storyNumbers(t(9, 4), '2024-02-14')).toEqual([
+      { n: '1.046', label: 'giorni insieme' },
+      { n: '9', label: 'serate condivise' },
+      { n: '4', label: 'giorni di fiamma' },
+    ]);
+    expect(storyNumbers(t(9, 4), null)[0]).toEqual({ n: '12', label: 'giorni su Noidue' });
+    expect(storyNumbers(t(1, 1, 1), null)).toEqual([
+      { n: '1', label: 'giorno su Noidue' },
+      { n: '1', label: 'serata condivisa' },
+      { n: '1', label: 'giorno di fiamma' },
+    ]);
+    // « Insieme da oggi » is a first day, never a zero.
+    expect(storyNumbers(t(1, 1), '2026-12-26')[0]).toEqual({ n: '1', label: 'giorno insieme' });
+  });
+
+  it('a flame that is out is not shown as a zero', () => {
+    expect(storyNumbers(t(9, 0), null).map((x) => x.label)).toEqual([
+      'giorni su Noidue',
+      'serate condivise',
+    ]);
+  });
+
+  it('the evenings to read again', () => {
+    expect(eveningsLine(1)).toBe('La prima è già qui, da rileggere quando volete.');
+    expect(eveningsLine(1234)).toBe('1.234, da rileggere quando volete.');
   });
 });
 
@@ -302,9 +353,9 @@ describe('cycleView', () => {
 
 describe('celebrationText', () => {
   it('says where the step brings you', () => {
-    expect(celebrationText('CASA')).toBe('Tappa completata · Siete più vicini a casa vostra');
+    expect(celebrationText('CASA')).toBe('Tappa completata · Un passo in più verso casa vostra');
     expect(celebrationText('MATRIMONIO')).toBe(
-      'Tappa completata · Siete più vicini al vostro matrimonio',
+      'Tappa completata · Un passo in più verso il vostro matrimonio',
     );
   });
 });

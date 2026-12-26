@@ -83,16 +83,16 @@ export function JourneySheet({
       </View>
       {v.canMark && v.lastEvening ? (
         <View style={{ marginTop: 10 }}>
-          <Text style={styles.fieldLabel}>La frase che vi portate (facoltativo)</Text>
+          <Text style={styles.fieldLabel}>Una frase da portare con voi (facoltativo)</Text>
           <TextInput
             value={phrase}
             onChangeText={(t) => setPhrase(t.slice(0, JOURNEY_PHRASE_MAX))}
-            placeholder="Es. Mi è piaciuto quando mi hai aspettata sveglio."
+            placeholder="Es. Mi è piaciuto quando abbiamo riso in cucina."
             placeholderTextColor={colors.soft}
             multiline
             maxLength={JOURNEY_PHRASE_MAX}
             style={styles.field}
-            accessibilityLabel="La frase che vi portate"
+            accessibilityLabel="Una frase da portare con voi"
           />
         </View>
       ) : null}

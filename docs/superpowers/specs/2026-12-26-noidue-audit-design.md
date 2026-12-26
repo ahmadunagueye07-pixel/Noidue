@@ -107,7 +107,7 @@ faire. Il est visible sans faire défiler dès 360 × 640.
 | Soir, meteo choisi | la question | Rispondi alla domanda |
 | J'ai répondu, pas l'autre | « La tua risposta è sigillata. » | Manda un « Ti penso » |
 | Réponse gardée hors ligne | « La tua risposta è al sicuro. » | aucun : elle part seule |
-| Les deux ont répondu | « Avete risposto tutti e due. » | Scoprite le risposte |
+| Les deux ont répondu | « Le vostre risposte sono pronte. » | Scoprite le risposte |
 | Réponses lues | « Anche stasera, insieme. » | Scegliete un gioco |
 | Jeu joué | « Per stasera è tutto. » | Rileggete le risposte |
 

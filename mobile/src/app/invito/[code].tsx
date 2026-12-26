@@ -271,7 +271,7 @@ function Invitation({
             onSignedIn={() => undefined}
             offlineText={INVITE_OFFLINE}
           />
-          <LegalLine lead="Nessuna password: entri e siete già collegati." />
+          <LegalLine lead="Nessuna password: entri e il vostro spazio è già aperto." />
         </View>
       ) : view === 'confirm' ? (
         <View style={{ gap: 4 }}>

@@ -7,6 +7,8 @@ import { LOW_MOODS, MOOD_LABEL } from '../api/hooks';
 import type { Mood, MoodBlock } from '../api/types';
 import { MOODS } from '../api/types';
 import type { CountdownIcon } from '../lib/countdown';
+import { localDay } from '../lib/dates';
+import { sweetQuestion } from '../lib/dolci';
 import type { PillarRow } from '../lib/pilastri';
 import { colors } from '../theme/colors';
 import {
@@ -243,12 +245,6 @@ export function MoodSheet({
   );
 }
 
-export const SWEET_QUESTIONS = [
-  "Cosa ti farebbe sentire coccolato stasera, anche solo un po'?",
-  'Se potessi fermare un momento di oggi, quale sceglieresti?',
-  'Di cosa hai voglia stasera: parlare, ridere o stare in silenzio insieme?',
-];
-
 export function SweetSheet({
   open,
   onClose,
@@ -260,11 +256,11 @@ export function SweetSheet({
   partner: string;
   onSend: (q: string) => void;
 }) {
-  const [i, setI] = useState(0);
-  const q = SWEET_QUESTIONS[i % SWEET_QUESTIONS.length]!;
+  const [more, setMore] = useState(0);
+  const q = sweetQuestion(localDay(), more);
   return (
     <Sheet open={open} onClose={onClose} title="Una domanda dolce">
-      <Text style={styles.sheetSub}>{`Per ${partner}, da fargli a voce o da mandargli.`}</Text>
+      <Text style={styles.sheetSub}>{`Per ${partner}, a voce o con un messaggio.`}</Text>
       <View style={styles.sweetCard}>
         <Text style={styles.sweetText}>{q}</Text>
       </View>
@@ -277,7 +273,7 @@ export function SweetSheet({
       <TextButton
         label="Un'altra"
         icon={ArrowsClockwise}
-        onPress={() => setI((n) => n + 1)}
+        onPress={() => setMore((n) => n + 1)}
         style={{ marginTop: 4 }}
       />
     </Sheet>

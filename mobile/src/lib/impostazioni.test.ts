@@ -76,8 +76,8 @@ describe('ritual time copy', () => {
     );
   });
   it('the row says when a change only starts tomorrow', () => {
-    expect(ritualSub(false)).toBe('La stessa ora per tutti e due');
-    expect(ritualSub(true)).toBe('Cambia da domani, per tutti e due');
+    expect(ritualSub(false)).toBe('La stessa ora per voi due');
+    expect(ritualSub(true)).toBe('Cambia da domani, per voi due');
   });
 });
 

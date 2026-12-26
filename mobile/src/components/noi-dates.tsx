@@ -229,9 +229,7 @@ export function DateSheet({
   return (
     <Sheet open={open} onClose={onClose} title={date ? 'La vostra data' : 'Una data da ricordare'}>
       <Text style={sheet.sub}>
-        {date
-          ? 'La vedete tutti e due.'
-          : 'La vedrete tutti e due, con un promemoria il giorno prima.'}
+        {date ? 'Solo per voi due.' : 'Solo per voi due, con un promemoria il giorno prima.'}
       </Text>
       {!date ? (
         <View style={f.chips}>
@@ -282,7 +280,7 @@ export function DateSheet({
       {date ? (
         <ConfirmDelete
           label="Elimina la data"
-          question={`Eliminare «${date.title}»? Sparisce per tutti e due.`}
+          question={`Eliminare «${date.title}»? Sparisce da entrambi i telefoni.`}
           onConfirm={() => onDelete(date.id)}
         />
       ) : null}
@@ -345,7 +343,12 @@ export function BirthdaySheet({
       <Hint text={hint} />
       <PrimaryButton label="Salva" onPress={save} busy={busy} style={{ marginTop: 18 }} />
       {birthday ? (
-        <TextButton label="Togli il compleanno" icon={Trash} onPress={onRemove} style={f.delete} />
+        <TextButton
+          label="Rimuovi il compleanno"
+          icon={Trash}
+          onPress={onRemove}
+          style={f.delete}
+        />
       ) : null}
     </Sheet>
   );

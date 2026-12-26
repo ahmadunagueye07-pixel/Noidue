@@ -101,7 +101,10 @@ describe('playRow: what to play together', () => {
     });
     expect(
       playRow({ ...giochi, partite: [partita('scegli', 'OPEN', true)] }, 'Marco'),
-    ).toMatchObject({ title: 'Scegli tu: ora si scopre', line: 'Avete giocato tutti e due.' });
+    ).toMatchObject({
+      title: 'Scegli tu: ora si scopre',
+      line: 'Le vostre due parti sono pronte.',
+    });
   });
 
   it('else the challenge of the week, and before the server answers, the ten games', () => {

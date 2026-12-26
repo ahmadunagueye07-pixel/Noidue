@@ -119,9 +119,7 @@ export default function Ricordi() {
             ? 'Ancora nessun ricordo per questo progetto.'
             : 'Il vostro primo ricordo arriverà qui.'}
         </Text>
-        <Text style={st.emptySub}>
-          Una foto, o un video fino a un minuto. Lo vedete tutti e due.
-        </Text>
+        <Text style={st.emptySub}>Una foto, o un video fino a un minuto. Solo per voi due.</Text>
         <PrimaryButton
           label="Aggiungi un ricordo"
           icon={Plus}

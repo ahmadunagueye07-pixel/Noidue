@@ -42,7 +42,7 @@ export function inviteText(view: InviteView, inviter: string | null | undefined)
     case 'already':
       return {
         title: 'Sei già in uno spazio di coppia',
-        lead: `Ogni account vive in un solo spazio di Noidue. Per entrare ${n ? `in quello di ${n}` : 'in un altro'}, prima esci dal tuo attuale: lo trovi in Impostazioni, alla voce «Spazio di coppia».`,
+        lead: `Ogni account vive in un solo spazio di Noidue. Per entrare ${n ? `in quello di ${n}` : 'in un altro'}, prima esci da quello attuale: lo trovi in Impostazioni, alla voce «Spazio di coppia».`,
         note: `${n ?? 'Chi ti ha invitato'} non vede nulla del tuo spazio attuale.`,
       };
     case 'missing':
