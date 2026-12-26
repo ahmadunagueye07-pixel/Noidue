@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { describeDb, makeUser } from '@/test-utils/noidue-db';
+import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
 import { asUser } from '@/test-utils/noidue-auth';
 import { GET as getCouple, POST as postCouple } from './route';
 import { POST as postInvite } from './invite/route';
@@ -32,6 +32,17 @@ describeDb('couple routes', () => {
     expect((await res.json()).partner.firstName).toBe('Giulia');
     const seen = await (await getCouple(asUser(g, 'GET', '/api/couple'))).json();
     expect(seen.partner.firstName).toBe('Marco');
+  });
+
+  it('the one who was waiting is told at once, not by the next cron', async () => {
+    const [g, m] = [await makeUser('Giulia'), await makeUser('Marco')];
+    const c = await (await postCouple(asUser(g, 'POST', '/api/couple'))).json();
+    await postJoin(asUser(m, 'POST', '/api/couple/join', { code: c.inviteCode }));
+    const job = await testDb.pushJob.findFirstOrThrow({
+      where: { userId: g, kind: 'partner_joined' },
+    });
+    // No phone registered in this test: handled all the same, nothing left waiting.
+    expect(job.status).toBe('SENT');
   });
 
   it('join errors carry stable codes', async () => {
