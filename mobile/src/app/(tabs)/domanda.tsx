@@ -28,8 +28,10 @@ import {
   SealedVeil,
 } from '../../components/domanda';
 import { Notice, PrimaryButton, TextButton } from '../../components/ui';
+import { askReview } from '../../lib/ask-review';
 import { shortItalianDate } from '../../lib/dates';
 import { messageFor } from '../../lib/errors.it';
+import { REVIEW_DELAY_MS, shouldAskReview } from '../../lib/review';
 import { domandaState, veilModel } from '../../lib/sealed';
 import { prefs } from '../../lib/storage';
 import { useCouple, useSession } from '../../state/session';
@@ -125,6 +127,16 @@ export default function Domanda() {
       void prefs.remove(`queued:${t.day}`);
     }
   }, [t?.mine, t?.day, queued]);
+
+  // A happy moment, a week in: the phone's own window, once (lib/ask-review.ts).
+  const flameDays = t?.flame?.days ?? 0;
+  useFocusEffect(
+    useCallback(() => {
+      if (!shouldAskReview({ revealed: state === 'revealed', flameDays, asked: false })) return;
+      const id = setTimeout(() => void askReview(), REVIEW_DELAY_MS);
+      return () => clearTimeout(id);
+    }, [state, flameDays]),
+  );
 
   const doSeal = () => {
     if (!t || !draft?.text.trim()) return;

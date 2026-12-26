@@ -1,9 +1,10 @@
-// Passo 4 · Privacy e via — trois promesses, Face ID, avis du soir, résumé.
+// Passo 4 · Privacy e via — trois promesses, Face ID, avis du soir (avec un
+// exemple de notification), résumé et « Insieme dal » (facultatif).
 // Pour le partenaire invité (passo 3 di 3) : l'heure est celle choisie par
 // l'autre, et le résumé dit ce qui est « insieme » ou « da parlarne ».
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Icon } from 'phosphor-react-native';
@@ -11,11 +12,23 @@ import { ApiError } from '../../api/client';
 import type { CoupleState } from '../../api/types';
 import { BellSimple, CheckCircle, EyeSlash, Users, WifiSlash } from '../../components/icons';
 import { StepHeader } from '../../components/inizio';
-import { Eyebrow, H1, IconBubble, Notice, PrimaryButton, Toggle } from '../../components/ui';
+import {
+  Eyebrow,
+  Field,
+  H1,
+  IconBubble,
+  Monogram,
+  Notice,
+  PrimaryButton,
+  Toggle,
+} from '../../components/ui';
+import { localDay, longItalianDate } from '../../lib/dates';
 import { messageFor } from '../../lib/errors.it';
+import { storyInput } from '../../lib/noi-forms';
 import { useLock } from '../../lock/LockGate';
 import { kindIcon } from '../../lock/LockScreen';
 import { registerPush } from '../../lib/push';
+import { pushPreview } from '../../lib/push-preview';
 import { projectsLine } from '../../lib/projects';
 import { prefs } from '../../lib/storage';
 import { useCouple, useSession } from '../../state/session';
@@ -34,8 +47,11 @@ export default function Privacy() {
   const [ritual, setRitual] = useState('20:30');
   const [ritualOpen, setRitualOpen] = useState(false);
   const [partnerName, setPartnerName] = useState('');
+  const [sinceOpen, setSinceOpen] = useState(false);
+  const [sinceText, setSinceText] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
 
   useEffect(() => {
     if (couple?.ritualTime) setRitual(couple.ritualTime);
@@ -45,26 +61,33 @@ export default function Privacy() {
   }, []);
 
   const myName = couple?.me.firstName ?? me?.firstName ?? '';
-  const partner = couple?.partner?.firstName || partnerName.trim() || 'il tuo partner';
+  const knownPartner = couple?.partner?.firstName || partnerName.trim() || null;
+  const partner = knownPartner ?? 'il tuo partner';
   const joined = couple?.status === 'COMPLETE';
   const joiner = couple?.me.role === 'JOINER';
   const names = couple?.projects.map((p) => p.title) ?? [];
   const talk = couple?.projects.filter((p) => p.discuss).length ?? 0;
 
+  const since = couple?.since ?? null;
+
   async function start() {
-    setBusy(true);
     setErr(null);
+    setOffline(false);
+    // « Insieme dal » is optional, but what is typed must be a real past day.
+    const typed = !since && sinceText.trim() ? storyInput(sinceText, '', localDay()) : null;
+    if (typed && !typed.ok) return setErr(typed.error);
+    const together = typed?.ok && typed.value.since ? { since: typed.value.since } : null;
+    setBusy(true);
     try {
       // The time and time zone are the couple's, set by who opened the space:
       // the invited partner changes them together, in Impostazioni.
-      if (!joiner) {
-        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        const state = await api.patch<CoupleState>('/api/couple/settings', {
-          ritualTime: ritual,
-          ...(timezone ? { timezone } : {}),
-        });
-        qc.setQueryData(['couple'], state);
-      }
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const patch = {
+        ...(joiner ? {} : { ritualTime: ritual, ...(timezone ? { timezone } : {}) }),
+        ...together,
+      };
+      if (Object.keys(patch).length)
+        qc.setQueryData(['couple'], await api.patch<CoupleState>('/api/couple/settings', patch));
       // Turning the lock on opens the code setup; « Annulla » there comes back
       // here, with the lock off, so the choice stays the person's.
       if (!(await lock.setEnabled(faceId)) && faceId) {
@@ -75,7 +98,9 @@ export default function Privacy() {
       await setOnboardingDone(true);
       router.replace('/inizio/benvenuti');
     } catch (e) {
-      setErr(e instanceof ApiError ? e.code : 'UNKNOWN');
+      const code = e instanceof ApiError ? e.code : 'UNKNOWN';
+      setOffline(code === 'OFFLINE');
+      setErr(messageFor(code));
     } finally {
       setBusy(false);
     }
@@ -112,7 +137,9 @@ export default function Privacy() {
             }
             toggle={{ on: notif, set: setNotif, label: 'Avvisi' }}
             last={joiner}
-          />
+          >
+            {notif ? <PushExample {...pushPreview(knownPartner)} /> : null}
+          </Pledge>
           {joiner ? null : (
             <Pledge
               icon={EyeSlash}
@@ -129,6 +156,36 @@ export default function Privacy() {
             label="Coppia"
             value={joined ? `${myName} & ${partner}` : `${myName} · ${partner} in arrivo`}
           />
+          {since ? (
+            <Row label="Insieme dal" value={longItalianDate(since)} />
+          ) : sinceOpen ? (
+            <View style={styles.sinceField}>
+              <Field
+                label="Insieme dal"
+                value={sinceText}
+                onChangeText={(v) => {
+                  setSinceText(v);
+                  setErr(null);
+                }}
+                placeholder="Es. 14/02/2024"
+                keyboardType="numbers-and-punctuation"
+                maxLength={10}
+                autoFocus
+              />
+            </View>
+          ) : (
+            <View style={[styles.row, { minHeight: 48 }]}>
+              <Text style={styles.rowLabel}>Insieme dal</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Aggiungi da quando state insieme"
+                onPress={() => setSinceOpen(true)}
+                style={styles.change}
+              >
+                <Text style={styles.changeText}>Aggiungi</Text>
+              </Pressable>
+            </View>
+          )}
           {joiner ? (
             <Row label="Progetti" value={projectsLine(names.length, talk)} last />
           ) : (
@@ -195,9 +252,7 @@ export default function Privacy() {
           gap: 10,
         }}
       >
-        {err ? (
-          <Notice icon={err === 'OFFLINE' ? WifiSlash : undefined} text={messageFor(err)} />
-        ) : null}
+        {err ? <Notice icon={offline ? WifiSlash : undefined} text={err} /> : null}
         <PrimaryButton label="Iniziamo" busy={busy} onPress={start} />
       </View>
     </View>
@@ -210,21 +265,45 @@ function Pledge(props: {
   text: string;
   toggle?: { on: boolean; set: (v: boolean) => void; label?: string };
   last?: boolean;
+  /** Under the text, e.g. the example of a notification. */
+  children?: ReactNode;
 }) {
   return (
     <View style={[styles.promise, !props.last && styles.promiseLine]}>
-      <IconBubble icon={props.icon} />
-      <View style={{ flex: 1, paddingTop: 2 }}>
-        <Text style={styles.promiseTitle}>{props.title}</Text>
-        <Text style={styles.promiseText}>{props.text}</Text>
+      <View style={styles.promiseRow}>
+        <IconBubble icon={props.icon} />
+        <View style={{ flex: 1, paddingTop: 2 }}>
+          <Text style={styles.promiseTitle}>{props.title}</Text>
+          <Text style={styles.promiseText}>{props.text}</Text>
+        </View>
+        {props.toggle ? (
+          <Toggle
+            on={props.toggle.on}
+            onChange={props.toggle.set}
+            label={props.toggle.label ?? props.title}
+          />
+        ) : null}
       </View>
-      {props.toggle ? (
-        <Toggle
-          on={props.toggle.on}
-          onChange={props.toggle.set}
-          label={props.toggle.label ?? props.title}
-        />
-      ) : null}
+      {props.children}
+    </View>
+  );
+}
+
+/** What will really arrive on the phone, before the phone asks for the permission. */
+function PushExample({ title, body }: { title: string; body: string }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Un esempio di avviso. ${title}. ${body}`}
+      style={styles.push}
+    >
+      <View style={styles.pushIcon}>
+        <Monogram width={26} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.pushTitle}>{title}</Text>
+        <Text style={styles.pushBody}>{body}</Text>
+      </View>
     </View>
   );
 }
@@ -240,7 +319,8 @@ function Row({ label, value, last }: { label: string; value: string; last?: bool
 
 const styles = StyleSheet.create({
   scroll: { paddingTop: 20, paddingHorizontal: 24, paddingBottom: 16 },
-  promise: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingVertical: 14 },
+  promise: { paddingVertical: 14 },
+  promiseRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
   promiseLine: { borderBottomWidth: 1, borderBottomColor: 'rgba(201,168,106,.35)' },
   promiseTitle: { fontFamily: 'Nunito_700Bold', fontSize: 16, color: colors.ink },
   promiseText: {
@@ -249,6 +329,36 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: colors.soft,
+  },
+  push: {
+    marginTop: 12,
+    // Under the text, past the icon.
+    marginLeft: 58,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: 'rgba(201,168,106,.45)',
+  },
+  pushIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.cream,
+  },
+  pushTitle: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, lineHeight: 19, color: colors.ink },
+  pushBody: { fontFamily: 'Nunito_400Regular', fontSize: 13, lineHeight: 18, color: colors.ink },
+  sinceField: {
+    paddingTop: 10,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(201,168,106,.25)',
   },
   summary: {
     marginTop: 10,
