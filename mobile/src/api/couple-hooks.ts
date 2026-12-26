@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { shareBody, type CycleData } from '../lib/cycle';
 import { prefs } from '../lib/storage';
 import { useSession } from '../state/session';
+import { ApiError } from './client';
 import type { CoupleState, LifeProjectDTO, ProjectType } from './types';
 
 export const coupleKey = ['couple'] as const;
@@ -144,6 +145,57 @@ export function useSaveStory() {
       api.patch<CoupleState>('/api/couple/settings', v),
     onSuccess: (s) => qc.setQueryData(coupleKey, s),
   });
+}
+
+// ── Le vostre date : chaque réponse est l'état du couple ─────────────────────
+
+const datePath = (id: string) => `/api/couple/dates/${encodeURIComponent(id)}`;
+
+/** `date`: `MM-DD`, or `YYYY-MM-DD` when the year of the first time is known. */
+export interface DateBody {
+  title: string;
+  date: string;
+}
+
+function useCoupleMutation<V>(call: (v: V) => Promise<CoupleState>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: call,
+    onSuccess: (s: CoupleState) => qc.setQueryData(coupleKey, s),
+    // The partner changed the list meanwhile (a date gone, the 20 reached):
+    // show theirs, so the next touch works.
+    onError: (e: unknown) => {
+      if (e instanceof ApiError && (e.code === 'NOT_FOUND' || e.code === 'TOO_MANY_DATES'))
+        void qc.invalidateQueries({ queryKey: coupleKey });
+    },
+  });
+}
+
+export function useAddDate() {
+  const { api } = useSession();
+  return useCoupleMutation((v: DateBody) => api.post<CoupleState>('/api/couple/dates', v));
+}
+
+export function useUpdateDate() {
+  const { api } = useSession();
+  return useCoupleMutation(({ id, ...v }: DateBody & { id: string }) =>
+    api.patch<CoupleState>(datePath(id), v),
+  );
+}
+
+export function useDeleteDate() {
+  const { api } = useSession();
+  return useCoupleMutation((id: string) => api.del<CoupleState>(datePath(id)));
+}
+
+/** `MM-DD`, never the year; null removes it. */
+export function useSetBirthday() {
+  const { api } = useSession();
+  return useCoupleMutation((birthday: string | null) =>
+    birthday
+      ? api.put<CoupleState>('/api/me/birthday', { birthday })
+      : api.del<CoupleState>('/api/me/birthday'),
+  );
 }
 
 // ── Ciclo : sur le téléphone ; sur le serveur seulement le temps du partage ──

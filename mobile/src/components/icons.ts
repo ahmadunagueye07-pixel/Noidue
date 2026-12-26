@@ -80,6 +80,10 @@ import * as MapPinM from 'phosphor-react-native/src/icons/MapPin';
 import * as CalendarBlankM from 'phosphor-react-native/src/icons/CalendarBlank';
 import * as VideoCameraM from 'phosphor-react-native/src/icons/VideoCamera';
 import * as ImageSquareM from 'phosphor-react-native/src/icons/ImageSquare';
+import * as CakeM from 'phosphor-react-native/src/icons/Cake';
+import * as CalendarHeartM from 'phosphor-react-native/src/icons/CalendarHeart';
+import * as FlowerTulipM from 'phosphor-react-native/src/icons/FlowerTulip';
+import * as TreeEvergreenM from 'phosphor-react-native/src/icons/TreeEvergreen';
 
 export const AirplaneTilt = AirplaneTiltM.AirplaneTiltIcon as Icon;
 export const AppleLogo = AppleLogoM.AppleLogoIcon as Icon;
@@ -160,3 +164,7 @@ export const MapPin = MapPinM.MapPinIcon as Icon;
 export const CalendarBlank = CalendarBlankM.CalendarBlankIcon as Icon;
 export const VideoCamera = VideoCameraM.VideoCameraIcon as Icon;
 export const ImageSquare = ImageSquareM.ImageSquareIcon as Icon;
+export const Cake = CakeM.CakeIcon as Icon;
+export const CalendarHeart = CalendarHeartM.CalendarHeartIcon as Icon;
+export const FlowerTulip = FlowerTulipM.FlowerTulipIcon as Icon;
+export const TreeEvergreen = TreeEvergreenM.TreeEvergreenIcon as Icon;

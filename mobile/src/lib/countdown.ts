@@ -5,7 +5,8 @@
 // 2028 », « fine 2027 ») donne une durée approchée ; une durée relative
 // (« tra circa 18 mesi ») reste telle quelle : on ne sait plus de quand
 // elle part.
-import type { LifeProjectDTO, ProjectType } from '../api/types';
+import type { CoupleState, LifeProjectDTO, ProjectType } from '../api/types';
+import { dateRows, FESTA_HORIZON_DAYS, type DateIcon, type DateKind } from './couple-dates';
 import { addDays, daysBetween, isCalendarDate, MESI, parseDateInput } from './dates';
 
 export interface Quando {
@@ -129,16 +130,24 @@ export function nextAnniversary(since: string, today: string): { date: string; d
   return { date, days: daysBetween(today, date) };
 }
 
+export type CountdownIcon = ProjectType | DateIcon;
+
 export interface CountdownTile {
   key: string;
   label: string;
   days: number;
-  icon: ProjectType | 'ANNIVERSARIO';
+  icon: CountdownIcon;
 }
 
-/** Oggi's « Conti alla rovescia »: exact dates and the anniversary, nearest first. */
+const TILE_LABEL: Partial<Record<DateKind, string>> = { ANNIVERSARIO: 'Anniversario' };
+
+/**
+ * Oggi's « Conti alla rovescia »: dated projects and « Le vostre date »,
+ * nearest first. A holiday only within 30 days: it would always take a place.
+ */
 export function nearestCountdowns(
-  state: { projects: LifeProjectDTO[]; since: string | null },
+  state: Pick<CoupleState, 'projects' | 'since'> &
+    Partial<Pick<CoupleState, 'dates' | 'me' | 'partner'>>,
   today: string,
   n = 3,
 ): CountdownTile[] {
@@ -150,11 +159,16 @@ export function nearestCountdowns(
       days: daysBetween(today, p.targetDate!),
       icon: p.type,
     }));
-  if (state.since && isCalendarDate(state.since) && state.since < today) {
-    const a = nextAnniversary(state.since, today);
-    tiles.push({ key: 'anniversario', label: 'Anniversario', days: a.days, icon: 'ANNIVERSARIO' });
+  for (const r of dateRows(state, today)) {
+    if (r.kind === 'FESTA' && r.days > FESTA_HORIZON_DAYS) continue;
+    tiles.push({
+      key: r.key,
+      label: TILE_LABEL[r.kind] ?? r.label,
+      days: r.days,
+      icon: r.icon,
+    });
   }
-  return tiles.sort((a, b) => a.days - b.days || a.label.localeCompare(b.label)).slice(0, n);
+  return tiles.sort((a, b) => a.days - b.days).slice(0, n);
 }
 
 /** A countdown tile: the big number, its unit, and what a screen reader says. */

@@ -120,7 +120,7 @@ describe('nextAnniversary', () => {
 });
 
 describe('nearestCountdowns', () => {
-  it('the three nearest exact dates and the anniversary', () => {
+  it('the three nearest: exact dates, the anniversary, and Natale within 30 days', () => {
     const tiles = nearestCountdowns(
       {
         since: '2025-08-07',
@@ -135,13 +135,49 @@ describe('nearestCountdowns', () => {
       TODAY,
     );
     expect(tiles.map((t) => [t.label, t.days, t.icon])).toEqual([
+      ['Natale', 13, 'NATALE'],
       ['Lisbona', 26, 'VIAGGIO'],
       ['Matrimonio', 186, 'MATRIMONIO'],
-      ['Anniversario', 238, 'ANNIVERSARIO'],
+    ]);
+    // Far from any holiday, the anniversary takes its place again.
+    expect(
+      nearestCountdowns(
+        {
+          since: '2025-08-07',
+          projects: [project({ title: 'Lisbona', type: 'VIAGGIO', targetDate: '2026-10-20' })],
+        },
+        '2026-10-01',
+      ).map((t) => [t.label, t.days, t.icon]),
+    ).toEqual([
+      ['Lisbona', 19, 'VIAGGIO'],
+      ['Anniversario', 310, 'ANNIVERSARIO'],
     ]);
   });
-  it('nothing to count: empty', () => {
-    expect(nearestCountdowns({ since: null, projects: [] }, TODAY)).toEqual([]);
+  it('birthdays and the dates of the couple count too', () => {
+    const tiles = nearestCountdowns(
+      {
+        since: null,
+        projects: [],
+        me: {
+          id: 'g',
+          firstName: 'Giulia',
+          role: 'CREATOR',
+          cycleShared: false,
+          birthday: '10-20',
+        },
+        partner: { id: 'm', firstName: 'Marco', birthday: '10-03' },
+        dates: [{ id: 'd1', title: 'Il primo bacio', monthDay: '10-10', year: 2019 }],
+      },
+      '2026-10-01',
+    );
+    expect(tiles.map((t) => [t.label, t.days, t.icon])).toEqual([
+      ['Compleanno di Marco', 2, 'COMPLEANNO'],
+      ['Il primo bacio', 9, 'DATA'],
+      ['Il tuo compleanno', 19, 'COMPLEANNO'],
+    ]);
+  });
+  it('nothing to count, and no holiday near: empty', () => {
+    expect(nearestCountdowns({ since: null, projects: [] }, '2026-10-01')).toEqual([]);
   });
 });
 

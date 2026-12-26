@@ -1,6 +1,6 @@
 // Noi — la météo à deux et les projets d'une vie, dans l'ordre de la maquette :
-// en-tête, météo, projets, cartes pratiques. L'écran rend ; les règles vivent
-// dans lib/noi.ts et lib/noi-forms.ts.
+// en-tête, météo, projets, « Le vostre date », cartes pratiques. L'écran rend ;
+// les règles vivent dans lib/noi.ts, lib/noi-forms.ts et lib/couple-dates.ts.
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -18,23 +18,33 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import {
   coupleKey,
+  useAddDate,
   useAddProject,
   useAddStep,
   useClearMyCycle,
+  useDeleteDate,
   useDeleteProject,
   useDeleteStep,
   useMyCycle,
   useSaveMyCycle,
   useSaveStory,
+  useSetBirthday,
   useShareCycle,
   useUnshareCycle,
+  useUpdateDate,
   useUpdateProject,
   useUpdateStep,
   type ProjectPatch,
 } from '../../api/couple-hooks';
 import { todayKey, useSetMood, useTiPenso, useToday } from '../../api/hooks';
 import { gardenKey, memoriesKey, useMemories } from '../../api/memory-hooks';
-import type { AlbumEntryDTO, LifeProjectDTO, Mood, ProjectStepDTO } from '../../api/types';
+import type {
+  AlbumEntryDTO,
+  CoupleDateDTO,
+  LifeProjectDTO,
+  Mood,
+  ProjectStepDTO,
+} from '../../api/types';
 import { GardenModal } from '../../components/giardino';
 import { WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
@@ -48,6 +58,7 @@ import {
   ProjectsHeader,
   SettingsGear,
 } from '../../components/noi';
+import { BirthdaySheet, DateSheet, DatesCard } from '../../components/noi-dates';
 import {
   CycleSheet,
   FundSheet,
@@ -70,6 +81,7 @@ import { Notice } from '../../components/ui';
 import { WaitingPartner } from '../../components/waiting';
 import { scanLine } from '../../lib/biometrics';
 import { countdownLabel } from '../../lib/countdown';
+import { dateRows, DATES_MAX, type DateRow } from '../../lib/couple-dates';
 import { localDay } from '../../lib/dates';
 import { messageFor } from '../../lib/errors.it';
 import { formatEuro } from '../../lib/money';
@@ -83,6 +95,8 @@ type Open =
   | { kind: 'step'; projectId: string; step: ProjectStepDTO | null }
   | { kind: 'fund'; projectId: string }
   | { kind: 'story' }
+  | { kind: 'date'; date: CoupleDateDTO | null }
+  | { kind: 'birthday' }
   | { kind: 'cycle' }
   | { kind: 'share' }
   | { kind: 'sweet' }
@@ -121,6 +135,10 @@ export default function Noi() {
   const clearCycle = useClearMyCycle();
   const shareCycle = useShareCycle();
   const unshareCycle = useUnshareCycle();
+  const addDate = useAddDate();
+  const updateDate = useUpdateDate();
+  const deleteDate = useDeleteDate();
+  const setBirthday = useSetBirthday();
 
   const [sheet, setSheet] = useState<Open>(null);
   const [openId, setOpenId] = useState<string | null | undefined>(undefined);
@@ -146,6 +164,8 @@ export default function Noi() {
   const myName = me.firstName || 'Tu';
   const partnerName = partner?.firstName || 'il tuo partner';
   const projects = c?.projects ?? [];
+  // `?? []`: a state cached before « Le vostre date » has no dates yet.
+  const dates = c?.dates ?? [];
   const opened = openId === undefined ? (projects[0]?.id ?? null) : openId;
   const err = couple.error ?? today.error;
   const offline = codeOf(err) === 'OFFLINE' && !!err;
@@ -258,6 +278,29 @@ export default function Noi() {
       },
     );
 
+  // ── Le vostre date ──
+  // The anniversary opens « La vostra storia »; my birthday and our dates their sheet.
+  const openDate = (r: DateRow) => {
+    if (r.kind === 'ANNIVERSARIO') return setSheet({ kind: 'story' });
+    if (r.kind === 'MIO_COMPLEANNO') return setSheet({ kind: 'birthday' });
+    const date = r.kind === 'DATA' ? dates.find((x) => x.id === r.id) : undefined;
+    if (date) setSheet({ kind: 'date', date });
+  };
+  const saveDate = (v: { title: string; date: string }) => {
+    if (sheet?.kind !== 'date') return;
+    const editing = sheet.date;
+    const handlers = {
+      onSuccess: () => {
+        close();
+        success();
+        toast.show(editing ? 'Data aggiornata.' : `Data aggiunta. La vede anche ${partnerName}.`);
+      },
+      onError: fail,
+    };
+    if (editing) updateDate.mutate({ id: editing.id, ...v }, handlers);
+    else addDate.mutate(v, handlers);
+  };
+
   // ── Cycle ──
   const mine = myCycle.data ?? null;
   const shared = !!c?.me.cycleShared;
@@ -351,6 +394,16 @@ export default function Noi() {
             />
           ))}
         </View>
+
+        <DatesCard
+          rows={dateRows(c, day)}
+          canAdd={dates.length < DATES_MAX}
+          askBirthday={!c.me.birthday}
+          partnerName={partnerName}
+          onAdd={() => setSheet({ kind: 'date', date: null })}
+          onOpen={openDate}
+          onBirthday={() => setSheet({ kind: 'birthday' })}
+        />
 
         <PracticalCards
           finance={financeView(projects)}
@@ -547,6 +600,51 @@ export default function Noi() {
             onSuccess: () => {
               close();
               toast.show('Salvato. Lo vedete tutti e due.');
+            },
+            onError: fail,
+          })
+        }
+      />
+
+      <DateSheet
+        open={sheet?.kind === 'date'}
+        onClose={close}
+        date={sheet?.kind === 'date' ? sheet.date : null}
+        today={day}
+        busy={addDate.isPending || updateDate.isPending || deleteDate.isPending}
+        onSave={saveDate}
+        onDelete={(id) =>
+          deleteDate.mutate(id, {
+            onSuccess: () => {
+              close();
+              toast.show('Data eliminata.');
+            },
+            onError: fail,
+          })
+        }
+      />
+
+      <BirthdaySheet
+        open={sheet?.kind === 'birthday'}
+        onClose={close}
+        birthday={c?.me.birthday ?? null}
+        partnerName={partnerName}
+        busy={setBirthday.isPending}
+        onSave={(md) =>
+          setBirthday.mutate(md, {
+            onSuccess: () => {
+              close();
+              success();
+              toast.show(`Compleanno salvato. Lo vede anche ${partnerName}.`);
+            },
+            onError: fail,
+          })
+        }
+        onRemove={() =>
+          setBirthday.mutate(null, {
+            onSuccess: () => {
+              close();
+              toast.show('Compleanno tolto.');
             },
             onError: fail,
           })

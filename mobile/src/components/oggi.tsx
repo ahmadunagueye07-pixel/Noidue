@@ -4,14 +4,17 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Icon } from 'phosphor-react-native';
 import { LOW_MOODS, MOOD_LABEL } from '../api/hooks';
-import type { Mood, MoodBlock, ProjectType, TodayDTO } from '../api/types';
+import type { Mood, MoodBlock, TodayDTO } from '../api/types';
 import { MOODS } from '../api/types';
-import { tileText, type CountdownTile } from '../lib/countdown';
+import { tileText, type CountdownIcon, type CountdownTile } from '../lib/countdown';
+import { fitSize } from '../lib/fit';
 import { colors } from '../theme/colors';
 import {
   AirplaneTilt,
   ArrowsClockwise,
   BabyCarriage,
+  Cake,
+  CalendarHeart,
   Champagne,
   Cloud,
   CloudLightning,
@@ -19,6 +22,7 @@ import {
   CloudSun,
   Feather,
   Flame,
+  FlowerTulip,
   GraduationCap,
   Heart,
   HouseLine,
@@ -29,6 +33,7 @@ import {
   Sparkle,
   Sun,
   SunDim,
+  TreeEvergreen,
 } from './icons';
 import { FaceImage, useProfilePhoto, type Who } from './avatar';
 import { Sheet } from './sheet';
@@ -332,7 +337,12 @@ export function GentleActions({
 
 // ── Conti alla rovescia (fonction 20) : les trois dates les plus proches ──
 
-const COUNT_ICONS: Record<ProjectType | 'ANNIVERSARIO', Icon> = {
+/** Between two tiles, and a tile's own padding and border (styles.actions, styles.count). */
+const TILE_GAP = 10;
+const TILE_INSET = 2 * (12 + 1);
+
+/** The picture of each countdown, also used by « Le vostre date » in Noi. */
+export const COUNT_ICONS: Record<CountdownIcon, Icon> = {
   MATRIMONIO: Champagne,
   VIAGGIO: AirplaneTilt,
   CASA: HouseLine,
@@ -341,18 +351,29 @@ const COUNT_ICONS: Record<ProjectType | 'ANNIVERSARIO', Icon> = {
   NUOVA_VITA: Plant,
   ALTRO: Sparkle,
   ANNIVERSARIO: Heart,
+  COMPLEANNO: Cake,
+  DATA: CalendarHeart,
+  SAN_VALENTINO: FlowerTulip,
+  FERRAGOSTO: Sun,
+  NATALE: TreeEvergreen,
 };
 
 /** Hidden when there is nothing to count; a touch opens Noi. */
 export function CountdownCard({ tiles, onOpen }: { tiles: CountdownTile[]; onOpen: () => void }) {
+  // Room for a tile's words, once measured: a long one gets a smaller size, never a cut.
+  const [room, setRoom] = useState(0);
   if (!tiles.length) return null;
   return (
     <>
       <Text style={[styles.labelSoft, { marginTop: 22 }]}>Conti alla rovescia</Text>
-      <View style={styles.actions}>
+      <View
+        style={styles.actions}
+        onLayout={(e) => setRoom((e.nativeEvent.layout.width - 2 * TILE_GAP) / 3 - TILE_INSET)}
+      >
         {tiles.map((t) => {
           const I = COUNT_ICONS[t.icon];
           const text = tileText(t);
+          const size = room > 0 ? fitSize(t.label, room) : 14;
           return (
             <Pressable
               key={t.key}
@@ -368,7 +389,10 @@ export function CountdownCard({ tiles, onOpen }: { tiles: CountdownTile[]; onOpe
               <I size={20} color={colors.bordeaux} />
               <Text style={styles.countBig}>{text.big}</Text>
               {text.unit ? <Text style={styles.countUnit}>{text.unit}</Text> : null}
-              <Text style={styles.countLabel} numberOfLines={2}>
+              <Text
+                style={[styles.countLabel, { fontSize: size, lineHeight: Math.round(size * 1.3) }]}
+                numberOfLines={2}
+              >
                 {t.label}
               </Text>
             </Pressable>
@@ -683,7 +707,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.cream,
   },
-  actions: { marginTop: 10, flexDirection: 'row', gap: 10 },
+  actions: { marginTop: 10, flexDirection: 'row', gap: TILE_GAP },
   count: {
     flex: 1,
     minWidth: 0,

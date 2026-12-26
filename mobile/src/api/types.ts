@@ -70,8 +70,10 @@ export interface CoupleState {
     role: 'CREATOR' | 'JOINER';
     /** My cycle dates are shared with my partner (cycle.ts). */
     cycleShared: boolean;
+    /** « Le vostre date » : my birthday, `MM-DD` (never the year); null = not given. */
+    birthday: string | null;
   };
-  partner: Partner | null;
+  partner: (Partner & { birthday: string | null }) | null;
   /** Only while the partner shares it: their next cycle start. */
   partnerCycle: { nextStart: string } | null;
   ritualTime: string;
@@ -85,6 +87,16 @@ export interface CoupleState {
   /** The partner left: the space waits 30 days for them, then is erased. */
   closed: { at: string; formerMemberName: string | null } | null;
   projects: LifeProjectDTO[];
+  /** « Le vostre date » : the couple's own dates, celebrated every year. */
+  dates: CoupleDateDTO[];
+}
+
+/** A date of the couple (il primo bacio…): `MM-DD`, and the year of the first time if known. */
+export interface CoupleDateDTO {
+  id: string;
+  title: string;
+  monthDay: string;
+  year: number | null;
 }
 
 /** GET /api/invite/:code — all an invitation shows before signing in. */

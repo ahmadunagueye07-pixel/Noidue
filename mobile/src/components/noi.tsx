@@ -767,16 +767,27 @@ export function ProjectCard({
   );
 }
 
-export function ProjectsHeader({ onAdd, canAdd }: { onAdd: () => void; canAdd: boolean }) {
+/** A section of Noi: its title, and « Aggiungi » while there is room. */
+export function SectionHead({
+  title,
+  addLabel,
+  onAdd,
+}: {
+  title: string;
+  /** What a screen reader says for « Aggiungi ». */
+  addLabel: string;
+  /** null: no room left, no button. */
+  onAdd: (() => void) | null;
+}) {
   return (
     <View style={st.sectionHead}>
       <Text style={st.sectionTitle} accessibilityRole="header">
-        I vostri progetti
+        {title}
       </Text>
-      {canAdd ? (
+      {onAdd ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Aggiungi un progetto"
+          accessibilityLabel={addLabel}
           onPress={onAdd}
           style={({ pressed }) => [
             st.addBtn,
@@ -788,6 +799,16 @@ export function ProjectsHeader({ onAdd, canAdd }: { onAdd: () => void; canAdd: b
         </Pressable>
       ) : null}
     </View>
+  );
+}
+
+export function ProjectsHeader({ onAdd, canAdd }: { onAdd: () => void; canAdd: boolean }) {
+  return (
+    <SectionHead
+      title="I vostri progetti"
+      addLabel="Aggiungi un progetto"
+      onAdd={canAdd ? onAdd : null}
+    />
   );
 }
 

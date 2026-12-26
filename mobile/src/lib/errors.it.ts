@@ -15,6 +15,7 @@ export const MESSAGES: Record<string, string> = {
   NO_COUPLE: 'Non fai ancora parte di uno spazio di coppia.',
   COUPLE_CLOSED: 'Il vostro spazio di coppia è chiuso.',
   NOT_FOUND: "Non c'è più: forse è appena stato eliminato.",
+  TOO_MANY_DATES: "Avete già 20 date. Toglietene una per aggiungerne un'altra.",
   COUPLE_INCOMPLETE: 'Il vostro spazio aspetta ancora il tuo partner.',
   COUPLE_COMPLETE: 'Il vostro spazio è già completo.',
   NOT_YET: 'La domanda di stasera non è ancora arrivata.',

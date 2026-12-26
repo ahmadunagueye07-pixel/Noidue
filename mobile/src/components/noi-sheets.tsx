@@ -1,5 +1,6 @@
 // Feuilles de Noi : projet, tappa, fondo, histoire du couple, cycle et
 // consentement au partage. Les règles de saisie vivent dans lib/noi-forms.ts.
+// Hint, Chip, ConfirmDelete et leurs styles servent aussi aux feuilles des dates.
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { NewProject, ProjectPatch, StepInput } from '../api/couple-hooks';
@@ -16,7 +17,7 @@ import { PROJECT_ICON } from './noi';
 import { Sheet, sheet } from './sheet';
 import { Field, PrimaryButton, TextButton } from './ui';
 
-function Hint({ text }: { text: string }) {
+export function Hint({ text }: { text: string }) {
   return text ? (
     <Text accessibilityRole="alert" style={f.hint}>
       {text}
@@ -24,7 +25,7 @@ function Hint({ text }: { text: string }) {
   ) : null;
 }
 
-function Chip({
+export function Chip({
   label,
   on,
   onPress,
@@ -51,7 +52,7 @@ function Chip({
 }
 
 /** A destructive action that asks once, inside the sheet. */
-function ConfirmDelete({
+export function ConfirmDelete({
   label,
   question,
   onConfirm,
@@ -589,7 +590,7 @@ export function ShareCycleSheet({
   );
 }
 
-const f = StyleSheet.create({
+export const sheetForm = StyleSheet.create({
   fields: { marginTop: 14, gap: 14 },
   label: { fontFamily: 'Nunito_700Bold', fontSize: 14, color: colors.ink },
   note: {
@@ -659,3 +660,5 @@ const f = StyleSheet.create({
     color: colors.ink,
   },
 });
+
+const f = sheetForm;
