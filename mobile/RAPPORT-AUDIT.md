@@ -197,7 +197,9 @@ Et aussi :
 - **2 964 demandes simultanées** sur le serveur : aucune erreur, aucun état faux
   (17 erreurs sur 1 976 demandes avant la correction) ;
 - **sur le serveur de test en ligne** : 101 vérifications sur 101 pour le
-  scénario à deux, 41 sur 41 pour les photos de profil ;
+  scénario à deux, 41 sur 41 pour les photos de profil. Refait après la dernière
+  phrase corrigée : 100 sur 100, car il était plus de 20 h 30 en Italie, et on ne
+  peut plus alors changer l'heure du rituel pour le soir même ;
 - **sécurité** : aucune faille exploitable trouvée dans ce qui a changé. J'ai
   cherché 18 clés secrètes dans le code de l'app, exporté ici depuis la même
   version : aucune n'y est. J'ai aussi cherché 22 clés et mots de passe dans tout
