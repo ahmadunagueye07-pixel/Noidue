@@ -80,16 +80,15 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   est faite, et il ne reste aucune faille grave.
 - **Préparation des stores :** la connexion Google native et les réglages de
   construction (EAS) sont prêts. Le guide des comptes est dans [STORES.md](STORES.md).
-- **Essai sur téléphone :** un serveur de test en ligne et une app Android de
-  test, à installer sur votre téléphone (voir [GUIDE.md](GUIDE.md)). Version du
-  21 décembre : souvenirs, photo du jour, jardin secret et passe design. Elle a
-  été auditée : 44 essais en ligne passent (15 pour la boucle du soir à deux,
-  29 pour les souvenirs), l'app ne contient aucun secret et elle remplace
-  l'ancienne version sans la désinstaller. Pour essayer à deux avec un seul
-  téléphone : « Noidue 2 », une deuxième copie à installer à côté, et dans les
-  versions de test, la question du soir en 2 minutes. Construite et auditée le
-  21 décembre : même code, signature à part, aucun secret dans l'app, et les 15
-  essais à deux repassent sur le serveur de test.
+- **Essai sur téléphone :** un serveur de test en ligne et deux apps Android de
+  test à installer sur le même téléphone (voir [GUIDE.md](GUIDE.md)) : « Noidue »,
+  et « Noidue 2 » pour jouer le partenaire. Version du 26 décembre : photos de
+  profil, « Le vostre date », tout l'audit et les animations de cœur. Même
+  signature qu'avant : elles remplacent les anciennes sans les désinstaller. Les
+  142 essais en ligne passent (101 pour la vie à deux, 41 pour les photos de
+  profil), et le code de l'app ne contient aucun secret. Les résultats complets
+  sont dans [RAPPORT-AUDIT.md](RAPPORT-AUDIT.md). L'installation sur un vrai
+  téléphone reste à faire.
 - **Écrans des maquettes :** le Chat (7 états) est gardé pour la V2, votre
   décision du 19 décembre. La V1 compte donc 93 états : 73 sont faits, 2 sont
   commencés et 18 restent à faire. Le détail est juste en dessous.
