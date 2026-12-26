@@ -300,15 +300,35 @@ export function Notice({
   icon?: Icon;
   text: string;
   action?: string;
-  onAction?: () => void;
+  /** A promise keeps the button on « Un attimo… » until it settles. */
+  onAction?: () => unknown;
 }) {
+  const [busy, setBusy] = useState(false);
+  const press = async () => {
+    setBusy(true);
+    try {
+      await onAction?.();
+    } catch {
+      // The screen shows its own error.
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <View accessibilityRole="alert" style={s.notice}>
       {I ? <I size={20} color={colors.bordeaux} /> : null}
       <Text style={s.noticeText}>{text}</Text>
       {action && onAction ? (
-        <Pressable accessibilityRole="button" onPress={onAction} style={s.noticeBtn}>
-          <Text style={s.noticeBtnText}>{action}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ busy, disabled: busy }}
+          disabled={busy}
+          onPress={() => void press()}
+          style={s.noticeBtn}
+        >
+          <Text style={[s.noticeBtnText, busy && { color: colors.soft }]}>
+            {busy ? 'Un attimo…' : action}
+          </Text>
         </Pressable>
       ) : null}
     </View>

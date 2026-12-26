@@ -1,11 +1,14 @@
 // Barre d'onglets de la maquette : actif en terracotta, point doré dessous.
 // 4 onglets en V1 : le Chat de la maquette est gardé pour la V2.
+import { useQueryClient } from '@tanstack/react-query';
 import { Redirect } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/tabs';
 import type { Icon } from 'phosphor-react-native';
+import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather, InfinityLoop, PuzzlePiece, SunHorizon } from '../../components/icons';
+import { useToast } from '../../components/inizio';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
@@ -55,23 +58,48 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   );
 }
 
+/** While the partner has not joined yet, the space is looked at this often. */
+const WAITING_POLL_MS = 8_000;
+
 export default function TabsLayout() {
   const { signedIn } = useSession();
-  const couple = useCouple();
+  const qc = useQueryClient();
+  const insets = useSafeAreaInsets();
+  // The tab bar is part of this layout (59 high, plus its bottom room): the toast shows above it.
+  const toast = useToast({ bottom: 59 + Math.max(insets.bottom, 8) });
+  const { data: known } = useCouple();
+  const alone = known?.status === 'WAITING' && !known.closed;
+  const couple = useCouple(alone ? { poll: WAITING_POLL_MS } : {});
+
+  // The partner has just joined: every tab opens, wherever the person is.
+  const wasAlone = useRef(alone);
+  const partner = known?.partner?.firstName ?? null;
+  const together = known?.status === 'COMPLETE' && !known.closed;
+  useEffect(() => {
+    if (wasAlone.current && together) {
+      void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'couple' });
+      toast.show(`${partner ?? 'Il tuo partner'} è con te: il vostro spazio è aperto.`);
+    }
+    wasAlone.current = alone;
+  }, [alone, together]);
+
   // The session ended, the space was erased or the partner left: the tabs give
   // way. Each redirect fires only while the tabs are on screen.
   if (!signedIn || couple.data === null) return <Redirect href="/" />;
   if (couple.data?.closed) return <Redirect href="/spazio-chiuso" />;
   return (
-    <Tabs
-      tabBar={(props) => <TabBar {...props} />}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.cream } }}
-    >
-      <Tabs.Screen name="oggi" />
-      <Tabs.Screen name="domanda" />
-      <Tabs.Screen name="giochi" />
-      <Tabs.Screen name="noi" />
-    </Tabs>
+    <View style={{ flex: 1 }}>
+      <Tabs
+        tabBar={(props) => <TabBar {...props} />}
+        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.cream } }}
+      >
+        <Tabs.Screen name="oggi" />
+        <Tabs.Screen name="domanda" />
+        <Tabs.Screen name="giochi" />
+        <Tabs.Screen name="noi" />
+      </Tabs>
+      {toast.node}
+    </View>
   );
 }
 

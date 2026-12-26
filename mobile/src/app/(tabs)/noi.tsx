@@ -52,7 +52,6 @@ import { useReducedMotion } from '../../components/motion';
 import {
   MeteoNoi,
   NoiHeader,
-  NoiSkeleton,
   PracticalCards,
   ProjectCard,
   ProjectsHeader,
@@ -77,16 +76,19 @@ import {
   ProjectPhotos,
 } from '../../components/ricordi';
 import { DailyPhotoSheet, MemorySheet } from '../../components/ricordi-sheets';
+import { NoiSkeleton } from '../../components/skeleton';
+import { OfflineState } from '../../components/states';
 import { Notice } from '../../components/ui';
 import { WaitingPartner } from '../../components/waiting';
 import { scanLine } from '../../lib/biometrics';
 import { countdownLabel } from '../../lib/countdown';
 import { dateRows, DATES_MAX, type DateRow } from '../../lib/couple-dates';
 import { localDay } from '../../lib/dates';
-import { messageFor } from '../../lib/errors.it';
+import { connectionLead, messageFor } from '../../lib/errors.it';
 import { formatEuro } from '../../lib/money';
 import { cycleView, financeView, gestureBox, projectProgress, storyLine } from '../../lib/noi';
 import { useLock } from '../../lock/LockGate';
+import { usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
@@ -167,7 +169,8 @@ export default function Noi() {
   // `?? []`: a state cached before « Le vostre date » has no dates yet.
   const dates = c?.dates ?? [];
   const opened = openId === undefined ? (projects[0]?.id ?? null) : openId;
-  const err = couple.error ?? today.error;
+  const shown = useShownError(couple);
+  const err = shown ?? today.error;
   const offline = codeOf(err) === 'OFFLINE' && !!err;
   const together = !!c && c.status !== 'WAITING' && !!partner;
   const memories = useMemories(together);
@@ -188,6 +191,7 @@ export default function Noi() {
       qc.invalidateQueries({ queryKey: memoriesKey }),
     ]);
   };
+  const pull = usePull(refresh);
 
   // ── Ricordi ──
   const openMemory = (id: string) => router.push({ pathname: '/ricordi/[id]', params: { id } });
@@ -319,7 +323,9 @@ export default function Noi() {
     body =
       err && !offline ? (
         <Notice text={messageFor(codeOf(err))} action="Riprova" onAction={refresh} />
-      ) : offline ? null : (
+      ) : offline ? (
+        <OfflineState onRetry={refresh} />
+      ) : (
         <NoiSkeleton />
       );
   } else if (c.status === 'WAITING' || !partner) {
@@ -470,17 +476,17 @@ export default function Noi() {
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
-            refreshing={couple.isRefetching && !couple.isLoading}
-            onRefresh={refresh}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             tintColor={colors.terracotta}
           />
         }
       >
-        {offline ? (
+        {offline && c ? (
           <View style={{ marginBottom: 14 }}>
             <Notice
               icon={WifiSlash}
-              text="Connessione assente · Vedete l'ultima versione salvata. Riprova tra un attimo."
+              text={`${connectionLead(err)} · Vedete l'ultima versione salvata. Si aggiorna appena torna la rete.`}
               action="Riprova"
               onAction={refresh}
             />

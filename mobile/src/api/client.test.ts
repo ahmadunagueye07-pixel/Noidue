@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, createApi, type TokenStorage } from './client';
 import type { Tokens } from './types';
 
@@ -24,6 +24,9 @@ function json(status: number, body: unknown): Response {
 }
 
 const OLD = { accessToken: 'old', refreshToken: 'r1' };
+
+/** The server never answers; only giving up (abort) ends the call. */
+const never = () => new Promise<never>(() => undefined);
 
 describe('createApi', () => {
   it('envoie Bearer + x-csrf-token et renvoie le JSON', async () => {
@@ -140,5 +143,132 @@ describe('createApi', () => {
     const api = createApi({ baseUrl: 'https://x', storage: memoryStorage(null), fetch });
     await expect(api.get('/a')).rejects.toMatchObject({ code: 'SESSION_EXPIRED' });
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a lost answer never keeps a screen waiting', () => {
+  afterEach(() => vi.useRealTimers());
+
+  /** What a call gives after `ms`, or 'still waiting'. */
+  async function after(ms: number, call: Promise<unknown>): Promise<unknown> {
+    let got: unknown = 'still waiting';
+    call.then(
+      (v) => (got = v),
+      (e: unknown) => (got = e),
+    );
+    await vi.advanceTimersByTimeAsync(ms);
+    return got;
+  }
+
+  it('gives up reading after 10 s, and says so', async () => {
+    vi.useFakeTimers();
+    const fetch = vi.fn((_url: string, _init?: RequestInit) => never());
+    const api = createApi({ baseUrl: 'https://x', storage: memoryStorage(OLD), fetch });
+    const call = api.get('/api/couple/games');
+    expect(await after(9_900, call)).toBe('still waiting');
+    expect(await after(200, call)).toMatchObject({ code: 'OFFLINE', status: 0, timedOut: true });
+    // The connection is closed too, not left open behind.
+    expect(fetch.mock.calls[0]![1]!.signal!.aborted).toBe(true);
+  });
+
+  it('gives up when the answer starts but never ends', async () => {
+    vi.useFakeTimers();
+    const half = { ok: true, status: 200, text: never } as unknown as Response;
+    const api = createApi({
+      baseUrl: 'https://x',
+      storage: memoryStorage(OLD),
+      fetch: async () => half,
+    });
+    expect(await after(10_100, api.get('/a'))).toMatchObject({ code: 'OFFLINE', timedOut: true });
+  });
+
+  it('leaves a write more time, and lets one call choose its own limit', async () => {
+    vi.useFakeTimers();
+    const api = createApi({ baseUrl: 'https://x', storage: memoryStorage(OLD), fetch: never });
+    const write = api.post('/a', {});
+    const short = api.post('/b', undefined, { timeoutMs: 4_000 });
+    const long = api.get('/c', { timeoutMs: 60_000 });
+    expect(await after(4_100, short)).toMatchObject({ code: 'OFFLINE', timedOut: true });
+    expect(await after(15_000, write)).toBe('still waiting');
+    expect(await after(1_000, write)).toMatchObject({ code: 'OFFLINE', timedOut: true });
+    expect(await after(1_000, long)).toBe('still waiting');
+    expect(await after(40_000, long)).toMatchObject({ code: 'OFFLINE', timedOut: true });
+  });
+
+  it('a lost refresh keeps the session, and the next call starts a new one', async () => {
+    vi.useFakeTimers();
+    const storage = memoryStorage(OLD);
+    let refreshes = 0;
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/refresh'))
+        return ++refreshes === 1 ? never() : json(200, { accessToken: 'new', refreshToken: 'r2' });
+      const auth = (init?.headers as Record<string, string>).authorization;
+      return auth === 'Bearer new' ? json(200, { ok: 4 }) : json(401, { error: 'UNAUTHORIZED' });
+    });
+    const api = createApi({ baseUrl: 'https://x', storage, fetch });
+    expect(await after(20_100, api.get('/a'))).toMatchObject({ code: 'OFFLINE', timedOut: true });
+    expect(storage.value).toEqual(OLD);
+    expect(await after(0, api.get('/a'))).toEqual({ ok: 4 });
+    expect(refreshes).toBe(2);
+  });
+
+  it('leaves no clock running once the answer is there', async () => {
+    vi.useFakeTimers();
+    const api = createApi({
+      baseUrl: 'https://x',
+      storage: memoryStorage(OLD),
+      fetch: async () => json(200, { ok: 1 }),
+    });
+    expect(await api.get('/a')).toEqual({ ok: 1 });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('changing account while a refresh is still on its way', () => {
+  const OLD: Tokens = { accessToken: 'a-old', refreshToken: 'r-old' };
+  const NEW = { accessToken: 'b-new', refreshToken: 'b-r', user: { id: 'b', firstName: 'B' } };
+
+  function slowRefresh() {
+    let current: Tokens | null = OLD;
+    let answer = () => undefined as void;
+    const waiting = new Promise<void>((r) => (answer = r));
+    const api = createApi({
+      baseUrl: 'http://x',
+      storage: {
+        get: async () => current,
+        set: async (t) => void (current = t),
+        clear: async () => void (current = null),
+      },
+      fetch: async (url) => {
+        if (url.endsWith('/refresh')) {
+          await waiting;
+          return new Response(JSON.stringify({ accessToken: 'a-2', refreshToken: 'r-2' }));
+        }
+        if (url.endsWith('/sign-in')) return new Response(JSON.stringify(NEW));
+        return new Response('{}', { status: 401 });
+      },
+    });
+    return { api, answer, tokens: () => current };
+  }
+
+  it('signed out: the late refresh does not sign back in', async () => {
+    const t = slowRefresh();
+    const late = t.api.get('/api/couple').catch(() => undefined);
+    await new Promise((r) => setTimeout(r, 5));
+    await t.api.signOut();
+    t.answer();
+    await late;
+    expect(t.tokens()).toBeNull();
+  });
+
+  it('someone else signed in: the late refresh does not take their place', async () => {
+    const t = slowRefresh();
+    const late = t.api.get('/api/couple').catch(() => undefined);
+    await new Promise((r) => setTimeout(r, 5));
+    await t.api.signOut();
+    await t.api.signIn('/sign-in', {});
+    t.answer();
+    await late;
+    expect(t.tokens()).toEqual({ accessToken: 'b-new', refreshToken: 'b-r' });
   });
 });

@@ -1,9 +1,11 @@
 // Messages d'erreur montrés à l'utilisateur — toujours en italien, toujours
 // doux, jamais techniques. Clé = ApiError.code.
+import { ApiError } from '../api/client';
+
 export const DEFAULT_MESSAGE = 'Qualcosa non è andato. Riprova tra un attimo.';
 
 export const MESSAGES: Record<string, string> = {
-  OFFLINE: 'Connessione assente. Non abbiamo perso nulla: riprova tra un attimo.',
+  OFFLINE: 'Connessione assente o debole. Non abbiamo perso nulla: riprova tra un attimo.',
   SESSION_EXPIRED: 'Per sicurezza, accedi di nuovo.',
   SERVER: DEFAULT_MESSAGE,
   INVITE_NOT_FOUND:
@@ -64,4 +66,9 @@ export const MESSAGES: Record<string, string> = {
 
 export function messageFor(code: string): string {
   return MESSAGES[code] ?? DEFAULT_MESSAGE;
+}
+
+/** How a banner starts: no network at all, or one too weak to answer in time. */
+export function connectionLead(err: unknown): string {
+  return err instanceof ApiError && err.timedOut ? 'Connessione debole' : 'Connessione assente';
 }

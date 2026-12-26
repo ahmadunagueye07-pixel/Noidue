@@ -10,10 +10,11 @@ import { DownloadSimple, GearSix, ShareNetwork } from '../components/icons';
 import { SheetLink } from '../components/impostazioni';
 import { useToast } from '../components/inizio';
 import { ConfirmSheet } from '../components/sheet';
-import { Arch, H1, OutlineButton, PrimaryButton, TextButton } from '../components/ui';
+import { Arch, H1, Notice, OutlineButton, PrimaryButton, TextButton } from '../components/ui';
 import { messageFor } from '../lib/errors.it';
 import { closedCopy, comeBackMessage, startOverText } from '../lib/impostazioni';
 import { backToStart } from '../lib/nav';
+import { useShownError } from '../state/live';
 import { useCouple, useSession } from '../state/session';
 import { colors } from '../theme/colors';
 
@@ -22,6 +23,7 @@ export default function SpazioChiuso() {
   const { signedIn } = useSession();
   // If they come back, the space reopens: we notice within a minute.
   const couple = useCouple({ poll: 60_000 });
+  const shown = useShownError(couple);
   const leave = useLeaveCouple();
   const exportMemories = useExportMemories();
   // The toast shows above the two buttons at the bottom.
@@ -33,7 +35,15 @@ export default function SpazioChiuso() {
   if (c === undefined) {
     return (
       <View style={[st.screen, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator color={colors.terracotta} />
+        {shown ? (
+          <Notice
+            text={messageFor(shown instanceof ApiError ? shown.code : 'UNKNOWN')}
+            action="Riprova"
+            onAction={() => couple.refetch()}
+          />
+        ) : (
+          <ActivityIndicator color={colors.terracotta} />
+        )}
       </View>
     );
   }

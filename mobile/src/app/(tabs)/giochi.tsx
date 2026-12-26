@@ -21,7 +21,10 @@ import type { GameDTO } from '../../api/types';
 import { GAME_ICON, GameSheet, PremiumSheet, TINT } from '../../components/giochi';
 import { CheckCircle, LockSimple, PuzzlePiece, Trophy, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
+import { GiochiSkeleton } from '../../components/skeleton';
+import { OfflineState } from '../../components/states';
 import { Notice } from '../../components/ui';
+import { WaitingPartner } from '../../components/waiting';
 import {
   FILTERS,
   gameMeta,
@@ -31,7 +34,8 @@ import {
   sfidaView,
   type Filter,
 } from '../../lib/giochi';
-import { messageFor } from '../../lib/errors.it';
+import { connectionLead, messageFor } from '../../lib/errors.it';
+import { usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
@@ -52,7 +56,11 @@ export default function Giochi() {
   const fade = useRef(new Animated.Value(1)).current;
 
   const v = giochi.data;
-  const err = codeOf(giochi.error);
+  const shown = useShownError(giochi);
+  const err = codeOf(shown);
+  const alone = err === 'COUPLE_INCOMPLETE' || couple?.status === 'WAITING';
+  const refresh = () => qc.invalidateQueries({ queryKey: giochiKey });
+  const pull = usePull(refresh);
   const myName = couple?.me.firstName ?? me?.firstName ?? '';
   const partner = couple?.partner?.firstName ?? '';
 
@@ -96,12 +104,18 @@ export default function Giochi() {
   };
 
   let body: React.ReactNode;
-  if (!v) {
+  if (alone) {
+    body = <WaitingPartner />;
+  } else if (!v) {
     body =
       err && err !== 'OFFLINE' ? (
-        <Notice text={messageFor(err)} action="Riprova" onAction={() => void giochi.refetch()} />
-      ) : err === 'OFFLINE' ? null : (
-        <ActivityIndicator color={colors.terracotta} style={{ marginTop: 40 }} />
+        <View style={{ marginTop: 18 }}>
+          <Notice text={messageFor(err)} action="Riprova" onAction={refresh} />
+        </View>
+      ) : err ? (
+        <OfflineState onRetry={refresh} />
+      ) : (
+        <GiochiSkeleton />
       );
   } else {
     const hero = heroFor(v, filter);
@@ -230,19 +244,19 @@ export default function Giochi() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={giochi.isRefetching}
-            onRefresh={() => void qc.invalidateQueries({ queryKey: giochiKey })}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             tintColor={colors.terracotta}
           />
         }
       >
-        {err === 'OFFLINE' ? (
+        {err === 'OFFLINE' && v ? (
           <View style={{ marginBottom: 14 }}>
             <Notice
               icon={WifiSlash}
-              text="Connessione assente · I giochi si aggiornano appena torna la rete."
+              text={`${connectionLead(shown)} · I giochi si aggiornano appena torna la rete.`}
               action="Riprova"
-              onAction={() => void giochi.refetch()}
+              onAction={refresh}
             />
           </View>
         ) : null}

@@ -3,19 +3,25 @@ import * as Notifications from 'expo-notifications';
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
+import { SlowNote } from '../components/skeleton';
+import { Monogram } from '../components/ui';
 import { routeForPush } from '../push/routes';
 import { entryWithPush, nextRoute } from '../lib/routing';
+import { prefs } from '../lib/storage';
+import { wipeSpaceData } from '../state/account-data';
 import { useCouple, useSession } from '../state/session';
 import { colors } from '../theme/colors';
 
 export default function Gate() {
-  const { signedIn, onboardingDone, setOnboardingDone } = useSession();
+  const { signedIn, onboardingDone, setOnboardingDone, queue } = useSession();
   const couple = useCouple();
   // No space any more (erased, or left): the next one starts from the beginning.
   const noCouple = signedIn && couple.data === null;
   useEffect(() => {
-    if (noCouple && onboardingDone) void setOnboardingDone(false);
-  }, [noCouple, onboardingDone, setOnboardingDone]);
+    if (!noCouple || !onboardingDone) return;
+    void setOnboardingDone(false);
+    void wipeSpaceData(prefs, queue).catch(() => undefined);
+  }, [noCouple, onboardingDone, setOnboardingDone, queue]);
   // App ouverte en touchant une notification : on la lit avant de rediriger.
   const [push, setPush] = useState<ReturnType<typeof routeForPush> | undefined>(
     Platform.OS === 'web' ? null : undefined,
@@ -30,20 +36,7 @@ export default function Gate() {
       .catch(() => setPush(null));
   }, []);
 
-  if ((signedIn && couple.isPending) || push === undefined) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: colors.cream,
-        }}
-      >
-        <ActivityIndicator color={colors.terracotta} />
-      </View>
-    );
-  }
+  if ((signedIn && couple.isPending) || push === undefined) return <Opening />;
   // Hors ligne avec une session : on laisse Oggi afficher son bandeau calme.
   if (signedIn && couple.isError)
     return <Redirect href={onboardingDone ? '/(tabs)/oggi' : '/inizio/collega'} />;
@@ -55,5 +48,25 @@ export default function Gate() {
         push,
       )}
     />
+  );
+}
+
+/** Only the first time, or after signing in: later the app opens on what it last showed. */
+function Opening() {
+  return (
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 20,
+        padding: 32,
+        backgroundColor: colors.cream,
+      }}
+    >
+      <Monogram width={120} />
+      <ActivityIndicator color={colors.terracotta} />
+      <SlowNote />
+    </View>
   );
 }

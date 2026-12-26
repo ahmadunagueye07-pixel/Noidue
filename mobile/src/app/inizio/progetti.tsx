@@ -49,6 +49,7 @@ import {
   type Drafts,
   type FormIds,
 } from '../../lib/projects';
+import { useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
@@ -72,6 +73,7 @@ export default function Progetti() {
   const params = useLocalSearchParams<{ nuovo?: string }>();
   const couple = useCouple();
   const c = couple.data;
+  const shown = useShownError(couple);
   // Chosen once, from the projects found on arrival: it never flips while typing.
   const [mode, setMode] = useState<Mode | null>(null);
   useEffect(() => {
@@ -85,7 +87,7 @@ export default function Progetti() {
   const header = <StepHeader step={joiner ? 2 : 3} of={joiner ? 3 : 4} />;
 
   if (!mode || !c) {
-    const err = codeOf(couple.error);
+    const err = codeOf(shown);
     return (
       <View style={{ flex: 1, backgroundColor: colors.cream }}>
         {header}
@@ -95,7 +97,7 @@ export default function Progetti() {
               icon={err === 'OFFLINE' ? WifiSlash : undefined}
               text={messageFor(err)}
               action="Riprova"
-              onAction={() => void couple.refetch()}
+              onAction={() => couple.refetch()}
             />
           ) : (
             <ActivityIndicator color={colors.terracotta} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountChanged, wipeAccountData } from './account-data';
+import { accountChanged, wipeAccountData, wipeSpaceData } from './account-data';
 
 describe('accountChanged', () => {
   it('la même personne qui se reconnecte garde ses réponses en attente', () => {
@@ -30,13 +30,31 @@ describe('wipeAccountData', () => {
       [
         'draft:*',
         'queued:*',
+        'last:*',
         'lostAnswer',
         'me',
         'onboardingDone',
         'lockEnabled',
         'cycle',
         'partnerName',
+        'inviteSent',
       ].sort(),
+    );
+  });
+
+  it('leaving a space keeps the account, nothing of the old space', async () => {
+    const removed: string[] = [];
+    let cleared = false;
+    await wipeSpaceData(
+      {
+        remove: async (k) => void removed.push(k),
+        removePrefix: async (p) => void removed.push(`${p}*`),
+      },
+      { clear: async () => void (cleared = true) },
+    );
+    expect(cleared).toBe(true);
+    expect(removed.sort()).toEqual(
+      ['draft:*', 'queued:*', 'last:*', 'lostAnswer', 'partnerName', 'inviteSent'].sort(),
     );
   });
 });

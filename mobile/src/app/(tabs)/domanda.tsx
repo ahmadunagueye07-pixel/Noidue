@@ -27,13 +27,17 @@ import {
   RevealedAnswers,
   SealedVeil,
 } from '../../components/domanda';
+import { DomandaSkeleton } from '../../components/skeleton';
+import { OfflineState } from '../../components/states';
 import { Notice, PrimaryButton, TextButton } from '../../components/ui';
+import { WaitingPartner } from '../../components/waiting';
 import { askReview } from '../../lib/ask-review';
 import { shortItalianDate } from '../../lib/dates';
-import { messageFor } from '../../lib/errors.it';
+import { connectionLead, messageFor } from '../../lib/errors.it';
 import { REVIEW_DELAY_MS, shouldAskReview } from '../../lib/review';
 import { domandaState, veilModel } from '../../lib/sealed';
 import { prefs } from '../../lib/storage';
+import { usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
@@ -68,7 +72,9 @@ export default function Domanda() {
   const myName = couple?.me.firstName ?? me?.firstName ?? '';
   const partner = couple?.partner?.firstName ?? t?.partner.firstName ?? 'il tuo partner';
   const state = t ? domandaState(t) : null;
-  const err = today.error instanceof ApiError ? today.error.code : today.error ? 'UNKNOWN' : null;
+  const shown = useShownError(today);
+  const err = shown instanceof ApiError ? shown.code : shown ? 'UNKNOWN' : null;
+  const alone = err === 'COUPLE_INCOMPLETE' || couple?.status === 'WAITING';
 
   // Brouillon gardé sur le téléphone, par jour, avec son clientId (pas de doublon au renvoi).
   useEffect(() => {
@@ -114,7 +120,9 @@ export default function Domanda() {
         void queue
           .flush()
           .then(reloadLocal)
-          .then(() => qc.invalidateQueries({ queryKey: todayKey }));
+          // On a slow network the last question is still on its way: asking
+          // again must not cancel it, or no answer would ever arrive.
+          .then(() => qc.invalidateQueries({ queryKey: todayKey }, { cancelRefetch: false }));
       }, 3000);
       return () => clearInterval(id);
     }, [state, queued, queue, qc, reloadLocal]),
@@ -170,14 +178,27 @@ export default function Domanda() {
     });
 
   const offline = err === 'OFFLINE' || !!queued;
+  const refresh = async () => {
+    await queue.flush();
+    await today.refetch();
+  };
+  const pull = usePull(refresh);
   const ritual = rituale === '1';
 
   let body: React.ReactNode = null;
-  if (!t) {
+  if (alone) {
+    body = <WaitingPartner />;
+  } else if (!t) {
     body =
       err && err !== 'OFFLINE' ? (
-        <Notice text={messageFor(err)} action="Riprova" onAction={() => void today.refetch()} />
-      ) : null;
+        <View style={{ marginTop: 16 }}>
+          <Notice text={messageFor(err)} action="Riprova" onAction={refresh} />
+        </View>
+      ) : err ? (
+        <OfflineState onRetry={refresh} />
+      ) : (
+        <DomandaSkeleton />
+      );
   } else if (state === 'morning') {
     body = (
       <>
@@ -291,8 +312,8 @@ export default function Domanda() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={today.isRefetching}
-            onRefresh={() => void queue.flush().then(() => today.refetch())}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             tintColor={colors.terracotta}
           />
         }
@@ -304,13 +325,13 @@ export default function Domanda() {
           ) : null}
         </View>
         <View style={styles.rule} />
-        {offline ? (
+        {offline && t && !alone ? (
           <View style={{ marginTop: 12 }}>
             <Notice
               icon={WifiSlash}
-              text="Connessione assente · La tua risposta resta salvata sul telefono e parte da sola."
+              text={`${connectionLead(shown)} · La tua risposta resta salvata sul telefono e parte da sola.`}
               action="Riprova"
-              onAction={() => void queue.flush().then(() => today.refetch())}
+              onAction={refresh}
             />
           </View>
         ) : null}
@@ -328,13 +349,15 @@ export default function Domanda() {
           </View>
         ) : null}
         {body}
-        <View style={{ alignItems: 'center', marginTop: 14 }}>
-          <TextButton
-            label="Le vostre risposte passate"
-            icon={ClockCounterClockwise}
-            onPress={() => router.push('/domanda/archivio')}
-          />
-        </View>
+        {alone ? null : (
+          <View style={{ alignItems: 'center', marginTop: 14 }}>
+            <TextButton
+              label="Le vostre risposte passate"
+              icon={ClockCounterClockwise}
+              onPress={() => router.push('/domanda/archivio')}
+            />
+          </View>
+        )}
       </ScrollView>
       <ConfirmSeal
         open={confirm}

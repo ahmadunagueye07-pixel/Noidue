@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MESSAGES, messageFor } from './errors.it';
+import { ApiError } from '../api/client';
+import { connectionLead, MESSAGES, messageFor } from './errors.it';
 
 describe('messageFor', () => {
   it('code inconnu → message par défaut', () => {
@@ -8,13 +9,18 @@ describe('messageFor', () => {
 
   it('messages clés', () => {
     expect(messageFor('OFFLINE')).toBe(
-      'Connessione assente. Non abbiamo perso nulla: riprova tra un attimo.',
+      'Connessione assente o debole. Non abbiamo perso nulla: riprova tra un attimo.',
     );
     expect(messageFor('INVITE_NOT_FOUND')).toBe(
       'Questo codice non ci risulta. Controllatelo insieme, oppure chiedi un nuovo invito.',
     );
     expect(messageFor('INVITE_EXPIRED')).toContain("L'invito è scaduto");
     expect(messageFor('COUPLE_FULL')).toContain('Questo spazio è già al completo');
+  });
+
+  it('a banner says whether the network is absent or only weak', () => {
+    expect(connectionLead(new ApiError('OFFLINE', 0))).toBe('Connessione assente');
+    expect(connectionLead(new ApiError('OFFLINE', 0, true))).toBe('Connessione debole');
   });
 
   it('le code du serveur de test, quand il est faux', () => {

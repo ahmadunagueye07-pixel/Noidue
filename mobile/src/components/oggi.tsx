@@ -1,6 +1,6 @@
 // Cartes de l'écran Oggi (maquette « L'accueil du soir »).
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Icon } from 'phosphor-react-native';
 import { LOW_MOODS, MOOD_LABEL } from '../api/hooks';
@@ -37,7 +37,6 @@ import {
 } from './icons';
 import { FaceImage, useProfilePhoto, type Who } from './avatar';
 import { Sheet } from './sheet';
-import { useReducedMotion } from './motion';
 import { PrimaryButton, TextButton } from './ui';
 
 const CARD_SHADOW = {
@@ -515,47 +514,6 @@ export function SweetSheet({
         style={{ marginTop: 4 }}
       />
     </Sheet>
-  );
-}
-
-// ── Squelette animé ────────────────────────────────────────────────────────
-
-export function Skeleton() {
-  const o = useRef(new Animated.Value(0.5)).current;
-  const reduce = useReducedMotion();
-  useEffect(() => {
-    if (reduce) {
-      o.setValue(0.75);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(o, { toValue: 1, duration: 700, useNativeDriver: true }),
-        Animated.timing(o, { toValue: 0.5, duration: 700, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [o, reduce]);
-  const bone = { backgroundColor: 'rgba(107,94,87,.14)' };
-  return (
-    <Animated.View
-      accessibilityLabel="Caricamento"
-      accessibilityRole="progressbar"
-      style={{ gap: 12, opacity: o }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={[bone, { width: 46, height: 46, borderRadius: 23 }]} />
-        <View style={{ flex: 1, gap: 8 }}>
-          <View style={[bone, { width: '62%', height: 22, borderRadius: 11 }]} />
-          <View style={[bone, { width: '38%', height: 10, borderRadius: 5 }]} />
-        </View>
-      </View>
-      <View style={[bone, { marginTop: 8, height: 168, borderRadius: 28 }]} />
-      <View style={[bone, { height: 76, borderRadius: 20 }]} />
-      <View style={[bone, { height: 138, borderRadius: 20 }]} />
-      <View style={[bone, { height: 158, borderRadius: 20 }]} />
-    </Animated.View>
   );
 }
 

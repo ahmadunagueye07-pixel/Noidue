@@ -28,15 +28,17 @@ import {
   MoodSheet,
   QuestionCard,
   RitualCard,
-  Skeleton,
   SweetSheet,
 } from '../../components/oggi';
 import { JourneyCard, JourneySheet } from '../../components/percorso';
+import { OggiSkeleton } from '../../components/skeleton';
+import { OfflineState } from '../../components/states';
 import { WaitingPartner } from '../../components/waiting';
 import { Monogram, Notice } from '../../components/ui';
 import { nearestCountdowns } from '../../lib/countdown';
 import { formatItalianDate, greeting } from '../../lib/dates';
-import { messageFor } from '../../lib/errors.it';
+import { connectionLead, messageFor } from '../../lib/errors.it';
+import { usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
@@ -58,7 +60,8 @@ export default function Oggi() {
   const myName = couple?.me.firstName ?? me?.firstName ?? '';
   const partner = couple?.partner?.firstName ?? today.data?.partner.firstName ?? 'il tuo partner';
   const t = today.data;
-  const err = today.error instanceof ApiError ? today.error.code : today.error ? 'UNKNOWN' : null;
+  const shown = useShownError(today);
+  const err = shown instanceof ApiError ? shown.code : shown ? 'UNKNOWN' : null;
   const offline = err === 'OFFLINE';
 
   const refresh = async () => {
@@ -66,6 +69,8 @@ export default function Oggi() {
     await qc.invalidateQueries({ queryKey: todayKey });
     await qc.invalidateQueries({ queryKey: ['couple'] });
   };
+
+  const pull = usePull(refresh);
 
   const sendTiPenso = () =>
     tiPenso.mutate(undefined, {
@@ -122,9 +127,13 @@ export default function Oggi() {
   } else if (!t) {
     body =
       err && !offline ? (
-        <Notice text={messageFor(err)} action="Riprova" onAction={refresh} />
-      ) : offline ? null : (
-        <Skeleton />
+        <View style={{ marginTop: 20 }}>
+          <Notice text={messageFor(err)} action="Riprova" onAction={refresh} />
+        </View>
+      ) : offline ? (
+        <OfflineState onRetry={refresh} />
+      ) : (
+        <OggiSkeleton />
       );
   } else {
     const firstDay = (t.flame?.days ?? 0) === 0 && t.phase === 'MORNING';
@@ -176,17 +185,17 @@ export default function Oggi() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={today.isRefetching}
-            onRefresh={refresh}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             tintColor={colors.terracotta}
           />
         }
       >
-        {offline ? (
+        {offline && t ? (
           <View style={{ marginBottom: 14 }}>
             <Notice
               icon={WifiSlash}
-              text="Connessione assente · Il meteo e la fiamma si aggiornano appena torna la rete."
+              text={`${connectionLead(shown)} · Il meteo e la fiamma si aggiornano appena torna la rete.`}
               action="Riprova"
               onAction={refresh}
             />

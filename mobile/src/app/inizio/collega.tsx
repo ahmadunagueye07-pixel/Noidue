@@ -24,6 +24,7 @@ import {
 import { messageFor } from '../../lib/errors.it';
 import { aPartner, diPartner } from '../../lib/italian';
 import { prefs } from '../../lib/storage';
+import { useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
@@ -83,7 +84,8 @@ export default function Collega() {
     toast.show('Codice copiato');
   };
 
-  const loadError = (couple.error ?? create.error) as unknown;
+  const shown = useShownError(couple);
+  const loadError = shown ?? (create.error as unknown);
   const errCode = loadError instanceof ApiError ? loadError.code : loadError ? 'UNKNOWN' : null;
 
   let content: React.ReactNode;
@@ -97,7 +99,7 @@ export default function Collega() {
             action="Riprova"
             onAction={() => {
               created.current = false;
-              void couple.refetch();
+              return couple.refetch();
             }}
           />
         ) : (

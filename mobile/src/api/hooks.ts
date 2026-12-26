@@ -2,7 +2,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import { useSession } from '../state/session';
-import { ApiError } from './client';
+import { isOffline, pollEvery } from './retry';
 import type {
   ArchivePage,
   CasaDTO,
@@ -26,8 +26,8 @@ export function useToday() {
     // Le soir, on regarde souvent si l'autre a répondu.
     refetchInterval: (q) => {
       const d = q.state.data;
-      if (!d || d.phase !== 'EVENING') return 60_000;
-      return d.partner.hasAnswered && d.mine ? false : 15_000;
+      const evening = d?.phase === 'EVENING';
+      return pollEvery(!evening ? 60_000 : d.partner.hasAnswered && d.mine ? false : 15_000)(q);
     },
     refetchOnWindowFocus: true,
   });
@@ -45,7 +45,7 @@ export function useSetMood() {
       try {
         return await api.post<MoodBlock>('/api/couple/mood', body);
       } catch (err) {
-        if (err instanceof ApiError && err.code === 'OFFLINE') {
+        if (isOffline(err)) {
           await queue.enqueue({
             clientId: body.clientId,
             kind: 'mood',
@@ -92,7 +92,7 @@ export function useSealAnswer() {
       try {
         return await api.post<TodayDTO>('/api/couple/answers', input);
       } catch (err) {
-        if (err instanceof ApiError && err.code === 'OFFLINE') {
+        if (isOffline(err)) {
           await queue.enqueue({
             clientId: input.clientId,
             kind: 'answer',
@@ -197,7 +197,7 @@ export function useCasa(waiting: boolean) {
     queryKey: casaKey,
     enabled: signedIn,
     queryFn: () => api.get<CasaDTO | null>('/api/couple/games/casa'),
-    refetchInterval: waiting ? 2500 : false,
+    refetchInterval: pollEvery(waiting ? 2500 : false),
   });
 }
 

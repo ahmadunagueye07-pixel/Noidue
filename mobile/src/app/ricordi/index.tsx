@@ -28,6 +28,7 @@ import { Notice, PrimaryButton } from '../../components/ui';
 import { localDay } from '../../lib/dates';
 import { messageFor } from '../../lib/errors.it';
 import { entryKey } from '../../lib/ricordi';
+import { usePull, useShownError } from '../../state/live';
 import { useCouple } from '../../state/session';
 import { colors } from '../../theme/colors';
 
@@ -53,7 +54,10 @@ export default function Ricordi() {
   const first = album.data?.pages[0];
   const items = album.data?.pages.flatMap((p) => p.items) ?? [];
   const today = first?.today ?? localDay();
-  const err = album.error ? codeOf(album.error) : null;
+  const shown = useShownError(album);
+  const err = shown ? codeOf(shown) : null;
+  const refresh = () => qc.invalidateQueries({ queryKey: albumKey });
+  const pull = usePull(refresh);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/noi'));
   const open = (e: AlbumEntryDTO) => {
@@ -95,34 +99,37 @@ export default function Ricordi() {
       ) : null}
       {err && !album.data ? (
         <View style={{ marginTop: 14 }}>
-          <Notice text={messageFor(err)} action="Riprova" onAction={() => void album.refetch()} />
+          <Notice text={messageFor(err)} action="Riprova" onAction={refresh} />
         </View>
       ) : null}
     </View>
   );
 
-  const empty = album.isPending ? (
-    <View style={st.grid}>
-      {[0, 1, 2, 3].map((i) => (
-        <ArchFrame key={i} width={col} height={tileH} tint="rgba(237,227,213,.6)" />
-      ))}
-    </View>
-  ) : first?.enabled && !err ? (
-    <View style={st.empty}>
-      <Text style={st.emptyTitle}>
-        {projectId
-          ? 'Ancora nessun ricordo per questo progetto.'
-          : 'Il vostro primo ricordo arriverà qui.'}
-      </Text>
-      <Text style={st.emptySub}>Una foto, o un video fino a un minuto. Lo vedete tutti e due.</Text>
-      <PrimaryButton
-        label="Aggiungi un ricordo"
-        icon={Plus}
-        onPress={() => setAdding(true)}
-        style={{ marginTop: 18, alignSelf: 'stretch' }}
-      />
-    </View>
-  ) : undefined;
+  const empty =
+    album.isPending && !err ? (
+      <View style={st.grid}>
+        {[0, 1, 2, 3].map((i) => (
+          <ArchFrame key={i} width={col} height={tileH} tint="rgba(237,227,213,.6)" />
+        ))}
+      </View>
+    ) : first?.enabled && !err ? (
+      <View style={st.empty}>
+        <Text style={st.emptyTitle}>
+          {projectId
+            ? 'Ancora nessun ricordo per questo progetto.'
+            : 'Il vostro primo ricordo arriverà qui.'}
+        </Text>
+        <Text style={st.emptySub}>
+          Una foto, o un video fino a un minuto. Lo vedete tutti e due.
+        </Text>
+        <PrimaryButton
+          label="Aggiungi un ricordo"
+          icon={Plus}
+          onPress={() => setAdding(true)}
+          style={{ marginTop: 18, alignSelf: 'stretch' }}
+        />
+      </View>
+    ) : undefined;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
@@ -164,14 +171,14 @@ export default function Ricordi() {
             <Notice
               text={messageFor(codeOf(album.error))}
               action="Riprova"
-              onAction={() => void album.fetchNextPage()}
+              onAction={() => (album.hasNextPage ? album.fetchNextPage() : refresh())}
             />
           ) : undefined
         }
         refreshControl={
           <RefreshControl
-            refreshing={album.isRefetching && !album.isFetchingNextPage}
-            onRefresh={() => void qc.invalidateQueries({ queryKey: albumKey })}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             tintColor={colors.terracotta}
           />
         }

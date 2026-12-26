@@ -123,4 +123,67 @@ describe('createOfflineQueue', () => {
     await q.clear();
     expect(await q.pending()).toEqual([]);
   });
+
+  /** A phone's storage takes a moment: two changes at once can cross. */
+  function slowKv(): KeyValue {
+    const kv = memoryKv();
+    const pause = () => new Promise((r) => setTimeout(r, 5));
+    return {
+      getItem: async (k) => {
+        await pause();
+        return kv.getItem(k);
+      },
+      setItem: async (k, v) => {
+        await pause();
+        await kv.setItem(k, v);
+      },
+    };
+  }
+
+  it('an answer written while another one is leaving is not lost', async () => {
+    let release = () => undefined as void;
+    const leaving = new Promise<void>((r) => (release = r));
+    const sent: string[] = [];
+    const q = createOfflineQueue({
+      store: slowKv(),
+      send: async (i) => {
+        if (i.clientId === 'c1') await leaving;
+        sent.push(i.clientId);
+      },
+    });
+    await q.enqueue(item('c1'));
+    const first = q.flush();
+    await new Promise((r) => setTimeout(r, 20));
+    // At the very moment the first one is taken off the list.
+    release();
+    await Promise.all([q.enqueue(item('c2')), first]);
+    expect((await q.pending()).map((i) => i.clientId)).toEqual(['c2']);
+    await q.flush();
+    expect(sent).toEqual(['c1', 'c2']);
+  });
+
+  it('two answers written at the same moment are both kept', async () => {
+    const q = createOfflineQueue({ store: slowKv(), send: async () => undefined });
+    await Promise.all([q.enqueue(item('c1')), q.enqueue(item('c2'))]);
+    expect((await q.pending()).map((i) => i.clientId)).toEqual(['c1', 'c2']);
+  });
+
+  it('storage that fails once does not block what comes after', async () => {
+    const kv = memoryKv();
+    let broken = true;
+    const q = createOfflineQueue({
+      store: {
+        getItem: kv.getItem,
+        setItem: async (k, v) => {
+          if (broken) throw new Error('disk');
+          await kv.setItem(k, v);
+        },
+      },
+      send: async () => undefined,
+    });
+    await expect(q.enqueue(item('c1'))).rejects.toThrow('disk');
+    broken = false;
+    await q.enqueue(item('c2'));
+    expect((await q.pending()).map((i) => i.clientId)).toEqual(['c2']);
+  });
 });

@@ -10,14 +10,20 @@ import {
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 import { ApiError, createApi, type Api } from '../api/client';
+import { pollEvery, retryRead } from '../api/retry';
 import type { CoupleState, MobileSession } from '../api/types';
 import { API_URL } from '../lib/config';
+import { localDay } from '../lib/dates';
 import { clearExports } from '../lib/export';
 import { clearMediaCache } from '../lib/media-files';
 import { kv, prefs, tokenStorage } from '../lib/storage';
 import { clearPin } from '../lock/pin-store';
 import { createOfflineQueue, type OfflineQueue } from '../offline/queue';
 import { accountChanged, wipeAccountData } from './account-data';
+import { keepSnapshots, restoreSnapshots, SNAPSHOT_PREFIX } from './snapshot';
+
+/** « Esci dall'account » never waits longer than this for the server. */
+const SIGN_OUT_MS = 5_000;
 
 export interface Me {
   id: string;
@@ -63,15 +69,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           if (query.queryKey[0] !== 'couple') spaceChanged(err);
         },
       }),
-      mutationCache: new MutationCache({ onError: spaceChanged }),
-      defaultOptions: {
-        queries: {
-          retry: (n, err) =>
-            n < 2 && !(err instanceof ApiError && err.status >= 400 && err.status < 500),
-          staleTime: 15_000,
+      mutationCache: new MutationCache({
+        onError: (err) => {
+          spaceChanged(err);
+          // The server may have done it, only its answer is lost: look again.
+          if (err instanceof ApiError && err.timedOut) void queryClient.invalidateQueries();
         },
+      }),
+      defaultOptions: {
+        queries: { retry: retryRead, refetchInterval: pollEvery(false), staleTime: 15_000 },
       },
     });
+    keepSnapshots(queryClient, prefs);
     const api = createApi({
       baseUrl: API_URL,
       storage: tokenStorage,
@@ -126,6 +135,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           prefs.get<Me | null>('me', null),
           prefs.get('onboardingDone', false),
         ]);
+        if (tokens) await restoreSnapshots(value.queryClient, prefs, localDay());
         setSignedIn(!!tokens);
         setMe(tokens ? storedMe : null);
         setOnboarding(done);
@@ -136,7 +146,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setReady(true);
       }
     })();
-  }, []);
+  }, [value]);
 
   // React Native has no "window focused" event: hand the app state to TanStack
   // Query, so the screens refresh what went stale when the app comes back.
@@ -202,7 +212,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Le serveur d'abord : plus de notifications, et les jetons de ce compte
       // cessent de valoir partout (un refresh token copié ne sert plus à rien).
       // Hors ligne, le téléphone oublie quand même tout.
-      await value.api.post('/api/me/sign-out').catch(() => undefined);
+      await value.api
+        .post('/api/me/sign-out', undefined, { timeoutMs: SIGN_OUT_MS })
+        .catch(() => undefined);
       await ctx.forget();
     },
     async forget() {
@@ -217,6 +229,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setOnboarding(false);
         setMe(null);
         value.queryClient.clear();
+        // An answer arrived during the wipe may have been written down again.
+        await prefs.removePrefix(SNAPSHOT_PREFIX).catch(() => undefined);
       }
     },
   };
@@ -240,7 +254,7 @@ export function useCouple(opts: { poll?: number } = {}) {
   return useQuery({
     queryKey: ['couple'],
     enabled: signedIn,
-    refetchInterval: opts.poll ?? false,
+    refetchInterval: pollEvery(opts.poll ?? false),
     queryFn: async (): Promise<CoupleState | null> => {
       try {
         return await api.get<CoupleState>('/api/couple');

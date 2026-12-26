@@ -3,12 +3,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { saveAndShare } from '../lib/export';
 import { exportFileName } from '../lib/impostazioni';
+import { prefs } from '../lib/storage';
+import { wipeSpaceData } from '../state/account-data';
 import { useSession } from '../state/session';
 import { coupleKey } from './couple-hooks';
 import { todayKey } from './hooks';
 import type { CoupleState, Profile } from './types';
 
 export const profileKey = ['profile'] as const;
+
+/** Everything a couple wrote, or erasing it: longer than any other call. */
+const LONG_MS = 60_000;
 
 export function useProfile() {
   const { api, signedIn } = useSession();
@@ -61,7 +66,7 @@ export function useSetRitualTime() {
  * stays, alone in a closed space: the server then erases it).
  */
 export function useLeaveCouple() {
-  const { api, setOnboardingDone } = useSession();
+  const { api, queue, setOnboardingDone } = useSession();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api.post<null>('/api/couple/leave'),
@@ -70,9 +75,8 @@ export function useLeaveCouple() {
       // cache is dropped (not set to null) so the screens still open behind
       // do not navigate on their own while the caller goes back to the start.
       await setOnboardingDone(false);
-      qc.removeQueries({ queryKey: coupleKey });
-      qc.removeQueries({ queryKey: todayKey });
-      qc.removeQueries({ queryKey: ['archive'] });
+      qc.removeQueries();
+      await wipeSpaceData(prefs, queue).catch(() => undefined);
     },
   });
 }
@@ -80,7 +84,9 @@ export function useLeaveCouple() {
 /** « Elimina il mio account »: the server erases everything, then the phone forgets. */
 export function useDeleteAccount() {
   const { api } = useSession();
-  return useMutation({ mutationFn: () => api.del<null>('/api/me', { confirm: true }) });
+  return useMutation({
+    mutationFn: () => api.del<null>('/api/me', { confirm: true }, { timeoutMs: LONG_MS }),
+  });
 }
 
 /** « Scarica i vostri ricordi ». */
@@ -88,7 +94,7 @@ export function useExportMemories() {
   const { api } = useSession();
   return useMutation({
     mutationFn: async () => {
-      const data = await api.get<{ exportedAt: string }>('/api/me/export');
+      const data = await api.get<{ exportedAt: string }>('/api/me/export', { timeoutMs: LONG_MS });
       return saveAndShare(JSON.stringify(data, null, 2), exportFileName(data.exportedAt));
     },
   });

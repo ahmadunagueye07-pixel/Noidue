@@ -13,6 +13,8 @@ import { SessionProvider, useSession } from '../state/session';
 import { colors } from '../theme/colors';
 import { fontAssets } from '../theme/type';
 
+export { BrokenScreen as ErrorBoundary } from '../components/states';
+
 void SplashScreen.preventAutoHideAsync();
 
 function Root() {

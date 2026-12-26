@@ -52,7 +52,18 @@ export function createOfflineQueue(deps: {
     }
   }
 
-  const write = (items: QueueItem[]) => deps.store.setItem(KEY, JSON.stringify(items));
+  // Reading the list then writing it back takes two steps: one change at a
+  // time, or an answer written while another one leaves would be lost.
+  let turn: Promise<unknown> = Promise.resolve();
+  function change(edit: (items: QueueItem[]) => QueueItem[]): Promise<void> {
+    const mine = turn.then(async () => {
+      const items = await read();
+      const next = edit(items);
+      if (next !== items) await deps.store.setItem(KEY, JSON.stringify(next));
+    });
+    turn = mine.catch(() => undefined);
+    return mine;
+  }
 
   async function runFlush(): Promise<{ sent: number; left: number }> {
     let sent = 0;
@@ -66,21 +77,21 @@ export function createOfflineQueue(deps: {
         done = !isRetryable(err);
         if (done) await deps.onDrop?.(item, err instanceof ApiError ? err.code : 'UNKNOWN');
       }
-      if (done) await write((await read()).filter((i) => i.clientId !== item.clientId));
+      if (done) await change((items) => items.filter((i) => i.clientId !== item.clientId));
     }
     return { sent, left: (await read()).length };
   }
 
   return {
-    async enqueue(item) {
-      const items = await read();
-      if (!items.some((i) => i.clientId === item.clientId)) await write([...items, item]);
-    },
+    enqueue: (item) =>
+      change((items) =>
+        items.some((i) => i.clientId === item.clientId) ? items : [...items, item],
+      ),
     flush() {
       if (!flushing) flushing = runFlush().finally(() => (flushing = null));
       return flushing;
     },
     pending: read,
-    clear: () => write([]),
+    clear: () => change(() => []),
   };
 }

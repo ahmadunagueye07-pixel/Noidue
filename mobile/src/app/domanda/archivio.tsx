@@ -12,6 +12,7 @@ import { CaretLeft, CaretRight } from '../../components/icons';
 import { Notice, OutlineButton } from '../../components/ui';
 import { formatItalianDate } from '../../lib/dates';
 import { messageFor } from '../../lib/errors.it';
+import { useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
 
@@ -36,8 +37,8 @@ export default function Archivio() {
   const head = archiveHeader(archive.data?.pages[0]?.stats ?? { together: 0, streak: 0 });
   const myName = couple?.me.firstName ?? me?.firstName ?? '';
   const partner = couple?.partner?.firstName ?? '';
-  const err =
-    archive.error instanceof ApiError ? archive.error.code : archive.error ? 'UNKNOWN' : null;
+  const shown = useShownError(archive);
+  const err = shown instanceof ApiError ? shown.code : shown ? 'UNKNOWN' : null;
   // Themes to filter only once there is something to filter (or one is chosen):
   // never shown while loading and then taken away from an empty archive.
   const showThemes = !!tema || items.length > 0;
@@ -80,7 +81,7 @@ export default function Archivio() {
         </View>
       ) : null}
       {err ? (
-        <Notice text={messageFor(err)} action="Riprova" onAction={() => void archive.refetch()} />
+        <Notice text={messageFor(err)} action="Riprova" onAction={() => archive.refetch()} />
       ) : null}
     </View>
   );
@@ -101,7 +102,7 @@ export default function Archivio() {
         archive.hasNextPage && !archive.isFetchingNextPage && void archive.fetchNextPage()
       }
       ListFooterComponent={
-        archive.isFetching ? (
+        archive.isFetching && !err ? (
           <ActivityIndicator color={colors.terracotta} style={{ marginTop: 16 }} />
         ) : undefined
       }

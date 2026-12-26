@@ -18,6 +18,7 @@
     },
     "android": {
       "package": "app.noidue",
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#FDF7EE",
         "foregroundImage": "./assets/android-icon-foreground.png"

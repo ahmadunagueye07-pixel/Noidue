@@ -1,5 +1,5 @@
 // Cartes de l'écran Noi (maquette « La météo à deux et les projets d'une vie ») :
-// en-tête, météo à deux, semaine, projets, cartes pratiques, chargement.
+// en-tête, météo à deux, semaine, projets, cartes pratiques.
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -865,50 +865,6 @@ export function PracticalCards({
         </Pressable>
       </View>
     </View>
-  );
-}
-
-// ── Chargement ─────────────────────────────────────────────────────────────
-
-export function NoiSkeleton() {
-  const o = useRef(new Animated.Value(0.5)).current;
-  const reduce = useReducedMotion();
-  useEffect(() => {
-    if (reduce) {
-      o.setValue(0.75);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(o, { toValue: 1, duration: 700, useNativeDriver: true }),
-        Animated.timing(o, { toValue: 0.5, duration: 700, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [o, reduce]);
-  const bone = { backgroundColor: 'rgba(107,94,87,.14)' };
-  return (
-    <Animated.View
-      accessibilityLabel="Caricamento"
-      accessibilityRole="progressbar"
-      style={{ alignItems: 'center', gap: 10, paddingTop: 6, opacity: o }}
-    >
-      <View style={[bone, { width: 64, height: 52, borderRadius: 26 }]} />
-      <View style={[bone, { width: 170, height: 24, borderRadius: 12 }]} />
-      <View style={[bone, { width: 220, height: 12, borderRadius: 6 }]} />
-      <View
-        style={[bone, { marginTop: 12, alignSelf: 'stretch', height: 420, borderRadius: 28 }]}
-      />
-      <View
-        style={[bone, { marginTop: 12, alignSelf: 'stretch', height: 112, borderRadius: 20 }]}
-      />
-      <View style={[bone, { alignSelf: 'stretch', height: 112, borderRadius: 20 }]} />
-      <View style={{ marginTop: 12, alignSelf: 'stretch', flexDirection: 'row', gap: 12 }}>
-        <View style={[bone, { flex: 1, height: 130, borderRadius: 20 }]} />
-        <View style={[bone, { flex: 1, height: 130, borderRadius: 20 }]} />
-      </View>
-    </Animated.View>
   );
 }
 
