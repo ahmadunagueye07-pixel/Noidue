@@ -72,14 +72,14 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
       list: [
         'Per farti usare Noidue: creare lo spazio di coppia, mostrare a te e al tuo partner ciò che vi scambiate, inviare la domanda della sera. Base giuridica: il contratto che accetti iscrivendoti (art. 6, par. 1, lett. b del GDPR).',
         'Per proteggere il servizio e prevenire gli abusi. Base giuridica: il nostro legittimo interesse (art. 6, par. 1, lett. f).',
-        'Per le notifiche: arrivano solo se le autorizzi sul telefono, e puoi spegnerle in ogni momento in Impostazioni.',
+        'Per le notifiche: arrivano solo se le autorizzi sul telefono, e puoi disattivarle in ogni momento in Impostazioni.',
         'Per la condivisione del ciclo, che riguarda la salute: solo con il tuo consenso esplicito (art. 9, par. 2, lett. a), che dai con il pulsante «Condividi» e puoi revocare in ogni momento.',
       ],
     },
     {
       title: 'Cosa non facciamo mai',
       paragraphs: [
-        'Nella app, le vostre risposte le vedete soltanto voi due: la risposta del partner si apre solo dopo che hai dato la tua. Lo stesso vale per i giochi.',
+        "Nell'app, le vostre risposte le vedete soltanto voi due: la risposta del partner si apre solo dopo che hai dato la tua. Lo stesso vale per i giochi.",
         "Le foto e i video, foto del profilo compresa, non sono mai pubblici: l'app li mostra solo a voi due, con link privati che scadono dopo un'ora.",
         'Non leggiamo i vostri contenuti, se non quando serve a risolvere un problema tecnico che ci segnali o quando lo impone la legge. Non li usiamo per statistiche, né per pubblicità.',
       ],

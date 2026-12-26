@@ -642,6 +642,7 @@ export function ProjectCard({
   onAddStep,
   onFund,
   onEdit,
+  onHouse,
   photos,
 }: {
   project: LifeProjectDTO;
@@ -658,6 +659,8 @@ export function ProjectCard({
   onAddStep: () => void;
   onFund: () => void;
   onEdit: () => void;
+  /** Casa: the couple has already imagined its house together (« Casa dei sogni »). */
+  onHouse?: (() => void) | undefined;
   /** The project's memories (three tiles), under the fund as in the mockup. */
   photos?: ReactNode;
 }) {
@@ -772,6 +775,15 @@ export function ProjectCard({
           ) : null}
 
           {photos}
+
+          {onHouse ? (
+            <TextButton
+              label="La vostra casa dei sogni"
+              icon={HouseLine}
+              onPress={onHouse}
+              style={{ alignSelf: 'flex-start', marginLeft: -16 }}
+            />
+          ) : null}
 
           <View style={st.cardActions}>
             {!hasFund(project) ? (

@@ -61,7 +61,7 @@ export function Row({
       </View>
       <View style={{ flex: 1 }}>
         {label ? <Text style={styles.label}>{label}</Text> : null}
-        <Text style={styles.title} numberOfLines={2}>
+        <Text style={styles.title} numberOfLines={3}>
           {title}
         </Text>
         {line ? (

@@ -65,7 +65,7 @@ export const GAMES: readonly Game[] = [
     'sage',
     10,
     ['Profondi', 'Dolci'],
-    'Stanza per stanza, immaginate la vostra casa. Ognuno sceglie in segreto, poi scoprite dove vi incontrate.',
+    'Stanza per stanza, immaginate la vostra casa. Scegliete in segreto, poi scoprite dove vi incontrate.',
   ),
   G(
     'complimento',

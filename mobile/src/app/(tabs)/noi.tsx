@@ -38,7 +38,7 @@ import {
   useUpdateStep,
   type ProjectPatch,
 } from '../../api/couple-hooks';
-import { todayKey, useSetMood, useTiPenso, useToday } from '../../api/hooks';
+import { todayKey, useGiochi, useSetMood, useTiPenso, useToday } from '../../api/hooks';
 import { gardenKey, memoriesKey, useMemories } from '../../api/memory-hooks';
 import type {
   AlbumEntryDTO,
@@ -132,6 +132,7 @@ export default function Noi() {
   const qc = useQueryClient();
   const couple = useCouple();
   const today = useToday();
+  const house = useGiochi().data?.ultime.casa?.id;
   const myCycle = useMyCycle();
   const toast = useToast({ tabs: true });
   const reduceMotion = useReducedMotion();
@@ -413,6 +414,11 @@ export default function Noi() {
               onAddStep={() => setSheet({ kind: 'step', projectId: p.id, step: null })}
               onFund={() => setSheet({ kind: 'fund', projectId: p.id })}
               onEdit={() => setSheet({ kind: 'project', project: p })}
+              onHouse={
+                p.type === 'CASA' && house
+                  ? () => router.push(`/gioco/${house}?rivedi=1`)
+                  : undefined
+              }
               photos={
                 album ? (
                   <ProjectPhotos
