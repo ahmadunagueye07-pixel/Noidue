@@ -3,25 +3,37 @@
 Ce guide explique, sans jargon, comment essayer Noidue sur votre ordinateur et
 sur deux téléphones. Pour la mise en ligne et les stores, voir [STORES.md](STORES.md).
 
-## 1. Ce qui est construit (tranches 1 et 2)
+## 1. Ce qui est construit
 
 - **Inizio** : connexion (Apple, Google, ou accès de test), création de l'espace
-  du couple, invitation par code ou par WhatsApp, projets de vie, confidentialité,
-  écran « Benvenuti ».
+  du couple, invitation par code ou par WhatsApp, projets de vie, confidentialité
+  (avec un exemple d'avviso avant la demande du téléphone), écran « Benvenuti ».
+  Quand l'autre rejoint l'espace, l'écran d'attente s'ouvre tout seul.
 - **Lien d'invitation (Marco)** : « Giulia ti aspetta », connexion, puis
   « Entra nello spazio con Giulia » ; un compte déjà connecté confirme toujours
   avant d'entrer. Invitation expirée, espace complet ou déjà en couple : un
   écran calme pour chaque cas.
-- **Oggi** : salutation, météo de nous (humeurs), flamme, carte de la question,
-  « Ti penso », petits gestes doux et les trois comptes à rebours les plus proches.
-- **Noi** : météo à deux et semaine, projets de vie (étapes, responsable,
-  échéance, fonds d'épargne, célébration), histoire du couple et partage du
-  cycle (seul le prochain début, avec accord explicite).
-- **Impostazioni** : heure du rituel, avvisi, météo du matin, verrou, export des
-  souvenirs, quitter l'espace, se déconnecter, supprimer le compte. « Esci »
-  déconnecte le compte sur **tous** ses téléphones et coupe ses notifications.
-- **Domanda** : la question du soir, la réponse **scellée**, le voile tant que
-  l'autre n'a pas répondu, la révélation simultanée, puis l'archive par thème.
+- **Oggi** : le rituel du soir, en premier et en grand, avec un seul bouton
+  pour la prochaine chose à faire ; « Le vostre serate » (la semaine, la flamme,
+  le parcours) ; puis trois lignes, une par pilier : **Ascoltarsi** (la météo de
+  vous deux), **Giocare** (la partie qui vous attend ou la sfida), **Costruire**
+  (la date la plus proche ou vos projets).
+- **Domanda** : la question du soir, la réponse **scellée**, l'invitation à
+  découvrir quand les deux ont répondu, les réactions, une question douce pour
+  continuer, puis l'archive par thème. 360 questions : aucune ne revient avant
+  que vous les ayez toutes vues.
+- **Giochi** : dix jeux qui se jouent vraiment à deux, chacun sur son téléphone
+  et à son rythme, plus la sfida della settimana. Personne ne gagne contre
+  l'autre. Deux jeux (« Desideri » et « Sfida serale ») demandent l'abonnement,
+  qui viendra à la tranche 7 : ils ne s'ouvrent pas encore.
+- **Noi** : la météo à deux et la semaine, les projets (étapes, responsable,
+  échéance, fonds d'épargne), « Le vostre date » avec un rappel la veille, les
+  souvenirs en photos et vidéos, la photo du jour, le jardin secret et le partage
+  du cycle (seul le prochain début, avec accord explicite).
+- **Impostazioni** : photo de profil, heure du rituel, avvisi, météo du matin,
+  verrou, export des souvenirs, quitter l'espace, se déconnecter, supprimer le
+  compte. « Esci » déconnecte le compte sur **tous** ses téléphones et coupe ses
+  notifications.
 - **Verrou** (proposé à la fin de l'accueil, réglable dans Impostazioni) :
   Face ID ou l'empreinte, et un code à 4 chiffres propre au téléphone (le seul
   moyen si le téléphone n'a pas de biométrie, et dans l'aperçu web). À
@@ -29,10 +41,13 @@ sur deux téléphones. Pour la mise en ligne et les stores, voir [STORES.md](STO
   de pause ; 10 : on se reconnecte. « Codice dimenticato? » : on se reconnecte,
   puis on choisit un nouveau code. Le désactiver demande le code.
 - **Notifications** : la question du soir, « X a répondu », rappel, humeur,
-  « Ti penso » (petit cœur animé + vibration quand l'app est ouverte).
-  Toucher une notification ouvre le bon écran.
-- Giochi affiche « In arrivo, presto. » (tranche 6). Le Chat est gardé pour la
-  V2 : la V1 a 4 onglets (Oggi, Domanda, Giochi, Noi).
+  « Ti penso », « tocca a te » dans un jeu, une date le lendemain. Toucher une
+  notification ouvre le bon écran. L'app n'en dépend pas : ouverte, elle montre
+  seule, en une quinzaine de secondes, ce que l'autre vient de faire.
+- **Les cœurs** : « Ti penso » part du bouton et arrive sur le téléphone de
+  l'autre ; deux moitiés se rejoignent quand vos réponses s'ouvrent. Ils se
+  taisent si le téléphone demande de réduire les animations.
+- Le Chat est gardé pour la V2 : la V1 a 4 onglets (Oggi, Domanda, Giochi, Noi).
 
 **Règle d'or, vérifiée par des tests automatiques et dans le navigateur :** la réponse de
 l'autre ne quitte jamais le serveur tant que vous n'avez pas scellé la vôtre.
@@ -219,11 +234,12 @@ L'état des lieux complet et la suite sont dans
   téléphone : la connexion Google y est absente et Apple n'y est pas acceptée
   par le serveur. Il faut une version de test installable (EAS, voir STORES.md)
   et le serveur en ligne.
-- Les textes italiens doivent être relus par une personne de langue maternelle
-  italienne.
-- La banque de questions doit être complétée (objectif : 360).
+- Les textes italiens (interface, 360 questions, jeux, défis) doivent être relus
+  par une personne de langue maternelle italienne.
 - Hors ligne : une réponse ou une humeur est gardée sur le téléphone puis envoyée
-  au retour du réseau. Il faut quand même être en ligne pour lire celle de l'autre.
+  au retour du réseau. Il faut quand même être en ligne pour lire celle de
+  l'autre. Un réglage changé hors ligne n'est pas gardé : l'app le dit.
+- Les deux jeux de l'abonnement restent fermés jusqu'à la tranche 7.
 - Le verrou protège l'ouverture de l'app, pas les notifications (leur texte ne
   contient jamais de réponse). L'aperçu du sélecteur d'apps est remplacé par une
   page crème, au mieux : une feuille laissée ouverte peut y rester visible, et

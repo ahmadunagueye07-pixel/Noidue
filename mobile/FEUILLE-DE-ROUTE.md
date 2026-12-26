@@ -4,8 +4,29 @@
 charges (§16) n'est pas complète, testée et auditée, sans aucun problème restant.
 Les critères de recette du §18 servent de liste de contrôle finale.
 
-## 1. Où on en est (21 décembre 2026)
+## 1. Où on en est (26 décembre 2026)
 
+- **Audit de l'app existante, corrections et améliorations (votre demande du 26
+  décembre) :** fait. Rien n'a été reconstruit : même architecture, même
+  identité visuelle, aucune technologie en plus.
+  - **Jeux :** neuf des dix jeux n'ouvraient rien et le dixième pouvait attendre
+    sans fin. Les dix se jouent maintenant à deux, chacun sur son téléphone et à
+    son rythme ; les deux parts s'ouvrent ensemble.
+  - **Chargements :** chaque appel a une limite de temps, un message clair avec
+    « Riprova », et l'app s'ouvre sur sa dernière version, même sans réseau.
+  - **Oggi :** une carte centrale pour le rituel, un seul bouton, puis trois
+    piliers (Ascoltarsi, Giocare, Costruire).
+  - **À deux :** l'autre rejoint, part, écrit ou répond : l'app ouverte suit
+    seule, sans notification. Deux gestes à la même seconde ne donnent plus
+    d'erreur, une réponse perdue en route n'ajoute rien deux fois, et chacun
+    garde ses propres changements.
+  - **Chaque soir différent :** questions et parcours qui ne se répètent pas, 26
+    défis de la semaine, 24 questions douces, rappels plus discrets après une
+    pause.
+  - **« Le vostre date » et les cœurs :** vos dates avec un rappel la veille, et
+    « Ti penso » qui arrive sur le téléphone de l'autre.
+  - Le détail technique est dans
+    `docs/superpowers/specs/2026-12-26-noidue-audit-design.md`.
 - **Tranche 1, « la boucle du soir » :** terminée. Elle couvre Inizio, Oggi,
   Domanda, les notifications, le mode hors ligne et le verrou Face ID.
 - **Tranche 2, « Noi et confiance » :** terminée. Elle couvre l'écran Noi,
@@ -20,8 +41,9 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   souvenirs en photos et vidéos (album, détail, partage), les photos des
   projets et le jardin secret de chacun, avec un essai réel du stockage.
 - **Tranche 6, « Giochi » :** terminée, sauf l'achat de l'abonnement (tranche
-  7). Elle couvre les jeux rangés par envie, la sfida della settimana, la
-  partie à deux « Casa dei sogni » et la page Premium.
+  7). Elle couvre les jeux rangés par envie, la sfida della settimana et la page
+  Premium. Depuis l'audit du 26 décembre, les dix jeux se jouent vraiment à deux
+  (deux demandent l'abonnement).
 - **Photo de profil (votre demande du 21 décembre) :** faite. Chaque partenaire
   ajoute, change ou retire sa propre photo depuis Impostazioni ; elle remplace
   l'initiale partout (Oggi, Noi, Domanda, Impostazioni). Seuls les deux membres
@@ -49,9 +71,9 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   trouvés, 28 corrigés, chacun avec un test automatique. La revue de sécurité
   n'a trouvé aucune faille. Les tranches 3, 5 et 6 ont aussi été auditées, et
   ce qui a été trouvé est corrigé.
-- **Tests :** 967 tests côté serveur et 298 côté application, tous verts, plus
-  les parcours rejoués dans un navigateur (Marco, verrou, Noi, Impostazioni,
-  souvenirs et jardin secret).
+- **Tests :** 1 121 tests côté serveur et 429 côté application, tous verts, plus
+  les parcours rejoués dans un navigateur avec deux téléphones à la fois
+  (accueil, rituel, jeux, dates, départs, réseau lent ou coupé).
   Le test à deux partenaires passe : la règle d'or est respectée et les
   réponses s'ouvrent en moins d'une seconde (le cahier exige moins de 5 s).
 - **Vérifications automatiques de GitHub :** au vert. La mise à jour de sécurité
@@ -102,10 +124,10 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | 2 | Question du jour et réponses verrouillées | ✅ | 1 |
 | 3 | Série (streak) des réponses | ✅ dans l'archive (« N domande, scritte a quattro mani ») | 3 |
 | 4 | Parcours thématiques de 7 jours | ✅ 8 thèmes, choisis d'après les projets | 3 |
-| 5 | Quiz « devinez sa réponse » | ✅ « Quanto mi conosci », jeu guidé | 6 |
-| 6 | Dessins à deux | ✅ « Disegna il tuo partner », jeu guidé | 6 |
+| 5 | Quiz « devinez sa réponse » | ✅ « Quanto mi conosci » : chacun répond et devine en secret, tout s'ouvre ensemble | 6 |
+| 6 | Dessins à deux | ✅ « Disegna il tuo partner » : un dessin au doigt chacun, les deux portraits s'ouvrent ensemble | 6 |
 | 7 | Photo partagée du jour | ✅ visible tout de suite, rangée dans les souvenirs quand les deux l'ont partagée | 5 |
-| 8 | Défi de la semaine | ✅ trois soirs à cocher ensemble | 6 |
+| 8 | Défi de la semaine | ✅ 26 défis, à cocher ensemble | 6 |
 | 9 | Rappel du soir et archive des réponses | ✅ | 1 |
 | 10 | 1 abonnement pour deux, essai de 7 jours | ⬜ | 7 |
 | 11 | Météo du couple (5 humeurs, action douce, semaine) | ✅ | 1 |
@@ -113,11 +135,11 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | 13 | Chat privé à deux | ⬜ **V2** (votre décision, voir § 6) | — |
 | 14 | Messages vocaux | ⬜ **V2** (avec le Chat) | — |
 | 15 | Appels audio et vidéo | ⬜ **V2** (voir § 6) | — |
-| 16 | « Ti penso » | ✅ dans Oggi et Domanda (dans le Chat en V2) | 1 |
+| 16 | « Ti penso » | ✅ dans Oggi, Domanda et Noi, visible même sans notification (dans le Chat en V2) | 1 |
 | 17 | Souvenirs en photos et vidéos | ✅ album, détail, partage, vidéos d'une minute, sans position GPS | 5 |
-| 18 | 10 jeux rangés par envie | ✅ (Torridi ouverts avec l'abonnement, tranche 7) | 6 |
+| 18 | 10 jeux rangés par envie | ✅ jouables à deux, chacun sur son téléphone (les 2 Torridi ouverts avec l'abonnement, tranche 7) | 6 |
 | 19 | Projets de vie détaillés | ✅ avec les photos de chaque projet | 2 et 5 |
-| 20 | Comptes à rebours | ✅ dans Oggi et dans Noi | 2 |
+| 20 | Comptes à rebours | ✅ dans Oggi et dans Noi, avec « Le vostre date » et un rappel la veille | 2 |
 | 21 | Cycle et grossesse : le réglage de partage | ✅ | 2 |
 | 22 | Jardins secrets verrouillés | ✅ derrière Face ID ou le code, notes chiffrées | 5 |
 | 23 | Épargne des projets | ✅ | 2 |
@@ -153,12 +175,12 @@ appels comme le cahier le permet.
   couple, pour qu'ils puissent tout essayer.
 - **Les questionnaires de confidentialité** des deux stores (App Privacy chez
   Apple, Sécurité des données chez Google).
-- **Juste avant les builds des stores** (relevé par l'audit de l'app de test du
-  21 décembre, sans effet sur elle) : installer 3 correctifs d'Expo sortis
-  depuis (expo 58.1.4, expo-notifications 58.1.12, qui corrige un blocage du
-  trousseau au démarrage sur iPhone, et expo-router 58.1.1), puis retirer
-  l'autorisation Android « afficher par-dessus les autres apps », héritée du
-  modèle d'Expo : l'app ne la demande jamais.
+- **Relevé par l'audit du 21 décembre, fait le 26 :** les 3 correctifs d'Expo
+  sont installés, et l'autorisation Android « afficher par-dessus les autres
+  apps », héritée du modèle d'Expo, est retirée : l'app ne la demande jamais.
+- **Avant la bêta, sur de vrais téléphones :** le clavier Android sous chaque
+  champ, le dessin au doigt, les vibrations et la fluidité des cœurs. L'aperçu
+  du navigateur ne permet pas de les juger.
 
 ## 4. Les tranches restantes, dans l'ordre
 
@@ -227,8 +249,11 @@ Giochi et Admin. Le Chat est gardé pour la V2.
   settimana, « Giocato oggi », Premium voilé), la fiche d'un jeu, « Ricordi a
   sorpresa » tiré de l'archive, et la partie à deux « Casa dei sogni » avec
   des choix scellés jusqu'au choix de l'autre. Textes à faire relire par un natif.
-- Écart assumé avec la maquette : « Parlatene in Chat » est retiré (Chat en V2),
-  et les choix de Casa dei sogni ne sont pas encore recopiés dans le projet Casa.
+- Écart assumé avec la maquette : « Parlatene in Chat » est retiré (Chat en V2).
+  Le projet Casa ouvre directement « La vostra casa dei sogni », vos choix à deux.
+- Depuis l'audit du 26 décembre : un même moteur pour les dix jeux. Chacun joue
+  sa part en secret, puis tout s'ouvre ensemble ; « Partite aperte » dit à qui
+  c'est le tour. « Ricordi a sorpresa » se joue à un seul téléphone.
 
 **Tranche 7 — Abonnement**
 - L'essai de 7 jours, la règle « 1 abonnement = 2 », le prix en euros et le
@@ -265,7 +290,7 @@ Giochi et Admin. Le Chat est gardé pour la V2.
   C'est interdit en Europe (en Italie, l'autorité des consommateurs, l'AGCM,
   sanctionne ces pratiques), et Apple refuse les apps qui trompent leurs
   utilisateurs.
-- **Trois retouches, avec cette tranche** (votre accord du 20 décembre 2026) :
+- **Trois retouches** (votre accord du 20 décembre 2026), faites le 26 décembre :
   - à l'étape Privacy d'Inizio, un exemple de notification (« Marco ha
     risposto — La sua risposta è sigillata. Tocca a te. ») juste avant la
     demande du téléphone, pour qu'on sache à quoi on dit oui ;

@@ -142,3 +142,68 @@ Quand les deux ont répondu, les réponses ne s'ouvrent plus toutes seules : une
 invitation (« Scoprite le risposte »), puis les deux ensemble. La soirée se
 termine sur une carte calme : la fenêtre du soir s'allume, la flamme, et parfois
 une phrase (7, 30, 100 soirées). Ni points, ni classement, ni score entre eux.
+
+---
+
+## Deux téléphones, un seul espace
+
+Constat des essais à deux téléphones ouverts : chaque fonction marchait seule,
+mais pas toujours quand les deux personnes agissent en même temps, ou quand une
+réponse du serveur se perd en route.
+
+### L'app ouverte suit l'autre, sans notification
+
+Les notifications peuvent être refusées, en retard ou coupées. L'app ne compte
+donc pas dessus :
+
+- l'espace (`couple`) et la soirée (`today`) se relisent toutes les 15 secondes
+  tant que les onglets sont à l'écran ; Giochi aussi, quand il est ouvert ; les
+  souvenirs toutes les minutes dans Noi. Rien en arrière-plan ;
+- un onglet qui s'ouvre relit tout de suite ce qui a plus d'une seconde ;
+- la réponse du serveur à une action l'emporte toujours : une lecture partie
+  avant elle est abandonnée (`settle`) ;
+- ce qui attendait le réseau part **avant** de relire la soirée
+  (`sendWaiting`) : une humeur choisie hors ligne ne revient jamais en arrière.
+
+Si l'usage grandit, un service temps réel (Ably, conseillé par le starter)
+remplacera ces relectures.
+
+### Une réponse perdue n'ajoute rien deux fois
+
+Une date, un projet, une étape, de l'argent ou une note du jardin part avec une
+marque (`clientId`). Le même contenu renvoyé dans les 10 minutes garde sa marque
+jusqu'à ce qu'il arrive ; le serveur l'inscrit dans `ClientWrite`, dans la même
+transaction que l'ajout, et ne compte qu'une fois. Le droit d'écrire est vérifié
+**avant** la marque, et la réponse ne relit que l'espace actuel de la personne.
+Les marques sont effacées après deux jours.
+
+« Quitter » et « supprimer le compte » ne se marquent pas : l'app demande au
+serveur si c'est déjà fait (`ACCOUNT_GONE` pour un compte effacé).
+
+### Au même instant
+
+- Quitter et supprimer verrouillent d'abord l'espace : l'un attend l'autre,
+  aucun ne bloque l'autre. Un conflit de base de données est rejoué.
+- Écrire dans un espace qui disparaît répond `NO_COUPLE` ou `NOT_FOUND`, jamais
+  une erreur technique.
+- Chaque feuille (projet, étape, fonds, histoire, date) n'envoie que ce que la
+  personne a changé depuis son ouverture : l'autre garde ses propres changements.
+- Un espace effacé ne laisse rien sur le téléphone : ni file, ni brouillon, ni
+  soirée affichée à la personne suivante.
+
+---
+
+## Noi, les rappels, les cœurs
+
+- **Noi** se lit de haut en bas : vous deux (météo, semaine), ce que vous
+  construisez (projets, dates), vos souvenirs (soirées, photos), puis un espace
+  à soi (jardin, cycle).
+- **Rappels** : une dizaine de formules pour la question du soir ; un seul
+  rappel, à 22:30, pour qui n'a pas répondu, et rien après 23:30. Après sept
+  jours sans signe, l'appel devient hebdomadaire ; après trente, il s'arrête.
+- **Cœurs, « la dolce metà »** : « Ti penso » part du bouton et arrive sur le
+  téléphone de l'autre, même sans notification ; deux moitiés se rejoignent
+  quand les réponses s'ouvrent ; de petits cœurs montent derrière les écrans.
+  Dessinés pour Noidue, sans dépendance de plus, et remplacés par des mots quand
+  le téléphone demande moins d'animations.
+- **Tablette** : même largeur de lecture, barre d'onglets flottante.
