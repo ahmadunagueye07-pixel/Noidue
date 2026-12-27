@@ -89,6 +89,17 @@ describe('Informativa sulla privacy', () => {
       expect(all).toContain(part);
   });
 
+  it('tells what « La frase a metà » keeps, who reads it, and what leaves with the export', () => {
+    for (const part of [
+      'la tua metà della frase della settimana',
+      '«La frase a metà» si legge solo quando ci sono entrambe le metà',
+      'con risposte, giochi, frasi',
+      'un file con risposte, giochi, frasi',
+    ])
+      expect(all).toContain(part);
+    expect(text(termsSections(id))).toContain('Le risposte, le vostre frasi, quello che scrivete');
+  });
+
   it('covers the rights, the export and the deletion in the app', () => {
     for (const part of [
       'Scarica i vostri ricordi',

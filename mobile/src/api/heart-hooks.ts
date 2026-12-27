@@ -1,5 +1,5 @@
 // « I vostri cuori » : la collection, une semaine avec ses soirées, et les
-// images que le serveur en dessine.
+// images que le serveur en dessine : un cœur, une phrase, le poster.
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { keepImage, shareImage } from '../lib/condividi';
 import { useSession } from '../state/session';
@@ -33,18 +33,23 @@ export function useHeart(week: string) {
 
 const IMAGE = '/api/couple/hearts/image';
 
-/** One week's heart, drawn to be sent or kept. */
-export function useShareHeart(week: string) {
+function useShareImage(query: string, title: string) {
   const { api } = useSession();
   return useMutation({
     mutationFn: async () => {
-      const png = await api.bytes(`${IMAGE}?week=${encodeURIComponent(week)}`, {
-        timeoutMs: LONG_MS,
-      });
-      await shareImage(await keepImage(png), 'Il cuore della settimana');
+      const png = await api.bytes(`${IMAGE}?${query}`, { timeoutMs: LONG_MS });
+      await shareImage(await keepImage(png), title);
     },
   });
 }
+
+/** One week's heart, drawn to be sent or kept: its colours, never what was written. */
+export const useShareHeart = (week: string) =>
+  useShareImage(`week=${encodeURIComponent(week)}`, 'Il cuore della settimana');
+
+/** The sentence of a week, whole, with its heart. */
+export const useShareSentence = (week: string) =>
+  useShareImage(`week=${encodeURIComponent(week)}&frase=1`, 'La vostra frase');
 
 /** The finished hearts on one sheet: drawn anew at each visit, and gone with the page. */
 export function usePoster() {

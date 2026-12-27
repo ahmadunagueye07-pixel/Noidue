@@ -11,7 +11,15 @@ import type { BulletinDTO } from './types';
 const SKIES = ['sole', 'arcobaleno', 'nuvole', 'pioggia', 'tempesta'] as const;
 export type Cielo = (typeof SKIES)[number];
 
-const GIORNI = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
+export const GIORNI = [
+  'lunedì',
+  'martedì',
+  'mercoledì',
+  'giovedì',
+  'venerdì',
+  'sabato',
+  'domenica',
+];
 
 /** The sky of the two of them that day: rain on one side and sun on the other make a rainbow. */
 export function skyOf(day: HeartDay): Cielo | null {

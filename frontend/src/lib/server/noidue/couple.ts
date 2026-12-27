@@ -69,6 +69,8 @@ export class CoupleError extends Error {
 export interface CoupleContext {
   userId: string;
   partnerId: string;
+  /** The caller opened the space, their partner joined it. */
+  opener: boolean;
   couple: Couple;
 }
 
@@ -391,7 +393,7 @@ export async function loadCoupleContext(userId: string): Promise<CoupleContext> 
     closedAt: c.closedAt,
     formerMemberId: c.formerMemberId,
   };
-  return { userId, partnerId: partner.userId, couple };
+  return { userId, partnerId: partner.userId, opener: c.members[0]!.userId === userId, couple };
 }
 
 export interface SettingsInput {

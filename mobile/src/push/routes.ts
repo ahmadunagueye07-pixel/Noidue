@@ -24,7 +24,9 @@ export type PushKind =
   | 'date_tomorrow'
   | 'valentine_tomorrow'
   | 'game_turn'
-  | 'game_ready';
+  | 'game_ready'
+  | 'sentence_turn'
+  | 'sentence_ready';
 
 export function routeForPush(data: unknown): PushRoute | null {
   const kind = (data as { kind?: unknown } | null | undefined)?.kind;
@@ -55,6 +57,10 @@ export function routeForPush(data: unknown): PushRoute | null {
     case 'game_turn':
     case 'game_ready':
       return '/(tabs)/giochi';
+    // My half to write, or the whole to discover: the same page.
+    case 'sentence_turn':
+    case 'sentence_ready':
+      return '/frase';
     // The space changed: the tabs open, or send on to the closed space or the start.
     case 'partner_joined':
     case 'partner_left':
@@ -65,7 +71,16 @@ export function routeForPush(data: unknown): PushRoute | null {
   }
 }
 
-export type StaleKey = 'today' | 'couple' | 'archive' | 'memories' | 'album' | 'giochi' | 'partita';
+export type StaleKey =
+  | 'today'
+  | 'couple'
+  | 'archive'
+  | 'memories'
+  | 'album'
+  | 'giochi'
+  | 'partita'
+  | 'hearts'
+  | 'heart';
 
 /** Ce qu'une notification rend périmé sur le téléphone : on recharge sans attendre. */
 export function staleAfterPush(data: unknown): StaleKey[] {
@@ -96,6 +111,10 @@ export function staleAfterPush(data: unknown): StaleKey[] {
     case 'game_turn':
     case 'game_ready':
       return ['giochi', 'partita'];
+    // Whole, it is the hem of its heart: in the collection and on the page of the week.
+    case 'sentence_turn':
+    case 'sentence_ready':
+      return ['today', 'hearts', 'heart'];
     case 'ritual_time':
     case 'partner_joined':
     case 'partner_left':

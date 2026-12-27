@@ -1,6 +1,7 @@
 // Le cœur de la semaine, pour ce téléphone. Chaque fil ne traverse qu'une fois
 // sous les yeux de la personne, où qu'elle regarde le cœur : le téléphone se
-// souvient de ceux qu'il a montrés.
+// souvient de ceux qu'il a montrés, du dernier cœur fini et de la dernière
+// phrase qu'il a ouverts.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo } from 'react';
@@ -50,6 +51,42 @@ export function useReveal(day: string | undefined): () => void {
   }, [day, open, qc]);
 }
 
+/** The Monday of the last heart, or sentence, opened on this phone; undefined while it reads. */
+function useLastOpened(key: string): { last: string | undefined; keep: (week: string) => void } {
+  const qc = useQueryClient();
+  const { data: last } = useQuery({
+    queryKey: [key],
+    // The phone's own memory: no network needed, and read once.
+    networkMode: 'always',
+    staleTime: Infinity,
+    retry: false,
+    refetchInterval: false,
+    queryFn: () => prefs.get<string>(key, ''),
+  });
+  const keep = useCallback(
+    (week: string) => {
+      if (last === undefined || week <= last) return;
+      qc.setQueryData([key], week);
+      void prefs.set(key, week);
+    },
+    [key, last, qc],
+  );
+  return { last, keep };
+}
+
+/** The last whole sentence read on this phone. */
+const READ = 'fraseLetta';
+
+/** `known`: the phone has read what it remembers; `read`: this week's sentence was opened here. */
+export function useSentenceRead(week: string | undefined): {
+  known: boolean;
+  read: boolean;
+  keep: (week: string) => void;
+} {
+  const { last, keep } = useLastOpened(READ);
+  return { known: last !== undefined, read: !!week && !!last && week <= last, keep };
+}
+
 /**
  * As this phone last showed it; then, `after` a moment under the person's eyes,
  * as it is. `after` null: no heart on this screen now, its threads keep waiting.
@@ -63,6 +100,8 @@ export function useWeekHeart(after: number | null = 600): WeekHeart | null {
   const t = useToday().data;
   const couple = useCouple().data;
   const { ready, queued } = useTonight(t?.day);
+  const week = t?.week[0]?.day;
+  const sentence = useSentenceRead(week);
   const role = couple?.me.role ?? 'CREATOR';
   const me = couple?.me.firstName ?? '';
   const partner = couple?.partner?.firstName ?? t?.partner.firstName ?? '';
@@ -72,14 +111,14 @@ export function useWeekHeart(after: number | null = 600): WeekHeart | null {
     if (!t) return null;
     const mine = mySide(role);
     const names = mine === 'left' ? { left: me, right: partner } : { left: partner, right: me };
+    const weave = todayWeave(t, role, written, sentence.read);
     return {
       mine,
-      weave: todayWeave(t, role, written),
-      said: heartSaid(heartDays(t, role, written), t.day, firstDay(t), names),
+      weave,
+      said: heartSaid(heartDays(t, role, written), t.day, firstDay(t), names, weave.hem),
     };
-  }, [t, role, me, partner, written]);
+  }, [t, role, me, partner, written, sentence.read]);
 
-  const week = t?.week[0]?.day;
   const shown = useQuery({
     queryKey: [SHOWN, week],
     enabled: !!week,
@@ -94,7 +133,7 @@ export function useWeekHeart(after: number | null = 600): WeekHeart | null {
     },
   });
 
-  const reading = !ready || shown.isPending;
+  const reading = !ready || !sentence.known || shown.isPending;
   const keys = shown.data;
   const now = useMemo(
     () => (heart && !reading ? { ...heart, weave: heldBack(heart.weave, new Set(keys)) } : null),
@@ -116,7 +155,7 @@ export function useWeekHeart(after: number | null = 600): WeekHeart | null {
   return still ? now && heart : now;
 }
 
-/** The last finished heart opened on this phone (its Monday). */
+/** The last finished heart opened on this phone. */
 const SEEN = 'cuoreVisto';
 
 /**
@@ -128,26 +167,9 @@ export function useReadyHeart(): {
   known: boolean;
   seen: (week: string) => void;
 } {
-  const qc = useQueryClient();
   const t = useToday().data;
   const tonight = useTonight(t?.day);
-  const q = useQuery({
-    queryKey: [SEEN],
-    networkMode: 'always',
-    staleTime: Infinity,
-    retry: false,
-    refetchInterval: false,
-    queryFn: () => prefs.get<string>(SEEN, ''),
-  });
-  const last = q.data;
-  const seen = useCallback(
-    (week: string) => {
-      if (last === undefined || week <= last) return;
-      qc.setQueryData([SEEN], week);
-      void prefs.set(SEEN, week);
-    },
-    [last, qc],
-  );
+  const { last, keep: seen } = useLastOpened(SEEN);
   const ready = t ? readyHeart(t, tonight.opened) : null;
   return {
     week: ready && last !== undefined && ready > last ? ready : null,

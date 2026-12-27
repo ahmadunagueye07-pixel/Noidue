@@ -25,6 +25,7 @@ import {
 } from '../../components/ui';
 import { localDay, longItalianDate } from '../../lib/dates';
 import { messageFor } from '../../lib/errors.it';
+import { eNome } from '../../lib/italian';
 import { storyInput } from '../../lib/noi-forms';
 import { useLock } from '../../lock/LockGate';
 import { kindIcon } from '../../lock/LockScreen';
@@ -120,7 +121,7 @@ export default function Privacy() {
           <Pledge
             icon={Users}
             title="Solo voi due"
-            text={`Risposte, progetti e foto li vedete soltanto tu e ${partner}.`}
+            text={`Risposte, progetti e foto li vedete soltanto tu ${eNome(partner)}.`}
           />
           <Pledge
             icon={kindIcon(lock.kind)}

@@ -27,7 +27,9 @@ export type PushKind =
   | 'date_tomorrow'
   | 'valentine_tomorrow'
   | 'game_turn'
-  | 'game_ready';
+  | 'game_ready'
+  | 'sentence_turn'
+  | 'sentence_ready';
 
 /** Italian copy, to be proofread by a native speaker. `{nome}` = sender's first name. */
 export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
@@ -113,6 +115,15 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
     title: '{nome} ha giocato: ora si scopre',
     body: '{gioco}Le vostre due parti sono pronte: apritele insieme.',
   },
+  // « La frase a metà » : never the words, nor the ones they go with.
+  sentence_turn: {
+    title: '{nome} ha scritto la sua metà',
+    body: 'La vostra frase della settimana aspetta la tua.',
+  },
+  sentence_ready: {
+    title: 'La vostra frase è intera',
+    body: '{nome} ha scritto la sua metà: leggetela insieme.',
+  },
 };
 
 /**
@@ -141,7 +152,7 @@ export function ritualCopy(day: string, nome: string | null): { title: string; b
 }
 
 /** Screen the app opens when the notification is tapped. */
-const TARGET: Record<PushKind, 'domanda' | 'oggi' | 'noi' | 'giochi'> = {
+const TARGET: Record<PushKind, 'domanda' | 'oggi' | 'noi' | 'giochi' | 'frase'> = {
   ritual: 'domanda',
   partner_answered: 'domanda',
   answers_open: 'domanda',
@@ -165,6 +176,8 @@ const TARGET: Record<PushKind, 'domanda' | 'oggi' | 'noi' | 'giochi'> = {
   valentine_tomorrow: 'noi',
   game_turn: 'giochi',
   game_ready: 'giochi',
+  sentence_turn: 'frase',
+  sentence_ready: 'frase',
 };
 
 export interface EnqueuePushInput {

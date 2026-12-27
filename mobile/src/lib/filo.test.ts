@@ -41,6 +41,14 @@ const days = (left: string, right: string): HeartDay[] =>
     return { day, left: of(left), right: of(right) };
   });
 
+describe('the hem', () => {
+  it('is there once the sentence of the week is whole, whatever the threads say', () => {
+    expect(weaveOf(days('', ''), TODAY, FIRST).hem).toBe(false);
+    expect(weaveOf(days('', ''), TODAY, FIRST, true).hem).toBe(true);
+    expect(weaveOf(days('SF.TS..', 'FFXPs..'), TODAY, FIRST, true).hem).toBe(true);
+  });
+});
+
 describe('the thread of an evening', () => {
   it('takes the colour of the weather once the question is answered', () => {
     const of = (mood: Meteo) => threadOf({ day: WEEK[0]!, mood, crossed: true }, TODAY, FIRST);

@@ -82,6 +82,7 @@ export function evening({
     })),
     lastHeart: null,
     journey: journey(),
+    sentence: null,
     ...p,
   };
 }

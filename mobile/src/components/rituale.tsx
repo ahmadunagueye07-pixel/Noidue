@@ -12,6 +12,7 @@ import {
   type RitualStepState,
   type RitualView,
 } from '../lib/rituale';
+import { eNome } from '../lib/italian';
 import { homeHeartWidth } from '../lib/settimana';
 import type { WeekHeart } from '../state/fili';
 import { colors } from '../theme/colors';
@@ -75,7 +76,7 @@ function HeartArch({
   const theirs = <Face name={partner} who="partner" here={here.partner} />;
   const present =
     here.me && here.partner
-      ? `Oggi ci siete, tu e ${partner}.`
+      ? `Oggi ci siete, tu ${eNome(partner)}.`
       : here.me
         ? `Oggi manca solo ${partner}.`
         : here.partner
@@ -290,20 +291,28 @@ export function DiscoverCard({
 
 /**
  * The evening is done: its two threads have crossed, and nothing more is asked.
- * `onHeart` on Sunday: the heart of the week is finished.
+ * `onHeart` on Sunday: the heart of the week is finished. Otherwise `sentence`,
+ * when the one of the week waits for me: one button, never both.
  */
 export function EveningDone({
   today,
   played,
   onGame,
   onHeart,
+  sentence,
+  onSentence,
 }: {
   today: TodayDTO;
   played: boolean;
   onGame: () => void;
   onHeart?: (() => void) | undefined;
+  sentence: { line: string; button: string } | null;
+  onSentence: () => void;
 }) {
   const said = eveningMilestone(today.couple.evenings);
+  const next = onHeart
+    ? { line: null, button: 'Guardate il vostro cuore', onPress: onHeart }
+    : sentence && { ...sentence, onPress: onSentence };
   return (
     <View style={[styles.hero, { marginTop: 18 }]}>
       <HeartsEmbers radius={HERO_RADIUS} />
@@ -320,10 +329,11 @@ export function EveningDone({
             ? 'Il cuore di questa settimana è pronto.'
             : 'Un altro filo, nel cuore di questa settimana.')}
       </Text>
-      {onHeart ? (
+      {next?.line ? <Text style={styles.heroLine}>{next.line}</Text> : null}
+      {next ? (
         <PrimaryButton
-          label="Guardate il vostro cuore"
-          onPress={onHeart}
+          label={next.button}
+          onPress={next.onPress}
           style={{ marginTop: 18, shadowColor: '#000', shadowOpacity: 0.18 }}
         />
       ) : null}

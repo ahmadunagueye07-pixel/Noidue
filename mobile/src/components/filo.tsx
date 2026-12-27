@@ -30,6 +30,9 @@ import {
   edgeWay,
   HEART,
   HEART_BOX,
+  HEM,
+  HEM_LENGTH,
+  HEM_WIDTH,
   isThrough,
   LOOM,
   OVER,
@@ -76,10 +79,8 @@ const AT_REST: Batch = { moves: [], run: new Animated.Value(0) };
 
 const batchMs = (b: Batch) => (b.moves.length - 1) * NEXT_MS + CROSS_MS + 100;
 
-function useBatch(weave: Weave, onRest: (() => void) | undefined): Batch {
+function useBatch(weave: Weave): Batch {
   const still = useReducedMotion();
-  const rest = useRef(onRest);
-  rest.current = onRest;
   const [drawn, setDrawn] = useState({ weave, batch: AT_REST });
   let { batch } = drawn;
   if (drawn.weave !== weave) {
@@ -99,13 +100,57 @@ function useBatch(weave: Weave, onRest: (() => void) | undefined): Batch {
       useNativeDriver: false,
     });
     play.start(({ finished }) => {
-      if (!finished) return;
-      setDrawn((now) => ({ ...now, batch: AT_REST }));
-      rest.current?.();
+      if (finished) setDrawn((now) => ({ ...now, batch: AT_REST }));
     });
     return () => play.stop();
   }, [batch]);
   return batch;
+}
+
+const HEM_MS = 1600;
+
+/**
+ * What is left to sew of the golden hem: sewn once, when the sentence of the
+ * week becomes whole under the person's eyes, after the threads on their way.
+ * Null when nothing moves: it is simply there, or not.
+ */
+function useSewing(hem: boolean, batch: Batch): Animated.Value | null {
+  const still = useReducedMotion();
+  const [drawn, setDrawn] = useState<{ hem: boolean; left: Animated.Value | null }>({
+    hem,
+    left: null,
+  });
+  let { left } = drawn;
+  if (drawn.hem !== hem) {
+    left = hem && !still ? new Animated.Value(HEM_LENGTH) : null;
+    setDrawn({ hem, left });
+  }
+  useEffect(() => {
+    if (!left) return;
+    const sew = Animated.timing(left, {
+      toValue: 0,
+      delay: batch === AT_REST ? 0 : batchMs(batch),
+      duration: HEM_MS,
+      easing: Easing.inOut(Easing.ease),
+      useNativeDriver: false,
+    });
+    sew.start(({ finished }) => {
+      if (finished) setDrawn((now) => ({ ...now, left: null }));
+    });
+    return () => sew.stop();
+  }, [left]);
+  return left;
+}
+
+/** `onRest`, once all that was moving has stopped. */
+function useRest(moving: boolean, onRest: (() => void) | undefined) {
+  const rest = useRef(onRest);
+  rest.current = onRest;
+  const moved = useRef(false);
+  useEffect(() => {
+    if (moved.current && !moving) rest.current?.();
+    moved.current = moving;
+  }, [moving]);
 }
 
 // ── Le dessin ──────────────────────────────────────────────────────────────
@@ -120,10 +165,27 @@ function Ribbon({ d, color, opacity = 1 }: { d: string; color: string; opacity?:
   );
 }
 
+/** The golden hem, all around the heart; `sewing`: what is left of it to sew. */
+function Hem({
+  width = HEM_WIDTH,
+  sewing = null,
+}: {
+  width?: number;
+  sewing?: Animated.Value | null;
+}) {
+  const line = { d: HEART, fill: 'none', stroke: HEM, strokeWidth: width } as const;
+  return sewing ? (
+    <AnimatedPath {...line} strokeDasharray={HEM_LENGTH} strokeDashoffset={sewing} />
+  ) : (
+    <Path {...line} />
+  );
+}
+
 /**
  * The heart on its loom. `layer` draws the threads of one side: those of the
  * right, those of the left over them, then those of the right again in one
- * square out of two. `children` lies on top. `mini`: among others, its colours only.
+ * square out of two. `children` lies on top, then `hem` around it all. `mini`:
+ * among others, its colours only.
  */
 function Woven({
   id,
@@ -131,6 +193,7 @@ function Woven({
   mini = false,
   layer,
   defs,
+  hem,
   children,
 }: {
   id: string;
@@ -138,6 +201,7 @@ function Woven({
   mini?: boolean;
   layer: (side: Side) => ReactNode;
   defs?: ReactNode;
+  hem?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -161,6 +225,7 @@ function Woven({
           <G clipPath={`url(#${id}over)`}>{layer('right')}</G>
           {children}
         </G>
+        {hem}
       </G>
     </Svg>
   );
@@ -240,12 +305,14 @@ const Drawing = memo(function Drawing({
 }: {
   weave: Weave;
   width: number;
-  /** The threads that were on their way have passed. */
+  /** The threads and the hem that were on their way are in place. */
   onRest?: (() => void) | undefined;
 }) {
   // Several hearts share a page on the web: each has its own names.
   const id = useId();
-  const batch = useBatch(weave, onRest);
+  const batch = useBatch(weave);
+  const sewing = useSewing(weave.hem, batch);
+  useRest(batch !== AT_REST || !!sewing, onRest);
   const coming = useMemo(
     () =>
       clamp(batch.run, { inputRange: [1 - FINISH_MS / batchMs(batch), 1], outputRange: [0, 1] }),
@@ -260,6 +327,7 @@ const Drawing = memo(function Drawing({
       id={id}
       width={width}
       layer={(side) => <Threads side={side} weave={weave} batch={batch} />}
+      hem={weave.hem ? <Hem sewing={sewing} /> : null}
       defs={
         <>
           <LinearGradient id={`${id}x`} x1="0" y1="0" x2="1" y2="0">
@@ -321,7 +389,7 @@ const OneEvening = memo(function OneEvening({
       </>
     );
   };
-  return <Woven id={id} width={width} layer={layer} />;
+  return <Woven id={id} width={width} layer={layer} hem={weave.hem ? <Hem /> : null} />;
 });
 
 /** Laid over the heart, it comes and goes without redrawing it. */
@@ -350,6 +418,9 @@ function Lit({ weave, width, lit }: { weave: Weave; width: number; lit: number |
   );
 }
 
+/** Among the others the hem is a little wider, or it would be lost. */
+const MINI_HEM = 2;
+
 /** A heart among the others: its colours only, drawn once. */
 export const MiniCuore = memo(function MiniCuore({
   weave,
@@ -362,7 +433,13 @@ export const MiniCuore = memo(function MiniCuore({
   const layer = (side: Side) => strands(weave, side).map((s) => <Ribbon key={s.color} {...s} />);
   return (
     <View pointerEvents="none" aria-hidden>
-      <Woven id={id} width={width} mini layer={layer} />
+      <Woven
+        id={id}
+        width={width}
+        mini
+        layer={layer}
+        hem={weave.hem ? <Hem width={MINI_HEM} /> : null}
+      />
     </View>
   );
 });

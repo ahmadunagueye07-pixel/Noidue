@@ -18,6 +18,7 @@ function today(p: Partial<TodayDTO>): TodayDTO {
     week: [],
     lastHeart: null,
     journey: journey(),
+    sentence: null,
     ...p,
   };
 }

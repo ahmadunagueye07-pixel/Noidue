@@ -38,6 +38,12 @@ describe('routeForPush', () => {
       expect(staleAfterPush({ kind })).toEqual(['giochi', 'partita']);
     }
   });
+  it('mène à la phrase, et relit tout ce qui montre son ourlet', () => {
+    for (const kind of ['sentence_turn', 'sentence_ready']) {
+      expect(routeForPush({ kind })).toBe('/frase');
+      expect(staleAfterPush({ kind })).toEqual(['today', 'hearts', 'heart']);
+    }
+  });
   it("l'espace qui change mène aux onglets, qui renvoient au bon écran", () => {
     expect(routeForPush({ kind: 'partner_joined' })).toBe('/(tabs)/oggi');
     expect(routeForPush({ kind: 'partner_left' })).toBe('/(tabs)/oggi');
@@ -92,6 +98,8 @@ describe('every kind the server sends', () => {
     'valentine_tomorrow',
     'game_turn',
     'game_ready',
+    'sentence_turn',
+    'sentence_ready',
   ];
   it('opens a screen', () => {
     for (const kind of SERVER_KINDS) expect(routeForPush({ kind }), kind).not.toBeNull();

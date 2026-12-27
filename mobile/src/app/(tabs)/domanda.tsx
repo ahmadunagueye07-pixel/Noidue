@@ -38,11 +38,12 @@ import { WaitingPartner } from '../../components/waiting';
 import { askReview } from '../../lib/ask-review';
 import { shortItalianDate } from '../../lib/dates';
 import { connectionLead, messageFor } from '../../lib/errors.it';
+import { afterEvening } from '../../lib/frase';
 import { buzz } from '../../lib/haptics';
 import { REVIEW_DELAY_MS, shouldAskReview } from '../../lib/review';
 import { domandaState, veilModel } from '../../lib/sealed';
 import { prefs } from '../../lib/storage';
-import { useReveal, useWeekHeart } from '../../state/fili';
+import { useReveal, useSentenceRead, useWeekHeart } from '../../state/fili';
 import { useFreshOnFocus, usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { useSendTiPenso } from '../../state/ti-penso';
@@ -87,6 +88,7 @@ export default function Domanda() {
     state === 'revealed' ? (opened ? JOIN_LIFTS_MS : null) : myText ? 600 : null,
   );
   const discover = useReveal(t?.day);
+  const sentence = useSentenceRead(t?.sentence?.week);
   const shown = useShownError(today);
   useFreshOnFocus();
   const err = shown instanceof ApiError ? shown.code : shown ? 'UNKNOWN' : null;
@@ -311,6 +313,16 @@ export default function Domanda() {
                       router.push({ pathname: '/cuori/[week]', params: { week: t.week[0]!.day } })
                   : undefined
               }
+              sentence={
+                sentence.known
+                  ? afterEvening(
+                      t.sentence,
+                      couple?.partner?.firstName || t.partner.firstName || '',
+                      sentence.read,
+                    )
+                  : null
+              }
+              onSentence={() => router.push('/frase')}
             />
           </>
         ) : null}

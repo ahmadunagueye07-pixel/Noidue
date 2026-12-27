@@ -77,6 +77,22 @@ describe('the heart of the week, from Oggi', () => {
     expect(states(none).left.slice(0, 5)).toEqual(['before', 'before', 'before', 'missed', 'next']);
   });
 
+  it('has its hem once the sentence of the week is whole, and read on this phone', () => {
+    const half = { week: '2026-12-21', first: true, starter: 'In cucina noi due' };
+    const t = (mine: string | null, whole: { text: string; day: string } | null) =>
+      giulia({ sentence: { ...half, mine, partnerSealed: !!whole, whole } });
+    const hem = (e: TodayDTO, read = true) => todayWeave(e, 'CREATOR', false, read).hem;
+    const whole = t('cantiamo', { text: 'In cucina…', day: FRIDAY });
+    expect([giulia(), t(null, null), t('cantiamo', null)].map((e) => hem(e))).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(hem(whole)).toBe(true);
+    // Until then it is not given away by the heart: the sentence itself brings it.
+    expect(hem(whole, false)).toBe(false);
+  });
+
   it('survives a day without its weather block', () => {
     const w = todayWeave({ ...giulia(), mood: null }, 'CREATOR', false);
     expect(w.left[0]).toEqual({ state: 'passed', color: LINEN });
@@ -111,6 +127,18 @@ describe('each thread crosses once in front of the person', () => {
 
   it('is the very same heart when everything was seen', () => {
     expect(heldBack(weave, new Set(shownKeys(weave)))).toBe(weave);
+  });
+
+  it('sews its hem once too, whatever the threads do', () => {
+    const hemmed = { ...weave, hem: true };
+    expect(shownKeys(hemmed)).toEqual([...shownKeys(weave), 'hem']);
+    expect(heldBack(hemmed, new Set(shownKeys(weave)))).toEqual(weave);
+    expect(heldBack(hemmed, new Set(shownKeys(hemmed)))).toBe(hemmed);
+    // A thread still to show does not undo it.
+    const late = heldBack(hemmed, new Set(shownKeys(hemmed).filter((k) => k !== 'right4')));
+    expect([late.hem, late.right[4]!.state]).toEqual([true, 'waiting']);
+    // And it stays when tonight's threads cross again.
+    expect(withoutEvening(['right4', 'hem'], FRIDAY)).toEqual(['hem']);
   });
 });
 
@@ -175,6 +203,12 @@ describe('the heart, read aloud', () => {
         'Oggi: Giulia, risposta da scrivere; Marco, meteo sereno.',
       ].join(' '),
     );
+  });
+
+  it('says that the hem is sewn', () => {
+    const t = giulia();
+    const said = heartSaid(heartDays(t, 'CREATOR', false), t.day, '2026-12-01', names, true);
+    expect(said.endsWith(" L'orlo è cucito: la vostra frase è intera.")).toBe(true);
   });
 
   it('starts with the couple, not with the Monday', () => {

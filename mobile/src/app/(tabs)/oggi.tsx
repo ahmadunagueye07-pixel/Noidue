@@ -24,7 +24,7 @@ import {
 } from '../../api/hooks';
 import type { Mood } from '../../api/types';
 import { HeartButton, HeartsDrift } from '../../components/cuori';
-import { Heart, WifiSlash } from '../../components/icons';
+import { Heart, Needle, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import {
   GentleActions,
@@ -44,10 +44,11 @@ import { weekRange } from '../../lib/collezione';
 import { heartLine } from '../../lib/cuori';
 import { formatItalianDate, greeting } from '../../lib/dates';
 import { connectionLead, messageFor } from '../../lib/errors.it';
+import { invitation } from '../../lib/frase';
 import { tick } from '../../lib/haptics';
 import { buildRow, listenRow, playRow } from '../../lib/pilastri';
 import { ritualView, type RitualAction, type RitualStep } from '../../lib/rituale';
-import { useReadyHeart, useReveal, useWeekHeart } from '../../state/fili';
+import { useReadyHeart, useReveal, useSentenceRead, useWeekHeart } from '../../state/fili';
 import { useFreshOnFocus, usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { useSendTiPenso } from '../../state/ti-penso';
@@ -63,6 +64,7 @@ export default function Oggi() {
   const tonight = useTonight(today.data?.day);
   const heart = useWeekHeart();
   const ready = useReadyHeart();
+  const sentence = useSentenceRead(today.data?.sentence?.week);
   const reveal = useReveal(today.data?.day);
   const giochi = useGiochi().data;
   const couple = useCouple().data;
@@ -77,6 +79,13 @@ export default function Oggi() {
   const myName = couple?.me.firstName ?? me?.firstName ?? '';
   const partner = couple?.partner?.firstName ?? today.data?.partner.firstName ?? 'il tuo partner';
   const t = today.data;
+  const invite =
+    t && sentence.known
+      ? invitation(t, couple?.partner?.firstName || t.partner.firstName || '', {
+          read: sentence.read,
+          queued: tonight.queued !== null,
+        })
+      : null;
   const shown = useShownError(today);
   useFreshOnFocus();
   const err = shown instanceof ApiError ? shown.code : shown ? 'UNKNOWN' : null;
@@ -188,7 +197,18 @@ export default function Oggi() {
             onSweet={() => setSweetOpen(true)}
           />
         ) : null}
-        {ready.week ? (
+        {/* One thing at a time: the sentence of these evenings, then the finished heart. */}
+        {invite ? (
+          <RowCard style={{ marginTop: 14 }}>
+            <Row
+              icon={Needle}
+              tint="gold"
+              title={invite.title}
+              line={invite.line}
+              onPress={() => router.push('/frase')}
+            />
+          </RowCard>
+        ) : ready.week ? (
           <RowCard style={{ marginTop: 14 }}>
             <Row
               icon={Heart}

@@ -115,6 +115,17 @@ export function useSealAnswer() {
   });
 }
 
+/** « Sigilla la mia metà » : for good. The whole evening comes back with it. */
+export function useSealHalf() {
+  const { api } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (half: { week: string; text: string; clientId: string }) =>
+      api.post<TodayDTO>('/api/couple/sentence', half),
+    onSuccess: (today) => settle(qc, todayKey, today),
+  });
+}
+
 export function useArchive(tema: string | null) {
   const { api, signedIn } = useSession();
   return useInfiniteQuery({

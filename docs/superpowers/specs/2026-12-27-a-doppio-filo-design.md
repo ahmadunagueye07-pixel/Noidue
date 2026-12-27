@@ -29,10 +29,12 @@ rien compter.
 7. **Un soir manqué** laisse un fil pâle `#efe2d1` : pas de points, pas de série
    perdue, pas de reproche. Les soirs d'avant le premier jour ne sont pas manqués.
 8. **La collection** « I vostri cuori », un cœur par semaine, par mois ; après un
-   an, 52 cœurs font une affiche. Les images ne portent que des couleurs, des
-   prénoms et des dates, jamais une réponse.
+   an, 52 cœurs font une affiche. Le cœur d'une semaine et l'affiche ne portent
+   que des couleurs, des prénoms et des dates, jamais une réponse.
 9. **Le mercredi, « La frase a metà »** : chaque personne écrit une moitié de
    phrase sans voir l'autre. Les deux moitiés réunies font l'ourlet doré du cœur.
+   La phrase a sa propre image, faite pour être envoyée, seulement quand on la
+   demande depuis sa page ou sous le cœur de sa semaine.
 10. **Le dimanche, « Il bollettino della domenica »** : la semaine racontée comme
     un bulletin météo. Jamais une note, jamais un reproche.
 
@@ -63,8 +65,9 @@ de cœur existantes ne changent pas.
   (`couple.me.role`), jamais « moi » et « l'autre ».
 - **Semaine** : du lundi au dimanche, à l'heure du couple. Un cœur est fini quand
   sa semaine est passée, ou dès que les deux fils du dimanche ont traversé.
-- **Collection** : les semaines où au moins un fil a traversé, et la semaine en
-  cours. Une semaine sans aucune réponse n'y laisse pas de cœur pâle.
+- **Collection** : les semaines où au moins un fil a traversé, celles dont la
+  phrase est entière, et la semaine en cours. Une semaine sans rien n'y laisse
+  pas de cœur pâle.
 - **Règle d'or** : la réponse, comme la moitié de phrase, du partenaire ne quitte
   le serveur que si la mienne est scellée. Qu'elle existe se dit déjà
   aujourd'hui (`hasAnswered`) ; ce qu'elle dit, jamais.
@@ -75,7 +78,13 @@ de cœur existantes ne changent pas.
   commence change d'une semaine à l'autre, et la même amorce revient avec les
   rôles échangés. Jamais obligatoire : sans phrase, le cœur n'a pas d'ourlet,
   c'est tout. L'amorce est gardée avec la moitié : allonger la liste ne change
-  pas une phrase commencée.
+  pas une phrase commencée. 53 amorces, un nombre impair, pour que qui commence
+  change bien chaque semaine.
+- **Chacun découvre la phrase une fois**, sur son téléphone : avant, ni ses mots
+  ni son ourlet ne se montrent (accueil, collection, page de la semaine).
+- **Une phrase restée à moitié** quand la semaine finit ne se montre plus, sans
+  un mot. Une moitié que notre police ne sait pas écrire (d'autres alphabets, des
+  emoji) se lit dans l'app ; l'image, elle, ne dessine alors que le cœur.
 - **Bulletin** : fonction pure, même texte pour les deux, seulement quand le cœur
   est fini. Les prévisions et le petit geste ne restent qu'une semaine.
 - **Affiche** : les 52 derniers cœurs, ou les premiers et des places pâles.
@@ -91,13 +100,16 @@ de cœur existantes ne changent pas.
   traverse. Fin de soirée sans fenêtres ; le dimanche, elle mène au cœur fini.
 - **`/cuori/[week]`** : le cœur, sept jours à toucher, la soirée touchée, la
   phrase, le bulletin, « Tenetelo », « Condividi l'immagine ».
+- **`/frase`** : j'écris ma moitié, j'attends l'autre, la phrase se découvre. Les
+  phrases se gardent avec leur cœur, sans liste à part.
 - **`/cuori`** : la collection par mois, et l'affiche. On y arrive par Noi, par
   « Tenetelo » et par la page d'une semaine.
 
 ## Hors périmètre
 
 Aucun point, niveau ou classement ; aucune notification nouvelle le dimanche ;
-pas d'impression par un service ; les réponses ne vont jamais sur une image.
+pas d'impression par un service ; les réponses du soir ne vont jamais sur une
+image.
 
 ## À relire par une personne italienne
 

@@ -20,6 +20,7 @@ import { toCoupleDateDTO } from './couple-date-dto';
 import { enqueuePush } from './push';
 import { isJourneyTheme, journeyTitle } from './journey-content';
 import { isReactionKind } from './ritual';
+import { exportSentences } from './sentence';
 import { userPrefix } from './storage';
 import { enqueueCouplePurge, enqueuePurge } from './storage-purge';
 import type { NoidueExport } from './types';
@@ -239,6 +240,7 @@ export async function exportData(userId: string, now = new Date()): Promise<Noid
       moods: { orderBy: { day: 'asc' } },
       journeys: { orderBy: { startDay: 'asc' } },
       reactions: true,
+      halves: { orderBy: { week: 'asc' } },
     },
   });
   const other = c.members.find((m) => m.userId !== userId);
@@ -302,6 +304,7 @@ export async function exportData(userId: string, now = new Date()): Promise<Noid
     })),
     moods: [...moods.values()],
     projects: c.projects.map(toProjectDTO),
+    sentences: exportSentences(c.halves, userId),
     dates: c.dates.map(toCoupleDateDTO),
     // Photos and videos as links valid 7 days; my secret garden, mine only.
     memories: await exportMemories(c.id, userId, c.timezone, now),

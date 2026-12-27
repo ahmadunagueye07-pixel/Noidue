@@ -393,6 +393,7 @@ model Couple {
   memories     Memory[]
   gardenNotes  GardenNote[]
   dates        CoupleDate[]
+  halves       SentenceHalf[]
 }
 
 model CoupleMember {
@@ -470,6 +471,25 @@ model Answer {
 
   @@unique([coupleId, day, userId])
   @@index([coupleId, day])
+}
+
+/// « La frase a metà » : one half of a week's sentence. The words it goes with
+/// are kept too: a longer list never changes a sentence already begun.
+model SentenceHalf {
+  id       String   @id @default(cuid())
+  coupleId String
+  week     String // its Monday, YYYY-MM-DD
+  userId   String
+  promptId String // content/frasi.it.json
+  first    Boolean // the beginning of the sentence; false: its end
+  text     String
+  clientId String   @unique
+  sealedAt DateTime @default(now())
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleId, week, userId])
+  @@unique([coupleId, week, first])
 }
 
 model Mood {

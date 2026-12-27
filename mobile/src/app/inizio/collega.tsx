@@ -24,7 +24,7 @@ import {
   TextButton,
 } from '../../components/ui';
 import { messageFor } from '../../lib/errors.it';
-import { aPartner, diPartner } from '../../lib/italian';
+import { aPartner, diPartner, eNome } from '../../lib/italian';
 import { prefs } from '../../lib/storage';
 import { useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
@@ -262,7 +262,7 @@ function Waiting(props: {
 
 function Joined({ me, partner, joiner }: { me: string; partner: string; joiner: boolean }) {
   useEffect(() => playHearts({ kind: 'join' }), []);
-  const title = me && partner ? `${me} e ${partner}, ora siete in due.` : 'Ora siete in due.';
+  const title = me && partner ? `${me} ${eNome(partner)}, ora siete in due.` : 'Ora siete in due.';
   return (
     <>
       <View style={[styles.center, { paddingBottom: 24 }]}>

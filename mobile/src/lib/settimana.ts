@@ -1,6 +1,6 @@
 // La semaine en cours, vue par le cœur : ce qu'Oggi sait déjà (meteo, réponses,
-// ma réponse encore sur le téléphone) devient les fils du cœur tissé. Les
-// règles des fils et leur dessin sont dans filo.ts.
+// ma réponse encore sur le téléphone, la phrase écrite à deux) devient les fils
+// et l'ourlet du cœur tissé. Les règles des fils et leur dessin sont dans filo.ts.
 import type { CoupleState, TodayDTO } from '../api/types';
 import { addDays, daysBetween } from './dates';
 import {
@@ -20,7 +20,7 @@ import { MOOD_LABEL } from './moods';
 
 export type Role = CoupleState['me']['role'];
 
-type Week = Pick<TodayDTO, 'day' | 'week' | 'mood' | 'mine' | 'partner' | 'couple'>;
+type Week = Pick<TodayDTO, 'day' | 'week' | 'mood' | 'mine' | 'partner' | 'couple' | 'sentence'>;
 
 /** Whose side I am on: the partner who opened the space is on the left. */
 export const mySide = (role: Role): Side => (role === 'CREATOR' ? 'left' : 'right');
@@ -48,8 +48,9 @@ export function heartDays(t: Week, role: Role, queued: boolean): HeartDay[] {
   });
 }
 
-export function todayWeave(t: Week, role: Role, queued: boolean): Weave {
-  return weaveOf(heartDays(t, role, queued), t.day, firstDay(t));
+/** `read`: the sentence of the week was opened on this phone; it is what sews the hem. */
+export function todayWeave(t: Week, role: Role, queued: boolean, read = true): Weave {
+  return weaveOf(heartDays(t, role, queued), t.day, firstDay(t), read && !!t.sentence?.whole);
 }
 
 // ── Chaque fil ne traverse qu'une fois sous les yeux ───────────────────────
@@ -57,12 +58,14 @@ export function todayWeave(t: Week, role: Role, queued: boolean): Weave {
 const SIDES = ['left', 'right'] as const;
 
 export const threadKey = (side: Side, index: number) => `${side}${index}`;
+const HEM_KEY = 'hem';
 
-/** The threads that have crossed, to remember them as shown. */
+/** The threads that have crossed and the hem, to remember them as shown. */
 export function shownKeys(weave: Weave): string[] {
-  return SIDES.flatMap((side) =>
+  const threads = SIDES.flatMap((side) =>
     weave[side].flatMap((t, i) => (t.state === 'passed' ? [threadKey(side, i)] : [])),
   );
+  return weave.hem ? [...threads, HEM_KEY] : threads;
 }
 
 /** The heart as this phone last showed it: what is new since then waits at the edge. */
@@ -75,7 +78,7 @@ export function heldBack(weave: Weave, seen: ReadonlySet<string>): Weave {
         ? { state: 'next', color: null }
         : { state: 'waiting', color: t.color };
     });
-  return { left: hold('left'), right: hold('right') };
+  return { left: hold('left'), right: hold('right'), hem: weave.hem && seen.has(HEM_KEY) };
 }
 
 /** What was shown, without that evening: its two threads will cross again, together. */
@@ -143,20 +146,20 @@ export function daySaid(
   return SIDES.map((side) => `${names[side]}, ${said(d[side])}`).join('; ');
 }
 
-/** What the colours of the week say, evening by evening until today. */
+/** What the colours of the week say, evening by evening until today, then its hem. */
 export function heartSaid(
   days: readonly HeartDay[],
   today: string,
   first: string,
   names: Record<Side, string>,
+  hem = false,
 ): string {
-  return days
-    .flatMap((d, i) =>
-      d.day > today || d.day < first
-        ? []
-        : [`${d.day === today ? 'Oggi' : DAYS[i]}: ${daySaid(d, today, first, names)}.`],
-    )
-    .join(' ');
+  const evenings = days.flatMap((d, i) =>
+    d.day > today || d.day < first
+      ? []
+      : [`${d.day === today ? 'Oggi' : DAYS[i]}: ${daySaid(d, today, first, names)}.`],
+  );
+  return [...evenings, ...(hem ? ["L'orlo è cucito: la vostra frase è intera."] : [])].join(' ');
 }
 
 // ── Il cuore da scoprire ───────────────────────────────────────────────────

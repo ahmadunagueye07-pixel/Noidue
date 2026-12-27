@@ -4,18 +4,19 @@
 // serveur tant que l'appelant n'a pas scellé la sienne pour ce jour-là —
 // ni texte, ni longueur, ni heure. Tout passe par `answersView()`.
 import 'server-only';
-import { Prisma, type Answer, type Couple } from '@prisma/client';
+import { Prisma, type Answer } from '@prisma/client';
 import { prisma } from '@/lib/server/prisma';
 import { loadCoupleContext, type CoupleContext } from './couple';
 import { getProjectQuestion, getQuestion, type Question } from './content';
-import { coupleDay, daysBetween, localTime, previousDay } from './day';
+import { coupleDay, daysBetween, previousDay, weekStart } from './day';
 import { markDay } from './day-record';
 import { diaryFor, heartOfDay, moodBlock } from './mood';
 import { enqueuePush } from './push';
 import { chooseQuestion } from './question-choice';
 import { journeyFor, journeyThemeOn } from './journey';
 import { RitualError } from './ritual-error';
-import { effectiveRitualTime, type RitualClock } from './ritual-time';
+import { effectiveRitualTime, isEvening } from './ritual-time';
+import { sentenceOf } from './sentence';
 import type { ArchiveItem, ProjectType, ReactionKind, ReactionsDTO, TodayDTO } from './types';
 
 export { RITUAL_ERROR_STATUS, RitualError, type RitualErrorCode } from './ritual-error';
@@ -37,11 +38,6 @@ function reactionsView(
     return isReactionKind(k) ? k : null;
   };
   return { mine: of(userId), partner: of(partnerId) };
-}
-
-export function isEvening(couple: Pick<Couple, 'timezone'> & RitualClock, now: Date): boolean {
-  const day = coupleDay(now, couple.timezone);
-  return localTime(now, couple.timezone) >= effectiveRitualTime(couple, day);
 }
 
 /** Assign today's question if needed (used by the ritual cron). */
@@ -121,19 +117,21 @@ async function todayFor(ctx: CoupleContext, now: Date): Promise<TodayDTO> {
   const { couple, partnerId } = ctx;
   const day = coupleDay(now, couple.timezone);
   const evening = isEvening(couple, now);
-  const [question, answers, partner, mood, tiPenso, diary, journey, reactions] = await Promise.all([
-    questionFor(couple.id, day, evening),
-    prisma.answer.findMany({ where: { coupleId: couple.id, day } }),
-    prisma.user.findUnique({ where: { id: partnerId }, select: { firstName: true } }),
-    moodBlock(ctx, day),
-    heartOfDay(ctx, day),
-    diaryFor(ctx, day),
-    journeyFor(couple.id, day),
-    prisma.reaction.findMany({
-      where: { coupleId: couple.id, day },
-      select: { userId: true, kind: true },
-    }),
-  ]);
+  const [question, answers, partner, mood, tiPenso, diary, journey, sentence, reactions] =
+    await Promise.all([
+      questionFor(couple.id, day, evening),
+      prisma.answer.findMany({ where: { coupleId: couple.id, day } }),
+      prisma.user.findUnique({ where: { id: partnerId }, select: { firstName: true } }),
+      moodBlock(ctx, day),
+      heartOfDay(ctx, day),
+      diaryFor(ctx, day),
+      journeyFor(couple.id, day),
+      sentenceOf(ctx, weekStart(day), now),
+      prisma.reaction.findMany({
+        where: { coupleId: couple.id, day },
+        select: { userId: true, kind: true },
+      }),
+    ]);
   const view = answersView(
     answers.find((a) => a.userId === ctx.userId),
     answers.find((a) => a.userId === partnerId),
@@ -162,6 +160,7 @@ async function todayFor(ctx: CoupleContext, now: Date): Promise<TodayDTO> {
     week: diary.week,
     lastHeart: diary.lastHeart,
     journey,
+    sentence,
   };
   if (view.partnerText !== undefined)
     dto.reactions = reactionsView(reactions, ctx.userId, partnerId);

@@ -56,6 +56,8 @@ export interface Thread {
 export interface Weave {
   left: Thread[];
   right: Thread[];
+  /** The sentence of its week is whole. */
+  hem: boolean;
 }
 
 export function threadOf(e: { day: string } & Evening, today: string, first: string): Thread {
@@ -66,10 +68,15 @@ export function threadOf(e: { day: string } & Evening, today: string, first: str
   return { state: 'next', color: null };
 }
 
-export function weaveOf(days: readonly HeartDay[], today: string, first: string): Weave {
+export function weaveOf(
+  days: readonly HeartDay[],
+  today: string,
+  first: string,
+  hem = false,
+): Weave {
   const side = (s: Side): Thread[] =>
     days.map((d) => threadOf({ day: d.day, ...d[s] }, today, first));
-  return { left: side('left'), right: side('right') };
+  return { left: side('left'), right: side('right'), hem };
 }
 
 /** Its week is over, or both have answered on its Sunday. */
@@ -105,6 +112,7 @@ export const HEART = 'M0 0A35 35 0 0 1 70 0V70H0A35 35 0 0 1 0 0Z';
 export const HEART_BOX = { x: -62, y: -14, width: 124, height: 116 } as const;
 /** A little more than the outline of the heart (360): the dash of the hem. */
 export const HEM_LENGTH = 362;
+export const HEM_WIDTH = 1.7;
 /** A thread starts outside its lobe and ends past the far side. */
 const START = -36;
 const END = SQUARE + 1;

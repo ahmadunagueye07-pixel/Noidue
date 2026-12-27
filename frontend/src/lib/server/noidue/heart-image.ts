@@ -1,15 +1,19 @@
-// Les images à garder : le cœur d'une semaine, et l'affiche de toute une année.
-// Des couleurs, des prénoms et des dates ; jamais rien de ce qui a été écrit.
+// Les images à garder : le cœur d'une semaine, sa phrase écrite à deux, et
+// l'affiche de toute une année. Des couleurs, des prénoms et des dates, jamais
+// une réponse ; seule l'image de la phrase, demandée depuis sa page, la porte.
 import 'server-only';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createElement, type CSSProperties, type ReactNode } from 'react';
 import { ImageResponse } from 'next/og';
-import { addDays } from './day';
+import { GIORNI } from './bulletin';
+import { addDays, daysBetween, weekStart } from './day';
 import {
   cut,
   HEART,
   HEART_BOX,
+  HEM,
+  HEM_WIDTH,
   isThrough,
   LOOM,
   OVER,
@@ -20,11 +24,12 @@ import {
   type Side,
   type Weave,
 } from './filo';
+import { wholeOf, type Prompt } from './sentence-content';
 
 /** First names, the partner on the left of the heart first. */
 export type Names = readonly [string | null, string | null];
 
-/** What an image is drawn from: nothing of what was written goes through here. */
+/** What an image is drawn from. */
 export interface WeekPicture {
   names: Names;
   /** Its Monday. */
@@ -35,6 +40,14 @@ export interface PosterPicture {
   names: Names;
   /** Oldest first. */
   hearts: { week: string; weave: Weave }[];
+}
+/** The only one with something they wrote. */
+export interface SentencePicture extends WeekPicture {
+  prompt: Prompt;
+  /** Of the one who began, then of the one who ended. */
+  halves: readonly [string, string];
+  /** When the second one was sealed. */
+  day: string;
 }
 
 // ─── Words ─────────────────────────────────────────────────────────────────
@@ -55,20 +68,23 @@ const MESI = [
 ];
 const month = (day: string) => MESI[Number(day.slice(5, 7)) - 1]!;
 const year = (day: string) => day.slice(0, 4);
+/** The first of a month is « il primo ». */
+const date = (day: string) => (day.endsWith('-01') ? '1°' : String(Number(day.slice(8))));
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * The characters our font can draw. For any other one, the image library would
- * ask a public server for a font, with the letters of the name in the request.
+ * ask a public server for a font, with what was written in the request.
  */
 export const WRITABLE =
   /^[\u0020-\u007E\u00A0-\u00B4\u00B6-\u017F\u01CD-\u01DC\u01F8-\u021B\u0400-\u045F\u1EA0-\u1EF9\u2010-\u2014\u2018-\u201A]$/;
 
-function written(name: string | null): string {
-  const letters = [...(name ?? '').normalize('NFC').replace(/\s+/g, ' ')];
+function written(text: string | null): string {
+  const letters = [...(text ?? '').normalize('NFC').replace(/\s/g, ' ')];
   return letters
     .filter((c) => WRITABLE.test(c))
     .join('')
+    .replace(/ +/g, ' ')
     .trim();
 }
 
@@ -91,12 +107,9 @@ export interface Words {
 
 export function weekWords(names: Names, week: string): Words {
   const end = addDays(week, 6);
-  // « otto » and « undici » begin with a vowel; the first of a month is « il primo ».
-  const on = (preposition: 'dal' | 'al', day: string) => {
-    const d = Number(day.slice(8));
-    if (d === 8 || d === 11) return `${preposition}l'${d}`;
-    return `${preposition} ${d === 1 ? '1°' : d}`;
-  };
+  // « otto » and « undici » begin with a vowel.
+  const on = (preposition: 'dal' | 'al', day: string) =>
+    /-(08|11)$/.test(day) ? `${preposition}l'${date(day)}` : `${preposition} ${date(day)}`;
   let from = on('dal', week);
   if (month(week) !== month(end)) from += ` ${month(week)}`;
   if (year(week) !== year(end)) from += ` ${year(week)}`;
@@ -118,6 +131,29 @@ export function posterWords(names: Names, weeks: readonly string[]): Words {
     title: who ? [...who.slice(0, -1), `${who.at(-1)},`, what] : [capital(what)],
     line: [...new Set(months)].join(' – '),
   };
+}
+
+/** A half without the little drawings of a phone; null when one of its letters is not ours. */
+function legible(half: string): string | null {
+  const foreign = [...half.normalize('NFC')].some(
+    (c) => /[\p{L}\p{N}]/u.test(c) && !WRITABLE.test(c),
+  );
+  return foreign ? null : written(half) || null;
+}
+
+/** The sentence, then who and when; null rather than a sentence with holes in it. */
+export function sentenceWords(
+  p: Omit<SentencePicture, 'week' | 'weave'>,
+): { text: string; lines: string[] } | null {
+  const [first, second] = [legible(p.halves[0]), legible(p.halves[1])];
+  if (!first || !second) return null;
+  const weekday = GIORNI[daysBetween(weekStart(p.day), p.day)];
+  const evening = `${weekday} ${date(p.day)} ${month(p.day)} ${year(p.day)}`;
+  const who = together(p.names);
+  let lines = [...(who ?? []), evening];
+  if (!who) lines = [capital(evening)];
+  else if (`${who[0]}${evening}`.length < 45 && who.length === 1) lines = [`${who[0]}, ${evening}`];
+  return { text: wholeOf(p.prompt, first, second), lines };
 }
 
 // ─── Hearts ────────────────────────────────────────────────────────────────
@@ -142,11 +178,12 @@ function layer(weave: Weave, side: Side): string {
 }
 
 /** `id` keeps the clips of this heart apart from those of its neighbours. */
-function heart(weave: Weave, id: string): string {
+function heart(weave: Weave, id: string, shadow = '#e9d3c3'): string {
   const right = layer(weave, 'right');
   const dips = shades(weave).map(({ along, d }) => `<path d="${d}" fill="url(#${along})"/>`);
+  const hem = `<path d="${HEART}" fill="none" stroke="${HEM}" stroke-width="${HEM_WIDTH}"/>`;
   return `<clipPath id="${id}"><path d="${HEART}"/></clipPath>
-<path d="${HEART}" transform="translate(2 3.4) rotate(45)" fill="#e9d3c3"/>
+<path d="${HEART}" transform="translate(2 3.4) rotate(45)" fill="${shadow}"/>
 <g transform="rotate(45)">
 <path d="${HEART}" fill="${BARE}"/>
 <g clip-path="url(#${id})">
@@ -154,6 +191,7 @@ function heart(weave: Weave, id: string): string {
 <g fill="none">${right}${layer(weave, 'left')}<g clip-path="url(#over)">${right}</g></g>
 ${dips.join('')}
 </g>
+${weave.hem ? hem : ''}
 </g>`;
 }
 
@@ -191,7 +229,18 @@ const LINE = 1.06;
 /** Wider than our letters are, on average: a title rarely needs to be cut. */
 const LETTER = 0.44;
 
-/** As large as its place allows; a name that never ends is cut, it stays on the page. */
+/** One line for each: a name that never ends is cut, it stays on the page. */
+const oneLine = (text: string, key: number) =>
+  createElement(
+    'div',
+    { key, style: { display: 'block', maxWidth: '100%', wordBreak: 'break-word', lineClamp: 1 } },
+    // A space must not leave the end of it behind.
+    text.replace(/ /g, '\u00a0'),
+  );
+
+const ITALIC = { fontFamily: 'Cormorant Garamond', fontStyle: 'italic' } as const;
+
+/** As large as its place allows. */
 function heading(lines: string[], width: number, height: number, max: number) {
   const longest = Math.max(...lines.map((l) => l.length));
   const size = Math.min(max, height / (lines.length * LINE), width / (longest * LETTER));
@@ -202,29 +251,64 @@ function heading(lines: string[], width: number, height: number, max: number) {
       flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
-      fontFamily: 'Cormorant Garamond',
-      fontStyle: 'italic',
+      ...ITALIC,
       fontSize: Math.floor(size),
       lineHeight: LINE,
     },
-    ...lines.map((text, key) =>
-      createElement(
-        'div',
-        {
-          key,
-          style: { display: 'block', maxWidth: '100%', wordBreak: 'break-word', lineClamp: 1 },
+    ...lines.map(oneLine),
+  );
+}
+
+/** What a word takes on a line, for a size of 1: rather too much than too little. */
+const wide = (word: string) =>
+  [...word].reduce((w, c) => w + (/[\p{Lu}\u0400-\u045Fmw@%&—]/u.test(c) ? 0.86 : 0.42), 0);
+
+const LEAD = 1.16;
+
+/** A whole sentence, as large as its place allows. */
+function paragraph(text: string, width: number, height: number, max: number) {
+  const fits = (size: number) => {
+    const room = width / size;
+    let [lines, used] = [1, 0];
+    for (const word of text.split(' ')) {
+      const long = wide(word);
+      if (used && used + long > room) [lines, used] = [lines + 1, 0];
+      // A word longer than a line is cut where the line ends.
+      const cuts = Math.floor(long / room);
+      lines += cuts;
+      used += long - cuts * room + wide(' ');
+    }
+    return lines * size * LEAD <= height;
+  };
+  let size = max;
+  while (size > 24 && !fits(size)) size -= 1;
+  return box(
+    { width, height, alignItems: 'center', justifyContent: 'center' },
+    createElement(
+      'div',
+      {
+        style: {
+          display: 'block',
+          maxWidth: '100%',
+          textAlign: 'center',
+          wordBreak: 'break-word',
+          ...ITALIC,
+          fontSize: size,
+          lineHeight: LEAD,
         },
-        // One line each: a space must not leave the end of it behind.
-        text.replace(/ /g, '\u00a0'),
-      ),
+      },
+      text,
     ),
   );
 }
 
+const DAY = { background: PAPER, color: BORDEAUX };
+const NIGHT = { background: BORDEAUX, color: '#fff6ea' };
+
 /** A sheet of paper with a thin gold line around it. */
-const sheet = (inset: number, line: number, ...children: ReactNode[]) =>
+const sheet = (look: CSSProperties, inset: number, line: number, ...children: ReactNode[]) =>
   box(
-    { width: '100%', height: '100%', background: PAPER, color: BORDEAUX, padding: inset },
+    { width: '100%', height: '100%', ...look, padding: inset },
     box(
       {
         flex: 1,
@@ -251,6 +335,9 @@ function fontFiles(): Promise<[Buffer, Buffer]> {
   return files;
 }
 
+const signature = (color: string) =>
+  box({ marginBottom: 44, ...ITALIC, fontSize: 40, color }, 'Noidue');
+
 type Png = Uint8Array<ArrayBuffer>;
 
 async function png(page: ReturnType<typeof box>, width: number, height: number): Promise<Png> {
@@ -271,6 +358,7 @@ export function drawWeek(p: WeekPicture): Promise<Png> {
   const { title, line } = weekWords(p.names, p.week);
   const { width, height } = HEART_BOX;
   const page = sheet(
+    DAY,
     44,
     2,
     image(drawing(width, height, placed(0, 0, heart(p.weave, 'h'))), 800, (800 * height) / width, {
@@ -281,16 +369,38 @@ export function drawWeek(p: WeekPicture): Promise<Png> {
       heading(title, 860, 150, 96),
       box({ marginTop: 6, fontFamily: 'Nunito', fontSize: 34, color: SOFT }, line),
     ),
+    signature('#a07c3c'),
+  );
+  return png(page, 1080, 1350);
+}
+
+/** The same shape, in the colours of the evening they read it; the heart alone if they cannot. */
+export function drawSentence(p: SentencePicture): Promise<Png> {
+  const words = sentenceWords(p);
+  if (!words) return drawWeek(p);
+  const { width, height } = HEART_BOX;
+  const drawnHeart = placed(0, 0, heart(p.weave, 'h', '#551a28'));
+  const page = sheet(
+    NIGHT,
+    44,
+    2,
+    image(drawing(width, height, drawnHeart), 440, (440 * height) / width, { marginTop: 64 }),
+    paragraph(words.text, 850, 500, 84),
     box(
       {
-        marginBottom: 44,
-        fontFamily: 'Cormorant Garamond',
-        fontStyle: 'italic',
-        fontSize: 40,
-        color: '#a07c3c',
+        width: 860,
+        height: 130,
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontFamily: 'Nunito',
+        fontSize: 32,
+        lineHeight: 1.3,
+        color: '#f3d9d3',
       },
-      'Noidue',
+      ...words.lines.map(oneLine),
     ),
+    signature(GOLD),
   );
   return png(page, 1080, 1350);
 }
@@ -319,6 +429,7 @@ export function drawPoster(p: PosterPicture): Promise<Png> {
     );
   });
   const page = sheet(
+    DAY,
     110,
     4,
     box({ marginTop: 170 }, heading(title, 2020, 470, 190)),

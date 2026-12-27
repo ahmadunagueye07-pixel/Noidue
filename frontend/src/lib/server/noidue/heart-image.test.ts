@@ -2,11 +2,22 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readPng, type Picture } from '@/test-utils/png';
 import { addDays } from './day';
-import { PALE, THREAD, weaveOf, type Meteo, type Weave } from './filo';
-import { drawPoster, drawWeek, posterWords, WRITABLE, weekWords } from './heart-image';
+import { HEM, PALE, THREAD, weaveOf, type Meteo, type Weave } from './filo';
+import {
+  drawPoster,
+  drawSentence,
+  drawWeek,
+  posterWords,
+  sentenceWords,
+  WRITABLE,
+  weekWords,
+  type SentencePicture,
+} from './heart-image';
+import { HALF_MAX, PROMPTS } from './sentence-content';
 
 const WEEK = '2026-12-21';
 const CREAM = '#fdf7ee';
+const BORDEAUX = '#6e2434';
 const GOLD = '#dfc495';
 /** The place of a heart still to come. */
 const TO_COME = '#f3e5d5';
@@ -40,11 +51,15 @@ const mondays = (from: string, n: number) =>
   Array.from({ length: n }, (_, i) => addDays(from, i * 7));
 
 /** Columns and rows where something else than the paper is drawn, inside the frame. */
-function drawn(p: Picture, frame: number): { left: number; right: number; bottom: number } {
+function drawn(
+  p: Picture,
+  frame: number,
+  paper = CREAM,
+): { left: number; right: number; bottom: number } {
   const box = { left: p.width, right: 0, bottom: 0 };
   for (let y = frame + 6; y < p.height - frame - 6; y += 2)
     for (let x = frame + 6; x < p.width - frame - 6; x += 2)
-      if (p.at(x, y) !== CREAM) {
+      if (p.at(x, y) !== paper) {
         box.left = Math.min(box.left, x);
         box.right = Math.max(box.right, x);
         box.bottom = Math.max(box.bottom, y);
@@ -139,6 +154,54 @@ describe('posterWords', () => {
   });
 });
 
+describe('sentenceWords', () => {
+  const prompt = { id: 'f52', start: 'Quando torni a casa, io', end: 'perché tu' };
+  const words = (over: Partial<Omit<SentencePicture, 'weave'>> = {}) =>
+    sentenceWords({
+      names: ['Giulia', 'Marco'],
+      prompt,
+      halves: ['canto', 'ridi'],
+      day: '2026-12-30',
+      ...over,
+    });
+
+  it('is the sentence, who wrote it and the evening it was whole', () => {
+    expect(words()).toEqual({
+      text: 'Quando torni a casa, io canto, perché tu ridi.',
+      lines: ['Giulia e Marco, mercoledì 30 dicembre 2026'],
+    });
+    expect(words({ names: ['Marco', 'Elena'], day: '2027-01-01' })!.lines).toEqual([
+      'Marco ed Elena, venerdì 1° gennaio 2027',
+    ]);
+  });
+
+  it('gives the evening its own line under longer names, and can do without them', () => {
+    expect(words({ names: ['Maria Vittoria', 'Pierfrancesco'] })!.lines).toEqual([
+      'Maria Vittoria e Pierfrancesco',
+      'mercoledì 30 dicembre 2026',
+    ]);
+    expect(words({ names: ['Maria Antonietta', 'Giovanni Battista'] })!.lines).toEqual([
+      'Maria Antonietta',
+      'e Giovanni Battista',
+      'mercoledì 30 dicembre 2026',
+    ]);
+    expect(words({ names: [null, 'Marco'] })!.lines).toEqual(['Mercoledì 30 dicembre 2026']);
+  });
+
+  it('leaves out the little drawings of a phone, without a hole where they were', () => {
+    expect(words({ halves: ['canto 🎶 e ballo 💃🏽', '❤️ ridi'] })!.text).toBe(
+      'Quando torni a casa, io canto e ballo, perché tu ridi.',
+    );
+  });
+
+  it('is nothing when a half cannot be written in our letters: never a sentence with holes', () => {
+    expect(words({ halves: ['李娜', 'ridi'] })).toBeNull();
+    expect(words({ halves: ['canto', 'ridi con 李娜'] })).toBeNull();
+    expect(words({ halves: ['🍝🍝', 'ridi'] })).toBeNull();
+    expect(words({ halves: ['canto già più', 'Łódź, Мария'] })).not.toBeNull();
+  });
+});
+
 describe('our letters', () => {
   it('are all in the font of the names', () => {
     const has = letters(readFileSync('assets/fonts/CormorantGaramond_600SemiBold_Italic.ttf'));
@@ -155,8 +218,20 @@ describe('our letters', () => {
       weekWords([null, null], w).line,
       posterWords([null, null], ['2026-01-05', w]).line,
     ]);
-    const missing = [...new Set(dates.join(''))].filter((c) => !has.has(c.charCodeAt(0)));
+    const week = Array.from({ length: 7 }, (_, i) => addDays(WEEK, i));
+    const evenings = [...week, ...mondays('2026-01-05', 60)].flatMap(
+      (day) =>
+        sentenceWords({ names: [null, null], prompt: PROMPTS[0]!, halves: ['a', 'b'], day })!.lines,
+    );
+    const missing = [...new Set([...dates, ...evenings].join(''))].filter(
+      (c) => !has.has(c.charCodeAt(0)),
+    );
     expect(missing).toEqual([]);
+  });
+
+  it('write every beginning and every end', () => {
+    const strange = PROMPTS.flatMap((p) => [...p.start, ...p.end]).filter((c) => !WRITABLE.test(c));
+    expect(strange).toEqual([]);
   });
 });
 
@@ -199,6 +274,31 @@ describe('drawWeek', () => {
     expect(p.count(PALE)).toBeGreaterThan(5_000);
   });
 
+  it('sews the golden hem of a sentence all around the heart, and only then', async () => {
+    const weave = plain('FELICE', 'PIOVOSO');
+    const golden = async (hem: boolean) => {
+      const p = readPng(
+        await drawWeek({ names: ['Giulia', 'Marco'], week: WEEK, weave: { ...weave, hem } }),
+      );
+      const box = { left: p.width, right: 0, top: p.height, bottom: 0 };
+      for (let y = 0; y < p.height; y++)
+        for (let x = 0; x < p.width; x++)
+          if (p.at(x, y) === HEM) {
+            box.left = Math.min(box.left, x);
+            box.right = Math.max(box.right, x);
+            box.top = Math.min(box.top, y);
+            box.bottom = Math.max(box.bottom, y);
+          }
+      return { gold: p.count(HEM), ...box };
+    };
+    expect((await golden(false)).gold).toBe(0);
+    const hem = await golden(true);
+    expect(hem.gold).toBeGreaterThan(8_000);
+    // Both lobes and the point: the heart is 105 units wide in a box of 124 drawn on 800 dots.
+    expect(hem.right - hem.left).toBeGreaterThan(740);
+    expect(hem.bottom - hem.top).toBeGreaterThan(640);
+  });
+
   it('holds the longest names inside its frame', async () => {
     const weave = plain('SERENO', 'PIOVOSO');
     const box = async (left: string, right: string) => {
@@ -227,6 +327,74 @@ describe('drawWeek', () => {
       week: WEEK,
       weave: plain('SERENO', 'PIOVOSO'),
     });
+    expect(net).not.toHaveBeenCalled();
+  });
+});
+
+describe('drawSentence', () => {
+  const picture = (over: Partial<SentencePicture> = {}): SentencePicture => ({
+    names: ['Giulia', 'Marco'],
+    week: WEEK,
+    weave: { ...plain('SERENO', 'PIOVOSO'), hem: true },
+    prompt: { id: 'f52', start: 'Quando torni a casa, io', end: 'perché tu' },
+    halves: ["metto su l'acqua per la pasta", 'hai sempre qualcosa da raccontarmi'],
+    day: '2026-12-30',
+    ...over,
+  });
+
+  it('is a picture ready to share: their heart with its hem, and their words', async () => {
+    const png = await drawSentence(picture());
+    expect(png.byteLength).toBeLessThan(1_000_000);
+    const p = readPng(png);
+    expect([p.width, p.height]).toEqual([1080, 1350]);
+    expect(p.at(4, 4)).toBe(BORDEAUX);
+    expect(p.count(THREAD.SERENO)).toBeGreaterThan(5_000);
+    expect(p.count(THREAD.PIOVOSO)).toBeGreaterThan(5_000);
+    expect(p.count(HEM)).toBeGreaterThan(2_000);
+    // Other words, another picture.
+    const other = await drawSentence(picture({ halves: ['canto', 'ridi'] }));
+    expect(Buffer.compare(png, other)).not.toBe(0);
+  });
+
+  it('holds the longest sentence and the longest names inside its frame', async () => {
+    const box = async (over: Partial<SentencePicture>) => {
+      const p = readPng(await drawSentence(picture(over)));
+      const frame = Array.from({ length: 200 }, (_, x) => x).find((x) => p.at(x, 700) === GOLD)!;
+      expect(frame).toBeGreaterThan(20);
+      return { frame, ...drawn(p, frame, BORDEAUX) };
+    };
+    const short = await box({ halves: ['canto', 'ridi'] });
+    const longest = [...PROMPTS].sort(
+      (a, b) => (b.start + b.end).length - (a.start + a.end).length,
+    )[0]!;
+    const names = ['W'.repeat(40), 'M'.repeat(40)] as const;
+    for (const letter of ['W', 'i', 'mamma ', 'a b '])
+      for (const who of [['Giulia', 'Marco'] as const, names]) {
+        const half = letter.repeat(HALF_MAX).slice(0, HALF_MAX);
+        const long = await box({ names: who, prompt: longest, halves: [half, half] });
+        expect(long.left, letter).toBeGreaterThan(long.frame + 40);
+        expect(long.right, letter).toBeLessThan(1080 - long.frame - 40);
+        // The last line of the page has not been pushed down.
+        expect(long.bottom, letter).toBeLessThanOrEqual(short.bottom + 2);
+      }
+  }, 30_000);
+
+  it('never asks another server for a letter, and leaves the heart alone when some are missing', async () => {
+    const net = vi.spyOn(globalThis, 'fetch');
+    const [halves, weave] = [['canto 🎶', 'ridi'] as const, picture().weave];
+    const without = await drawSentence(picture({ halves: ['canto', 'ridi'] }));
+    expect(Buffer.compare(await drawSentence(picture({ halves })), without)).toBe(0);
+    const heart = await drawWeek({ names: ['Giulia', 'Marco'], week: WEEK, weave });
+    const foreign = await drawSentence(picture({ halves: ['李娜', 'ridi'] }));
+    expect(Buffer.compare(foreign, heart)).toBe(0);
+    expect(net).not.toHaveBeenCalled();
+  });
+
+  it('writes with its other font the letters that the one of the names does not have', async () => {
+    const net = vi.spyOn(globalThis, 'fetch');
+    // The letters of WRITABLE that Nunito lacks.
+    for (const name of ['ĳſǏǐǑǒǓǕǖ', 'ǗǘǙǚǛǜǸǹ‑'])
+      await drawSentence(picture({ names: [name, 'Marco'] }));
     expect(net).not.toHaveBeenCalled();
   });
 });

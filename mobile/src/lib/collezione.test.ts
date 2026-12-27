@@ -6,6 +6,7 @@ import {
   dayButtons,
   eveningView,
   hasPoster,
+  hemShown,
   isLatest,
   monthsOf,
   weekRange,
@@ -20,6 +21,18 @@ const heart = (week: string): HeartDTO => ({
     left: { mood: null, crossed: false },
     right: { mood: null, crossed: false },
   })),
+  hem: false,
+});
+
+describe("l'orlo, tra gli altri cuori", () => {
+  it('waits, this week, until its sentence was read on this phone', () => {
+    const h = { ...heart('2026-12-21'), hem: true };
+    expect(hemShown(h, '2026-12-27', false)).toBe(false);
+    expect(hemShown(h, '2026-12-27', true)).toBe(true);
+    // Its week over, the heart keeps what was sewn: nothing is hidden any more.
+    expect(hemShown(h, '2026-12-28', false)).toBe(true);
+    expect(hemShown({ ...h, hem: false }, '2026-12-28', true)).toBe(false);
+  });
 });
 
 describe('una settimana, scritta', () => {

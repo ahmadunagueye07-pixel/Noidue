@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
-import { useHeart, useShareHeart } from '../../api/heart-hooks';
+import { useHeart, useShareHeart, useShareSentence } from '../../api/heart-hooks';
 import { useToday } from '../../api/hooks';
 import {
   BulletinCard,
@@ -15,6 +15,7 @@ import {
   WeekDays,
 } from '../../components/cuori-settimana';
 import { beatHeart } from '../../components/filo';
+import { SentenceCard } from '../../components/frase';
 import { CaretLeft, Heart, ShareNetwork } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import { Row, RowCard } from '../../components/rows';
@@ -25,15 +26,16 @@ import { dayButtons, eveningView, isLatest, weekRange } from '../../lib/collezio
 import { formatItalianDate, isCalendarDate } from '../../lib/dates';
 import { messageFor } from '../../lib/errors.it';
 import { heartFinished, isThrough, weaveOf, type Weave } from '../../lib/filo';
+import { weekCard } from '../../lib/frase';
 import { tick } from '../../lib/haptics';
 import { firstDay, heartDays, isWoven, mySide } from '../../lib/settimana';
-import { useReadyHeart, useWeekHeart } from '../../state/fili';
+import { useReadyHeart, useSentenceRead, useWeekHeart } from '../../state/fili';
 import { useFreshOnFocus, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { useTonight } from '../../state/tonight';
 import { colors } from '../../theme/colors';
 
-const BARE: Weave = { left: [], right: [] };
+const BARE: Weave = { left: [], right: [], hem: false };
 /** Before a heart seen for the first time weaves itself, or a finished one beats. */
 const GREET_MS = 600;
 
@@ -50,6 +52,8 @@ export default function CuoreDellaSettimana() {
   const detail = useHeart(week);
   const ready = useReadyHeart();
   const share = useShareHeart(week);
+  const shareSentence = useShareSentence(week);
+  const sentenceRead = useSentenceRead(week);
   const toast = useToast();
   const shown = useShownError(detail);
   useFreshOnFocus();
@@ -58,8 +62,9 @@ export default function CuoreDellaSettimana() {
   const role = couple?.me.role ?? 'CREATOR';
   const mine = mySide(role);
   const my = couple?.me.firstName || me?.firstName || 'Tu';
-  const partner = couple?.partner?.firstName || t?.partner.firstName || 'Il tuo partner';
-  const names = mine === 'left' ? { left: my, right: partner } : { left: partner, right: my };
+  const partner = couple?.partner?.firstName || t?.partner.firstName || '';
+  const theirs = partner || 'Il tuo partner';
+  const names = mine === 'left' ? { left: my, right: theirs } : { left: theirs, right: my };
 
   // The week under way is followed as on Oggi; a past one comes from the server.
   const d = detail.data;
@@ -67,9 +72,11 @@ export default function CuoreDellaSettimana() {
   const days = now ? heartDays(t, role, queued !== null) : d?.days;
   const today = t?.day ?? d?.today;
   const first = now ? firstDay(t) : d?.first;
-  const past = useMemo(() => d && weaveOf(d.days, d.today, d.first), [d]);
+  const past = useMemo(() => d && weaveOf(d.days, d.today, d.first, d.hem), [d]);
   const weave = now ? live?.weave : past;
   const finished = !!days && !!today && heartFinished(days, today);
+  // This week's is discovered on its own page; a past one is simply kept here.
+  const sentence = now ? (sentenceRead.known ? t.sentence : null) : (d?.sentence ?? null);
 
   // What the server tells of a week changes at midnight, and once its heart is finished.
   const { refetch } = detail;
@@ -114,6 +121,9 @@ export default function CuoreDellaSettimana() {
     Math.min((Math.min(screen.width, 640) - 40) * 0.86, screen.height * 0.4, 330),
   );
   const begun = !!weave && [...weave.left, ...weave.right].some(isThrough);
+  const notShared = {
+    onError: (e: unknown) => toast.show(messageFor(e instanceof ApiError ? e.code : 'UNKNOWN')),
+  };
 
   let body: React.ReactNode;
   if (!now && !d && err) {
@@ -170,6 +180,14 @@ export default function CuoreDellaSettimana() {
                   : 'Un cuore nuovo, tutto da tessere.'}
               </Text>
             )}
+            {sentence ? (
+              <SentenceCard
+                card={weekCard(sentence, partner, !now || sentenceRead.read)}
+                sharing={shareSentence.isPending}
+                onOpen={() => router.push('/frase')}
+                onShare={() => shareSentence.mutate(undefined, notShared)}
+              />
+            ) : null}
             {finished && d?.bulletin ? (
               <BulletinCard bulletin={d.bulletin} week={week} today={today} />
             ) : null}
@@ -194,12 +212,7 @@ export default function CuoreDellaSettimana() {
                     label="Condividi l'immagine"
                     icon={ShareNetwork}
                     busy={share.isPending}
-                    onPress={() =>
-                      share.mutate(undefined, {
-                        onError: (e) =>
-                          toast.show(messageFor(e instanceof ApiError ? e.code : 'UNKNOWN')),
-                      })
-                    }
+                    onPress={() => share.mutate(undefined, notShared)}
                   />
                 </View>
               )

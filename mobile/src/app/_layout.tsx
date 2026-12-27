@@ -3,10 +3,10 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { HeartsStage, noteTouch } from '../components/cuori';
+import { HeartsStage } from '../components/cuori';
 import { useReducedMotion } from '../components/motion';
+import { Page } from '../components/page';
 import { sweepSharedCopies } from '../lib/media-files';
 import { LockGate } from '../lock/LockGate';
 import { PushHandlers } from '../push/PushHandlers';
@@ -35,36 +35,29 @@ function Root() {
   if (!go) return null;
   return (
     <LockGate>
-      {/* On a tablet or an unfolded phone, the app keeps a phone's width, in the middle. */}
-      <View style={st.page} onStartShouldSetResponderCapture={noteTouch}>
-        <View style={st.column}>
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.cream },
-              animation: 'fade',
-            }}
-          >
-            {/* Settings, memories and hearts slide in and slide back, as pages you came from. */}
-            <Stack.Screen name="impostazioni" options={{ animation: slide }} />
-            <Stack.Screen name="cuori/index" options={{ animation: slide }} />
-            <Stack.Screen name="cuori/[week]" options={{ animation: slide }} />
-            <Stack.Screen name="cuori/poster" options={{ animation: slide }} />
-            <Stack.Screen name="ricordi/index" options={{ animation: slide }} />
-            <Stack.Screen name="ricordi/[id]" options={{ animation: slide }} />
-          </Stack>
-        </View>
-      </View>
+      <Page>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.cream },
+            animation: 'fade',
+          }}
+        >
+          {/* Settings, memories, hearts and the sentence slide in and back, as pages you came from. */}
+          <Stack.Screen name="impostazioni" options={{ animation: slide }} />
+          <Stack.Screen name="cuori/index" options={{ animation: slide }} />
+          <Stack.Screen name="cuori/[week]" options={{ animation: slide }} />
+          <Stack.Screen name="cuori/poster" options={{ animation: slide }} />
+          <Stack.Screen name="frase" options={{ animation: slide }} />
+          <Stack.Screen name="ricordi/index" options={{ animation: slide }} />
+          <Stack.Screen name="ricordi/[id]" options={{ animation: slide }} />
+        </Stack>
+      </Page>
       <HeartsStage />
       <PushHandlers />
     </LockGate>
   );
 }
-
-const st = StyleSheet.create({
-  page: { flex: 1, alignItems: 'center', backgroundColor: colors.cream },
-  column: { flex: 1, width: '100%', maxWidth: 640 },
-});
 
 export default function RootLayout() {
   return (

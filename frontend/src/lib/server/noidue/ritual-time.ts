@@ -24,6 +24,11 @@ export function effectiveRitualTime(c: RitualClock, day: string): string {
   return c.ritualTimeChangedDay === day && c.ritualTimePrev ? c.ritualTimePrev : c.ritualTime;
 }
 
+/** The question of the evening is out. */
+export function isEvening(c: RitualClock & { timezone: string }, now: Date): boolean {
+  return localTime(now, c.timezone) >= effectiveRitualTime(c, coupleDay(now, c.timezone));
+}
+
 /** True on the day of a change that only starts tomorrow. */
 export function ritualTimeFromTomorrow(c: RitualClock, day: string): boolean {
   return effectiveRitualTime(c, day) !== c.ritualTime;

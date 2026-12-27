@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { Arch, H1, Lead } from '../../components/ui';
+import { eNome } from '../../lib/italian';
 import { prefs } from '../../lib/storage';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
@@ -21,7 +22,7 @@ export function welcomeCopy(o: {
     };
   const when = o.ritual > o.nowHHMM ? 'Stasera' : 'Domani sera';
   return {
-    title: `Che bello avervi qui, ${o.me} e ${o.partner}.`,
+    title: `Che bello avervi qui, ${o.me} ${eNome(o.partner)}.`,
     line: `${when} alle ${o.ritual} arriva la vostra prima domanda.`,
   };
 }

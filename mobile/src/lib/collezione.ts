@@ -52,6 +52,10 @@ export function hasPoster(c: Pick<HeartsDTO, 'today' | 'items'>): boolean {
   return c.items.slice(0, 2).some((h) => heartFinished(h.days, c.today));
 }
 
+/** This week's hem waits until its sentence was read on this phone (`read`). */
+export const hemShown = (h: HeartDTO, today: string, read: boolean): boolean =>
+  h.hem && (read || today >= addDays(h.week, 7));
+
 /** An evening brought back by its thread. */
 export interface EveningView {
   title: string;

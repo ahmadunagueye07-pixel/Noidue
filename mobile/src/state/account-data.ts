@@ -31,6 +31,8 @@ export async function wipeSpaceData(
   await prefs.remove('fili');
   // The last finished heart opened here (state/fili.ts).
   await prefs.remove('cuoreVisto');
+  // The last whole sentence discovered here (state/fili.ts).
+  await prefs.remove('fraseLetta');
   await prefs.remove('lostAnswer');
   await prefs.remove('partnerName');
   await prefs.remove('inviteSent');

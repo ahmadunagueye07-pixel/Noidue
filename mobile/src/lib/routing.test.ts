@@ -55,6 +55,7 @@ describe('nextRoute', () => {
 
   it('notification touchée app fermée → son écran, si on va vers les onglets', () => {
     expect(entryWithPush('/(tabs)/oggi', '/(tabs)/domanda')).toBe('/(tabs)/domanda');
+    expect(entryWithPush('/(tabs)/oggi', '/frase')).toBe('/frase');
     expect(entryWithPush('/(tabs)/oggi', null)).toBe('/(tabs)/oggi');
     // Pas encore d'espace complet : l'accueil garde la main.
     expect(entryWithPush('/inizio/collega', '/(tabs)/domanda')).toBe('/inizio/collega');

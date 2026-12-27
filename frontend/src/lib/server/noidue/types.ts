@@ -135,8 +135,24 @@ export interface TodayDTO {
   /** « A doppio filo » : Monday of last week, when its heart has a thread. */
   lastHeart: string | null;
   journey: JourneyDTO;
+  /** This week's, from Wednesday evening to Sunday night. */
+  sentence: SentenceDTO | null;
   /** Only once both answers are open (golden rule). */
   reactions?: ReactionsDTO;
+}
+
+/** « La frase a metà » : one writes its beginning, the other its end, unseen. */
+export interface SentenceDTO {
+  /** Its Monday. */
+  week: string;
+  /** I write its beginning; false: its end. */
+  first: boolean;
+  /** The words given to me: « Quando torni a casa, io », or « perché tu ». */
+  starter: string;
+  mine: string | null;
+  partnerSealed: boolean;
+  /** Only once both halves are sealed (golden rule), with the day it was. */
+  whole: { text: string; day: string } | null;
 }
 
 /** Il vostro percorso : this week's theme, one step per evening, shared by both. */
@@ -175,9 +191,11 @@ export interface HeartDTO {
   /** Its Monday. */
   week: string;
   days: HeartDay[];
+  /** Its sentence is whole: the golden hem is sewn. */
+  hem: boolean;
 }
 
-/** « I vostri cuori », newest first: this week's, then each one with a thread across. */
+/** « I vostri cuori », newest first: this week's, then each one with a thread or a sentence. */
 export interface HeartsDTO {
   today: string;
   /** First day of the two of them: nothing was missed before it. */
@@ -200,6 +218,8 @@ export interface HeartDetailDTO extends HeartDTO {
   first: string;
   /** Its evenings with a question, as in the archive; tonight's stays in Domanda. */
   evenings: ArchiveItem[];
+  /** A past week's only when it is whole. */
+  sentence: SentenceDTO | null;
   /** Once the heart is finished. */
   bulletin: BulletinDTO | null;
 }
@@ -236,6 +256,8 @@ export interface NoidueExport {
   journeys?: { title: string; startDay: string; evenings: number; phrase: string | null }[];
   moods: { day: string; mine: string | null; partner: string | null }[];
   projects: LifeProjectDTO[];
+  /** Le frasi a metà: my half, `whole` only once both were sealed (golden rule). */
+  sentences?: { week: string; mine: string; whole?: string }[];
   /** Le vostre date. */
   dates?: CoupleDateDTO[];
   /** I vostri ricordi: links to the files are valid 7 days. */

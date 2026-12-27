@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aPartner, diPartner } from './italian';
+import { aPartner, diPartner, eNome } from './italian';
 
 describe('preposizioni col nome del partner', () => {
   it('con un nome', () => {
@@ -10,4 +10,14 @@ describe('preposizioni col nome del partner', () => {
     expect(diPartner('  ')).toBe('del tuo partner');
     expect(aPartner(null)).toBe('al tuo partner');
   });
+});
+
+describe('due nomi insieme', () => {
+  it.each([
+    ['Marco', 'e Marco'],
+    ['Elena', 'ed Elena'],
+    ['Èlia', 'ed Èlia'],
+    ['Anna', 'e Anna'],
+    ['il tuo partner', 'e il tuo partner'],
+  ])('%s: « %s »', (name, said) => expect(eNome(name)).toBe(said));
 });

@@ -24,9 +24,10 @@ import { Row, RowCard } from '../../components/rows';
 import { CuoriSkeleton } from '../../components/skeleton';
 import { OfflineState } from '../../components/states';
 import { Notice } from '../../components/ui';
-import { collectionLine, hasPoster, monthsOf, weekRange } from '../../lib/collezione';
+import { collectionLine, hasPoster, hemShown, monthsOf, weekRange } from '../../lib/collezione';
 import { messageFor } from '../../lib/errors.it';
 import { heartFinished, weaveOf } from '../../lib/filo';
+import { useSentenceRead } from '../../state/fili';
 import { useShownError } from '../../state/live';
 import { colors } from '../../theme/colors';
 
@@ -43,6 +44,7 @@ export default function Cuori() {
   const shown = useShownError(hearts);
   const err = shown ? (shown instanceof ApiError ? shown.code : 'UNKNOWN') : null;
   const head = hearts.data?.pages[0];
+  const sentence = useSentenceRead(head?.items[0]?.week);
   const months = useMemo(() => {
     const items = hearts.data?.pages.flatMap((p) => p.items) ?? [];
     return head ? monthsOf(items, head.today) : [];
@@ -118,6 +120,7 @@ export default function Cuori() {
               <Tile
                 key={h.week}
                 heart={h}
+                hem={hemShown(h, head!.today, sentence.read)}
                 today={head!.today}
                 first={head!.first}
                 width={width}
@@ -133,19 +136,21 @@ export default function Cuori() {
 
 const Tile = memo(function Tile({
   heart,
+  hem,
   today,
   first,
   width,
   arriving,
 }: {
   heart: HeartDTO;
+  hem: boolean;
   today: string;
   first: string;
   width: number;
   /** Just kept: it comes to its place. */
   arriving: boolean;
 }) {
-  const weave = useMemo(() => weaveOf(heart.days, today, first), [heart, today, first]);
+  const weave = useMemo(() => weaveOf(heart.days, today, first, hem), [heart, today, first, hem]);
   const still = useReducedMotion();
   const come = useRef(new Animated.Value(arriving ? 0 : 1)).current;
   useEffect(() => {

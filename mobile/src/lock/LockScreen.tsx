@@ -20,6 +20,7 @@ import { ConfirmSheet } from '../components/sheet';
 import { Arch, H1, PrimaryButton, TextButton } from '../components/ui';
 import { afterBiometricError, type BiometricCopy, type BiometricKind } from '../lib/biometrics';
 import { DEFAULT_MESSAGE } from '../lib/errors.it';
+import { eNome } from '../lib/italian';
 import { PIN_LENGTH, pauseSeconds, pinNotice, pinPolicy, spendPause } from '../lib/pin';
 import { colors } from '../theme/colors';
 import { PadLink, PinScreen, useCompact } from './PinPad';
@@ -247,7 +248,7 @@ export function LockScreen({
               : scanning
                 ? 'Un attimo…'
                 : partner
-                  ? `Solo tu e ${partner} potete aprirla.`
+                  ? `Solo tu ${eNome(partner)} potete aprirla.`
                   : 'Solo tu puoi aprirla.'}
           </Text>
           <View style={[st.sensor, { marginTop: compact ? 20 : 28 }]}>

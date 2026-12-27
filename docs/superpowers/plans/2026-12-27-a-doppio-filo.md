@@ -42,14 +42,14 @@
 - `HEART`, `HEM_LENGTH = 362`, `THREAD_LENGTH = 108`, `EDGE_OFFSET = 78`, `way(side, i, offset?)`, `OVER`, `LOOM`, `cut(color)`
 - `threadAt(x, y, weave) → { side: 'left' | 'right'; index } | null` (repère du `viewBox`)
 
-- [ ] Tests : les cinq couleurs ; sans meteo → lin ; passé sans réponse → pâle ; avant le premier jour → rien ; ce soir avec meteo → `waiting` ; après aujourd'hui → `next`. Dessus/dessous : les cases (i + j) impaires sont à droite. `threadAt` : la pointe, les deux lobes, une case où le fil du dessus n'a pas traversé rend celui du dessous, dehors → `null`.
-- [ ] Les deux copies sont identiques, octet pour octet.
+- [x] Tests : les cinq couleurs ; sans meteo → lin ; passé sans réponse → pâle ; avant le premier jour → rien ; ce soir avec meteo → `waiting` ; après aujourd'hui → `next`. Dessus/dessous : les cases (i + j) impaires sont à droite. `threadAt` : la pointe, les deux lobes, une case où le fil du dessus n'a pas traversé rend celui du dessous, dehors → `null`.
+- [x] Les deux copies sont identiques, octet pour octet.
 
 ### Task 2: Serveur — ce que l'accueil doit savoir
 
 **Files:** Modify `types.ts` (`EveningDTO { day; both; mine; partner }`, `TodayDTO.lastHeart: string | null`), `flame.ts` (`weekEvenings`), `mood.ts` (`diaryFor`) ; Tests `flame.test.ts`, `ritual.test.ts`.
 
-- [ ] Tests : `mine`/`partner` par personne ; `lastHeart` = lundi de la semaine passée si au moins un fil y a traversé, sinon `null`.
+- [x] Tests : `mine`/`partner` par personne ; `lastHeart` = lundi de la semaine passée si au moins un fil y a traversé, sinon `null`.
 
 ### Task 3: App — le cœur sur l'accueil
 
@@ -57,16 +57,16 @@
 
 **Interfaces (Produces):** `Cuore({ weave, hem?, width, live?, fresh?, lit? })` ; `beatHeart()` appelé par `HeartWatch`.
 
-- [ ] Tests purs : le même cœur vu des deux téléphones ; humeur changée à l'instant → couleur changée ; réponse en attente du réseau → mon fil passé ; nouveaux textes de `ritualView`.
-- [ ] `Pane`, `WeekWindows`, `EveningsStrip`, `weekWindows` retirés ; la flamme sur la ligne du percorso.
-- [ ] Le fil qui arrive pendant l'absence traverse à l'ouverture, une seule fois (préférence `fili:<lundi>`).
+- [x] Tests purs : le même cœur vu des deux téléphones ; humeur changée à l'instant → couleur changée ; réponse en attente du réseau → mon fil passé ; nouveaux textes de `ritualView`.
+- [x] `Pane`, `WeekWindows`, `EveningsStrip`, `weekWindows` retirés ; la flamme sur la ligne du percorso.
+- [x] Le fil qui arrive pendant l'absence traverse à l'ouverture, une seule fois (préférence `fili:<lundi>`).
 - [ ] Vérifier dans le navigateur à 320, 360, 390 et 820 points, mouvement normal et réduit. Montrer une vraie capture au porteur.
 
 ### Task 4: App — le cœur dans Domanda
 
 **Files:** Modify `app/(tabs)/domanda.tsx`, `components/domanda.tsx` (`QuestionHero({ emblem })`), `components/rituale.tsx` (`DiscoverCard`, `EveningDone`).
 
-- [ ] Après ma réponse, mon fil traverse ; à l'ouverture, le dernier fil traverse après l'animation des deux moitiés ; fin de soirée sans fenêtres ; le dimanche, « Il cuore della settimana ».
+- [x] Après ma réponse, mon fil traverse ; à l'ouverture, le dernier fil traverse après l'animation des deux moitiés ; fin de soirée sans fenêtres ; le dimanche, « Il cuore della settimana ».
 
 ### Task 5: Serveur — semaines, soirée, bulletin
 
@@ -79,19 +79,19 @@
 - `eveningOf(userId, day, now?) → EveningDetailDTO`
 - `bulletinOf(days, week) → { text; forecast; gesture }`
 
-- [ ] Tests : semaine sans réponse absente de la liste ; pages sans trou ni doublon ; semaine d'un jour qui n'est pas un lundi, future ou d'avant le couple → 400/404 ; règle d'or sur la soirée ; un autre couple ne voit rien ; bulletin identique pour les deux, aucun mot de reproche, toutes les combinaisons produisent une phrase propre.
+- [x] Tests : semaine sans réponse absente de la liste ; pages sans trou ni doublon ; semaine d'un jour qui n'est pas un lundi, future ou d'avant le couple → 400/404 ; règle d'or sur la soirée ; un autre couple ne voit rien ; bulletin identique pour les deux, aucun mot de reproche, toutes les combinaisons produisent une phrase propre.
 
 ### Task 6: App — la semaine et la collection
 
 **Files:** Create `app/cuori/index.tsx`, `app/cuori/[week].tsx`, `components/cuori-settimana.tsx`, `lib/collezione.ts` (+ test), `api/heart-hooks.ts` ; Modify `_layout.tsx`, `noi.tsx`, `oggi.tsx` (ligne du cœur de la semaine passée), `lib/errors.it.ts`.
 
-- [ ] Toucher un jour ou un fil ouvre la soirée ; ce soir conduit à Domanda tant que les réponses ne sont pas ouvertes ; « Tenetelo » mène à la collection ; états vide, hors ligne, chargement.
+- [x] Toucher un jour ou un fil ouvre la soirée ; ce soir conduit à Domanda tant que les réponses ne sont pas ouvertes ; « Tenetelo » mène à la collection ; états vide, hors ligne, chargement.
 
 ### Task 7: Images — la semaine et l'affiche
 
 **Files:** Create `heart-image.tsx`, `frontend/assets/fonts/*`, route `app/api/couple/hearts/image/route.ts` ; Modify `next.config.ts` (polices suivies), `mobile/src/lib/media.ts` ou `lib/condividi.ts`, écrans de la Task 6 ; Tests `heart-image.test.ts`, `hearts-routes.test.ts`.
 
-- [ ] PNG 1080 × 1350 (semaine), A4 (affiche), sous 4 Mo ; aucune réponse, aucune phrase ; prénoms longs et absents ; téléchargement, partage et message d'échec dans l'app.
+- [x] PNG 1080 × 1350 (semaine), A4 (affiche), sous 4 Mo ; aucune réponse, aucune phrase ; prénoms longs et absents ; téléchargement, partage et message d'échec dans l'app.
 
 ### Task 8: « La frase a metà »
 
@@ -99,7 +99,7 @@
 
 **Interfaces (Produces):** `SentenceHalf { coupleId; week; userId; promptId; first; text; clientId; sealedAt }` unique `[coupleId, week, userId]` et `[coupleId, week, first]` ; `sentenceFor(ctx, now) → SentenceDTO | null` ; `sealHalf(userId, { week, text, clientId }, now?)`.
 
-- [ ] Tests : fermée avant le mercredi à l'heure du rituel ; règle d'or ; deux envois à la même seconde ; même marque rejouée ; 47 caractères, retour à la ligne, vide → refus ; ponctuation finale retirée ; liste allongée au milieu d'une phrase ; rôles alternés sur deux tours ; export ; une notification par semaine et par sens, sans le texte.
+- [x] Tests : fermée avant le mercredi à l'heure du rituel ; règle d'or ; deux envois à la même seconde ; même marque rejouée ; 47 caractères, retour à la ligne, vide → refus ; ponctuation finale retirée ; liste allongée au milieu d'une phrase ; rôles alternés sur deux tours ; export ; une notification par semaine et par sens, sans le texte.
 
 ### Task 9: Audit et livraison
 
