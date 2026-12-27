@@ -2,7 +2,7 @@
 // quand on touche un fil. Pur : les écrans rendent, les règles sont ici.
 import type { ArchiveItem, BulletinDTO, HeartDTO, HeartsDTO } from '../api/types';
 import { addDays, formatItalianDate, MESI } from './dates';
-import { heartFinished, threadOf, type HeartDay, type Side } from './filo';
+import { heartFinished, threadOf, type Evening, type HeartDay, type Side } from './filo';
 import { MOOD_LABEL } from './moods';
 import { pastEvening } from './reactions';
 import { daySaid } from './settimana';
@@ -23,6 +23,20 @@ export function weekRange(week: string): string {
   };
   const month = monthOf(week) === monthOf(end) ? '' : ` ${monthOf(week)}`;
   return capital(`${on('dal', week)}${month} ${on('al', end)} ${monthOf(end)}`);
+}
+
+/** This week's as the evening knows it (`now`), in the place of the one read a while ago. */
+export const withThisWeek = (hearts: readonly HeartDTO[], now: HeartDTO | null): HeartDTO[] =>
+  hearts.map((h) => (now && h.week === now.week ? now : h));
+
+/** The same threads, in the same colours, and the same hem. */
+export function sameHeart(
+  a: Pick<HeartDTO, 'days' | 'hem'>,
+  b: Pick<HeartDTO, 'days' | 'hem'>,
+): boolean {
+  const same = (x: Evening, y: Evening | undefined) =>
+    x.crossed === y?.crossed && x.mood === y.mood;
+  return a.hem === b.hem && a.days.every((d, i) => SIDES.every((s) => same(d[s], b.days[i]?.[s])));
 }
 
 const withYear = (day: string, today: string) =>

@@ -11,6 +11,7 @@ import {
   isWoven,
   readyHeart,
   shownKeys,
+  thisWeek,
   todayWeave,
   withoutEvening,
 } from './settimana';
@@ -91,6 +92,19 @@ describe('the heart of the week, from Oggi', () => {
     expect(hem(whole)).toBe(true);
     // Until then it is not given away by the heart: the sentence itself brings it.
     expect(hem(whole, false)).toBe(false);
+  });
+
+  it('is told as the hearts of the collection are', () => {
+    const half = { week: '2026-12-21', first: true, starter: 'In cucina noi due' };
+    const whole = { text: 'In cucina noi due cantiamo.', day: FRIDAY };
+    const t = giulia({ sentence: { ...half, mine: 'cantiamo', partnerSealed: true, whole } });
+    expect(thisWeek(t, 'CREATOR', true)).toEqual({
+      week: '2026-12-21',
+      days: heartDays(t, 'CREATOR', true),
+      hem: true,
+    });
+    expect(thisWeek(marco(), 'JOINER', false)).toEqual(thisWeek(giulia(), 'CREATOR', false));
+    expect(thisWeek(giulia(), 'CREATOR', false).hem).toBe(false);
   });
 
   it('survives a day without its weather block', () => {

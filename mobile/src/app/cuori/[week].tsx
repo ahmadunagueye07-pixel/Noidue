@@ -22,13 +22,13 @@ import { Row, RowCard } from '../../components/rows';
 import { Bone, Pulse } from '../../components/skeleton';
 import { OfflineState } from '../../components/states';
 import { Notice, OutlineButton, PrimaryButton } from '../../components/ui';
-import { dayButtons, eveningView, isLatest, weekRange } from '../../lib/collezione';
+import { dayButtons, eveningView, isLatest, sameHeart, weekRange } from '../../lib/collezione';
 import { formatItalianDate, isCalendarDate } from '../../lib/dates';
 import { messageFor } from '../../lib/errors.it';
 import { heartFinished, isThrough, weaveOf, type Weave } from '../../lib/filo';
 import { weekCard } from '../../lib/frase';
 import { tick } from '../../lib/haptics';
-import { firstDay, heartDays, isWoven, mySide } from '../../lib/settimana';
+import { firstDay, isWoven, mySide, thisWeek } from '../../lib/settimana';
 import { useReadyHeart, useSentenceRead, useWeekHeart } from '../../state/fili';
 import { useFreshOnFocus, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
@@ -48,7 +48,10 @@ export default function CuoreDellaSettimana() {
   const couple = useCouple().data;
   const t = useToday().data;
   const { queued } = useTonight(t?.day);
-  const live = useWeekHeart();
+  // The week under way is followed as on Oggi; a past one comes from the server,
+  // and meanwhile this week's threads keep waiting to be seen passing.
+  const now = !!t && t.week[0]?.day === week;
+  const live = useWeekHeart(now ? undefined : null);
   const detail = useHeart(week);
   const ready = useReadyHeart();
   const share = useShareHeart(week);
@@ -66,10 +69,9 @@ export default function CuoreDellaSettimana() {
   const theirs = partner || 'Il tuo partner';
   const names = mine === 'left' ? { left: my, right: theirs } : { left: theirs, right: my };
 
-  // The week under way is followed as on Oggi; a past one comes from the server.
   const d = detail.data;
-  const now = !!t && t.week[0]?.day === week;
-  const days = now ? heartDays(t, role, queued !== null) : d?.days;
+  const heart = now ? thisWeek(t, role, queued !== null) : d;
+  const days = heart?.days;
   const today = t?.day ?? d?.today;
   const first = now ? firstDay(t) : d?.first;
   const past = useMemo(() => d && weaveOf(d.days, d.today, d.first, d.hem), [d]);
@@ -78,9 +80,13 @@ export default function CuoreDellaSettimana() {
   // This week's is discovered on its own page; a past one is simply kept here.
   const sentence = now ? (sentenceRead.known ? t.sentence : null) : (d?.sentence ?? null);
 
-  // What the server tells of a week changes at midnight, and once its heart is finished.
+  // What the server tells of a week changes at midnight, with each answer, and once its
+  // heart is finished. It is never left behind: past Sunday, the page goes on from it.
   const { refetch } = detail;
-  const behind = !!d && !!t && (d.today !== t.day || (finished && !d.bulletin));
+  const behind =
+    !!d &&
+    !!t &&
+    (d.today !== t.day || (finished && !d.bulletin) || (now && !!heart && !sameHeart(heart, d)));
   useEffect(() => {
     if (behind) void refetch();
   }, [behind, t, refetch]);

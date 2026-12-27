@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import { useHearts } from '../../api/heart-hooks';
+import { useToday } from '../../api/hooks';
 import type { HeartDTO } from '../../api/types';
 import { MiniCuore } from '../../components/filo';
 import { CaretLeft, ImageSquare } from '../../components/icons';
@@ -24,11 +25,21 @@ import { Row, RowCard } from '../../components/rows';
 import { CuoriSkeleton } from '../../components/skeleton';
 import { OfflineState } from '../../components/states';
 import { Notice } from '../../components/ui';
-import { collectionLine, hasPoster, hemShown, monthsOf, weekRange } from '../../lib/collezione';
+import {
+  collectionLine,
+  hasPoster,
+  hemShown,
+  monthsOf,
+  weekRange,
+  withThisWeek,
+} from '../../lib/collezione';
 import { messageFor } from '../../lib/errors.it';
 import { heartFinished, weaveOf } from '../../lib/filo';
+import { thisWeek } from '../../lib/settimana';
 import { useSentenceRead } from '../../state/fili';
-import { useShownError } from '../../state/live';
+import { useFreshOnFocus, useShownError } from '../../state/live';
+import { useCouple } from '../../state/session';
+import { useTonight } from '../../state/tonight';
 import { colors } from '../../theme/colors';
 
 const GAP = 8;
@@ -45,11 +56,28 @@ export default function Cuori() {
   const err = shown ? (shown instanceof ApiError ? shown.code : 'UNKNOWN') : null;
   const head = hearts.data?.pages[0];
   const sentence = useSentenceRead(head?.items[0]?.week);
-  const months = useMemo(() => {
-    const items = hearts.data?.pages.flatMap((p) => p.items) ?? [];
-    return head ? monthsOf(items, head.today) : [];
-  }, [hearts.data, head]);
-  const again = () => hearts.refetch();
+  useFreshOnFocus();
+
+  // This page stays under the heart that has just been finished: this week's follows the
+  // evening as Oggi does, and lands here as it was left.
+  const t = useToday().data;
+  const { queued } = useTonight(t?.day);
+  const role = useCouple().data?.me.role;
+  const items = useMemo(
+    () =>
+      withThisWeek(
+        hearts.data?.pages.flatMap((p) => p.items) ?? [],
+        t && role ? thisWeek(t, role, queued !== null) : null,
+      ),
+    [hearts.data, t, role, queued],
+  );
+  const months = useMemo(() => (head ? monthsOf(items, head.today) : []), [items, head]);
+  const { refetch: again } = hearts;
+  // At midnight another week may begin.
+  const over = !!head && !!t && head.today !== t.day;
+  useEffect(() => {
+    if (over) void again();
+  }, [over, again]);
 
   const header = (
     <View>
@@ -65,7 +93,7 @@ export default function Cuori() {
         I vostri cuori
       </Text>
       {head ? <Text style={styles.sub}>{collectionLine(head)}</Text> : null}
-      {head && hasPoster(head) ? (
+      {head && hasPoster({ today: head.today, items }) ? (
         <RowCard style={{ marginTop: 16 }}>
           <Row
             icon={ImageSquare}

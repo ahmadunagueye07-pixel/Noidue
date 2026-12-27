@@ -1,7 +1,7 @@
 // La semaine en cours, vue par le cœur : ce qu'Oggi sait déjà (meteo, réponses,
 // ma réponse encore sur le téléphone, la phrase écrite à deux) devient les fils
 // et l'ourlet du cœur tissé. Les règles des fils et leur dessin sont dans filo.ts.
-import type { CoupleState, TodayDTO } from '../api/types';
+import type { CoupleState, HeartDTO, TodayDTO } from '../api/types';
 import { addDays, daysBetween } from './dates';
 import {
   EDGE_OFFSET,
@@ -51,6 +51,15 @@ export function heartDays(t: Week, role: Role, queued: boolean): HeartDay[] {
 /** `read`: the sentence of the week was opened on this phone; it is what sews the hem. */
 export function todayWeave(t: Week, role: Role, queued: boolean, read = true): Weave {
   return weaveOf(heartDays(t, role, queued), t.day, firstDay(t), read && !!t.sentence?.whole);
+}
+
+/** This week's heart as the evening knows it, told as those of the collection are. */
+export function thisWeek(t: Week, role: Role, queued: boolean): HeartDTO {
+  return {
+    week: t.week[0]!.day,
+    days: heartDays(t, role, queued),
+    hem: !!t.sentence?.whole,
+  };
 }
 
 // ── Chaque fil ne traverse qu'une fois sous les yeux ───────────────────────

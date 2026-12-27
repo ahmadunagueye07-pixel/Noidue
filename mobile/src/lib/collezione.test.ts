@@ -9,7 +9,9 @@ import {
   hemShown,
   isLatest,
   monthsOf,
+  sameHeart,
   weekRange,
+  withThisWeek,
 } from './collezione';
 import { addDays } from './dates';
 import type { HeartDay, Meteo } from './filo';
@@ -32,6 +34,34 @@ describe("l'orlo, tra gli altri cuori", () => {
     // Its week over, the heart keeps what was sewn: nothing is hidden any more.
     expect(hemShown(h, '2026-12-28', false)).toBe(true);
     expect(hemShown({ ...h, hem: false }, '2026-12-28', true)).toBe(false);
+  });
+});
+
+describe('the week under way, among what was read a while ago', () => {
+  const read = [heart('2026-12-21'), heart('2026-12-14')];
+  const now = heart('2026-12-21');
+  now.days[6]!.left = { mood: 'FELICE', crossed: true };
+
+  it('takes its own place, and leaves the others as they are', () => {
+    const list = withThisWeek(read, now);
+    expect(list.map((h) => h.week)).toEqual(['2026-12-21', '2026-12-14']);
+    expect(list[0]).toBe(now);
+    expect(list[1]).toBe(read[1]);
+  });
+
+  it('changes nothing while the evening is unknown, or once its week went by', () => {
+    expect(withThisWeek(read, null)).toEqual(read);
+    expect(withThisWeek(read, heart('2026-12-28'))).toEqual(read);
+  });
+
+  it('is newer by a thread, a colour or its hem', () => {
+    const was = heart('2026-12-21');
+    expect(sameHeart(was, heart('2026-12-21'))).toBe(true);
+    expect(sameHeart(now, was)).toBe(false);
+    const coloured = heart('2026-12-21');
+    coloured.days[6]!.right = { mood: 'SERENO', crossed: false };
+    expect(sameHeart(coloured, was)).toBe(false);
+    expect(sameHeart({ ...was, hem: true }, was)).toBe(false);
   });
 });
 

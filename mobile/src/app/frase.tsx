@@ -71,7 +71,7 @@ export default function Frase() {
   const looking = useIsFocused();
   const still = useReducedMotion();
   const { open: unlocked } = useLock();
-  const { me } = useSession();
+  const { me, signedIn } = useSession();
   const couple = useCouple().data;
   const today = useToday();
   const t = today.data;
@@ -86,6 +86,12 @@ export default function Frase() {
 
   const partner = couple?.partner?.firstName || t?.partner.firstName || '';
   const close = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/oggi'));
+  // A notification can open this page with nothing beneath it: without a session, or
+  // without their space any more, it is for the tabs to say where to go.
+  const gone = !signedIn || couple === null || !!couple?.closed;
+  useEffect(() => {
+    if (gone) router.dismissTo('/(tabs)/oggi');
+  }, [gone]);
 
   // ── Whole: discovered once, then simply read again ─────────────────────
   // It stays on this page past midnight on Sunday, until another one is given.
