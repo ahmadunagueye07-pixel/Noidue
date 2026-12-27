@@ -4,8 +4,9 @@
 // la veille d'une date du couple, un rappel entre 10:00 et 12:00 ;
 // effacement des espaces fermés depuis plus de 30 jours et des notifications
 // traitées depuis plus de 30 jours, et des marques d'ajout de plus de deux
-// jours ; envoi immédiat de la file ; enfin les fichiers à effacer (envois
-// abandonnés, souvenirs, espaces supprimés).
+// jours ; envoi immédiat de la file ; puis les fichiers à effacer (envois
+// abandonnés, souvenirs, espaces supprimés) ; enfin le relevé des compteurs
+// anonymes de l'administration.
 // Vercel Cron appelle en GET ; POST accepté pour les appels manuels.
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,6 +19,7 @@ import { withLease } from '@/lib/server/leader-lease';
 import { redis } from '@/lib/server/redis';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { purgeClosedCouples } from '@/lib/server/noidue/account';
+import { refreshCounters } from '@/lib/server/noidue/admin/counters';
 import { runDatesTick } from '@/lib/server/noidue/couple-dates';
 import { purgeExpiredUploads } from '@/lib/server/noidue/memories';
 import { purgeOldMarks } from '@/lib/server/noidue/once';
@@ -57,8 +59,9 @@ async function handle(req: NextRequest): Promise<NextResponse> {
       const forgotten = (await purgeOldPushJobs()) + (await purgeOldMarks());
       const uploads = await purgeExpiredUploads();
       const drain = await drainPushJobs();
-      // Last: deleting files can wait, notifications cannot.
+      // Deleting files can wait, notifications cannot.
       const files = await drainStoragePurges();
+      await refreshCounters();
       result = { ...tick, ...morning, ...dates, purged, forgotten, ...drain, uploads, files };
     });
     return NextResponse.json(result);

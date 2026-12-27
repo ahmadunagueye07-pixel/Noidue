@@ -24,7 +24,11 @@ const drainStoragePurges = vi.fn(async () => {
   calls.push('files');
   return 6;
 });
+const refreshCounters = vi.fn(async () => {
+  calls.push('counters');
+});
 vi.mock('@/lib/server/noidue/account', () => ({ purgeClosedCouples: vi.fn(async () => 0) }));
+vi.mock('@/lib/server/noidue/admin/counters', () => ({ refreshCounters }));
 vi.mock('@/lib/server/noidue/memories', () => ({ purgeExpiredUploads }));
 vi.mock('@/lib/server/noidue/couple-dates', () => ({ runDatesTick }));
 vi.mock('@/lib/server/noidue/once', () => ({ purgeOldMarks }));
@@ -74,8 +78,9 @@ describe('Noidue crons', () => {
     expect(purgeOldPushJobs).toHaveBeenCalled();
     expect(drainPushJobs).toHaveBeenCalled();
     // The eve reminders are queued before the drain, so they leave in the same
-    // run; notifications go out before the (slower) file deletions.
-    expect(calls).toEqual(['dates', 'push', 'files']);
+    // run; notifications go out before the (slower) file deletions, and the
+    // numbers of the administration come last.
+    expect(calls).toEqual(['dates', 'push', 'files', 'counters']);
   });
 
   it('push-drain refuses a wrong secret and drains with the right one', async () => {

@@ -141,6 +141,12 @@ CREATE UNIQUE INDEX "Coupon_code_key" ON "Coupon"("code");
 -- CreateIndex
 CREATE UNIQUE INDEX "PremiumCode_code_key" ON "PremiumCode"("code");
 
+-- CreateIndex
+CREATE INDEX "DayRecord_day_idx" ON "DayRecord"("day");
+
+-- CreateIndex
+CREATE INDEX "Mood_day_idx" ON "Mood"("day");
+
 -- AddForeignKey
 ALTER TABLE "AdminProfile" ADD CONSTRAINT "AdminProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

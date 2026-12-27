@@ -38,6 +38,13 @@ export function addDays(day: string, delta: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** The same day `n` months later, or the last one of a shorter month. */
+export function addMonths(day: string, n: number): string {
+  const [y = 0, m = 1, d = 1] = day.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m + n, 0, 12)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last), 12)).toISOString().slice(0, 10);
+}
+
 /** Monday of the week of `day`. */
 export function weekStart(day: string): string {
   const dow = new Date(`${day}T12:00:00Z`).getUTCDay(); // 0 = Sunday

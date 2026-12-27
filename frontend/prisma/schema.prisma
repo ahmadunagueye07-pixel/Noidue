@@ -510,6 +510,7 @@ model Mood {
 
   @@unique([coupleId, userId, day])
   @@index([coupleId, day])
+  @@index([day])
 }
 
 model DayRecord {
@@ -521,6 +522,7 @@ model DayRecord {
   couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
 
   @@id([coupleId, day])
+  @@index([day])
 }
 
 model PushJob {

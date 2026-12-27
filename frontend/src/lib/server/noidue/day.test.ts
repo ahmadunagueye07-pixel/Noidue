@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coupleDay, isCalendarDate, localTime, previousDay, weekStart } from './day';
+import { addMonths, coupleDay, isCalendarDate, localTime, previousDay, weekStart } from './day';
 
 describe('coupleDay', () => {
   it('23:59 in Rome still belongs to the Rome day, not the UTC one', () => {
@@ -27,6 +27,20 @@ describe('previousDay', () => {
     expect(previousDay('2027-03-01')).toBe('2027-02-28');
     expect(previousDay('2028-03-01')).toBe('2028-02-29');
     expect(previousDay('2027-01-01')).toBe('2026-12-31');
+  });
+});
+
+describe('addMonths', () => {
+  it('keeps the day of the month', () => {
+    expect(addMonths('2027-01-15', 1)).toBe('2027-02-15');
+    expect(addMonths('2026-11-30', 3)).toBe('2027-02-28');
+    expect(addMonths('2026-12-27', 12)).toBe('2027-12-27');
+    expect(addMonths('2027-03-10', 0)).toBe('2027-03-10');
+  });
+  it('stops at the last day of a shorter month', () => {
+    expect(addMonths('2026-08-31', 6)).toBe('2027-02-28');
+    expect(addMonths('2027-08-31', 6)).toBe('2028-02-29');
+    expect(addMonths('2027-01-31', 3)).toBe('2027-04-30');
   });
 });
 
