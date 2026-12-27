@@ -3,7 +3,8 @@
 import { useEffect, useRef } from 'react';
 import { ApiError } from '../api/client';
 import { useTiPenso, useToday } from '../api/hooks';
-import { lastTouch, playHearts } from '../components/cuori';
+import { ARRIVE_LIFTS_MS, lastTouch, playHearts } from '../components/cuori';
+import { beatHeart } from '../components/filo';
 import { isNewHeart } from '../lib/cuori';
 import { messageFor } from '../lib/errors.it';
 import { prefs } from '../lib/storage';
@@ -48,6 +49,8 @@ export function HeartWatch({ partner }: { partner: string | null }) {
       if (!here || !isNewHeart(at, seen)) return;
       void prefs.set(SEEN, at);
       playHearts({ kind: 'arrive', text: `${name.current ?? 'Il tuo partner'} ti pensa` });
+      // The woven heart is under that card: it takes the beat when the card lifts.
+      setTimeout(beatHeart, ARRIVE_LIFTS_MS);
     });
     return () => {
       here = false;

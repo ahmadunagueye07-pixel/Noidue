@@ -1,5 +1,5 @@
 // Oggi — « qu'est-ce qu'on fait, nous deux, ce soir ? » en trois secondes : le
-// rituel d'abord, avec un seul bouton ; puis la semaine ; puis les trois piliers.
+// cœur de la semaine et le rituel, avec un seul bouton ; puis les trois piliers.
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -23,7 +23,7 @@ import {
   useToday,
 } from '../../api/hooks';
 import type { Mood } from '../../api/types';
-import { HeartButton, HeartsDrift, playHearts } from '../../components/cuori';
+import { HeartButton, HeartsDrift } from '../../components/cuori';
 import { WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import {
@@ -33,9 +33,8 @@ import {
   PillarsCard,
   SweetSheet,
 } from '../../components/oggi';
-import { JourneyRow, JourneySheet } from '../../components/percorso';
-import { EveningsStrip, RitualHero } from '../../components/rituale';
-import { RowCard } from '../../components/rows';
+import { JourneyCard, JourneySheet } from '../../components/percorso';
+import { RitualHero } from '../../components/rituale';
 import { OggiSkeleton } from '../../components/skeleton';
 import { OfflineState } from '../../components/states';
 import { WaitingPartner } from '../../components/waiting';
@@ -46,6 +45,7 @@ import { connectionLead, messageFor } from '../../lib/errors.it';
 import { tick } from '../../lib/haptics';
 import { buildRow, listenRow, playRow } from '../../lib/pilastri';
 import { ritualView, type RitualAction, type RitualStep } from '../../lib/rituale';
+import { useReveal, useWeekHeart } from '../../state/fili';
 import { useFreshOnFocus, usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { useSendTiPenso } from '../../state/ti-penso';
@@ -59,6 +59,8 @@ export default function Oggi() {
   const qc = useQueryClient();
   const today = useToday();
   const tonight = useTonight(today.data?.day);
+  const heart = useWeekHeart();
+  const reveal = useReveal(today.data?.day);
   const giochi = useGiochi().data;
   const couple = useCouple().data;
   const setMood = useSetMood();
@@ -110,10 +112,7 @@ export default function Oggi() {
     else if (action === 'TI_PENSO') tiPenso.send();
     else if (action === 'GAME') toGames();
     else {
-      if (action === 'REVEAL') {
-        playHearts({ kind: 'join' });
-        tonight.open();
-      }
+      if (action === 'REVEAL') reveal();
       toQuestion();
     }
   };
@@ -153,7 +152,7 @@ export default function Oggi() {
       ) : (
         <OggiSkeleton />
       );
-  } else if (tonight.ready) {
+  } else if (heart) {
     const { mood, flame } = t;
     body = (
       <>
@@ -164,6 +163,7 @@ export default function Oggi() {
             played: !!giochi?.playedToday.length,
             tomorrow: couple?.ritualTime,
           })}
+          heart={heart}
           me={myName}
           partner={partner}
           here={{
@@ -172,6 +172,7 @@ export default function Oggi() {
           }}
           mood={mood?.mine ?? null}
           busy={tiPenso.busy}
+          onHeart={() => router.push('/domanda/archivio')}
           onAction={act}
           onStep={openStep}
         />
@@ -183,16 +184,13 @@ export default function Oggi() {
             onSweet={() => setSweetOpen(true)}
           />
         ) : null}
-        <RowCard style={{ marginTop: 14 }}>
-          <EveningsStrip today={t} onOpen={() => router.push('/domanda/archivio')} />
-          <JourneyRow
-            journey={t.journey}
-            onOpen={() => {
-              markJourney.reset();
-              setPathOpen(true);
-            }}
-          />
-        </RowCard>
+        <JourneyCard
+          today={t}
+          onOpen={() => {
+            markJourney.reset();
+            setPathOpen(true);
+          }}
+        />
         <PillarsCard
           listen={listenRow(mood, partner)}
           play={playRow(giochi, partner)}

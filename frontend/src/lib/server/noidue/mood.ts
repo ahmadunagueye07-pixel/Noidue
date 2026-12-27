@@ -6,7 +6,7 @@ import { loadCoupleContext, type CoupleContext } from './couple';
 import { LOW_MOODS, combineSky, isMood, type Mood } from './content';
 import { addDays, coupleDay, localTime, previousDay, weekStart } from './day';
 import { markDay } from './day-record';
-import { computeFlame, weekEvenings } from './flame';
+import { computeFlame, lastWeekHeart, weekEvenings } from './flame';
 import { enqueuePush } from './push';
 import type { EveningDTO, FlameDTO, MoodBlock } from './types';
 
@@ -75,7 +75,7 @@ export async function moodBlock(ctx: CoupleContext, day: string): Promise<MoodBl
 export async function diaryFor(
   ctx: CoupleContext,
   day: string,
-): Promise<{ flame: FlameDTO; week: EveningDTO[]; evenings: number }> {
+): Promise<{ flame: FlameDTO; week: EveningDTO[]; lastHeart: string | null; evenings: number }> {
   const coupleId = ctx.couple.id;
   const members: [string, string] = [ctx.userId, ctx.partnerId];
   const [records, evenings] = await Promise.all([
@@ -88,6 +88,7 @@ export async function diaryFor(
   return {
     flame: computeFlame(records, day, members),
     week: weekEvenings(records, day, members),
+    lastHeart: lastWeekHeart(records, day, members),
     evenings,
   };
 }

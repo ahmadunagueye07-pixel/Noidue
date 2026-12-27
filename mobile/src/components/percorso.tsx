@@ -1,18 +1,40 @@
-// Il vostro percorso (maquette 03 Oggi) : la ligne sous les soirées, et la
+// Il vostro percorso (maquette 03 Oggi) : la ligne sous le rituel, et la
 // feuille avec les sept soirs, « Fatta stasera, insieme » et le riepilogo.
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import type { JourneyDTO } from '../api/types';
+import type { JourneyDTO, TodayDTO } from '../api/types';
 import { JOURNEY_PHRASE_MAX, journeyView } from '../lib/journey';
+import { flameLine, flameShort } from '../lib/rituale';
 import { colors } from '../theme/colors';
-import { Check, Footprints, HouseLine } from './icons';
-import { Row } from './rows';
+import { Check, Flame, Footprints, HouseLine } from './icons';
+import { Row, RowCard } from './rows';
 import { Sheet } from './sheet';
 
-/** Tonight's step, one line under the week's evenings. */
-export function JourneyRow({ journey, onOpen }: { journey: JourneyDTO; onOpen: () => void }) {
-  const { row } = journeyView(journey);
-  return <Row icon={Footprints} tint="sage" {...row} hint="Apre il percorso" onPress={onOpen} />;
+/** One line under the ritual: tonight's step, and the flame that you keep. */
+export function JourneyCard({ today, onOpen }: { today: TodayDTO; onOpen: () => void }) {
+  const { label, title } = journeyView(today.journey).row;
+  const flame = flameShort(today);
+  return (
+    <RowCard style={{ marginTop: 14 }}>
+      <Row
+        icon={Footprints}
+        tint="sage"
+        label={label}
+        title={title}
+        hint="Apre il percorso"
+        said={flame ? `Fiamma: ${flameLine(today)}` : undefined}
+        aside={
+          flame ? (
+            <View style={styles.flame}>
+              <Flame size={16} color={colors.terracotta} weight="fill" />
+              <Text style={styles.flameText}>{flame}</Text>
+            </View>
+          ) : null
+        }
+        onPress={onOpen}
+      />
+    </RowCard>
+  );
 }
 
 export function JourneySheet({
@@ -125,6 +147,8 @@ export function JourneySheet({
 }
 
 const styles = StyleSheet.create({
+  flame: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  flameText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: colors.bordeaux },
   lead: {
     marginTop: 6,
     fontFamily: 'Nunito_400Regular',

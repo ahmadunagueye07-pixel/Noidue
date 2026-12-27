@@ -1,43 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { TodayDTO } from '../api/types';
-import { eveningMilestone, flameLine, ritualView, weekWindows } from './rituale';
+import { evening } from './fixtures';
+import { eveningMilestone, flameLine, flameShort, ritualView } from './rituale';
 
-const week = (lit: string[] = []) =>
-  [21, 22, 23, 24, 25, 26, 27].map((d) => ({
-    day: `2026-12-${d}`,
-    both: lit.includes(`2026-12-${d}`),
-  }));
-
-const base: TodayDTO = {
-  day: '2026-12-26',
-  phase: 'EVENING',
-  ritualTime: '20:30',
-  question: { numero: 4, tema: 'Ricordi', testo: 'Qual è il nostro ricordo più buffo?' },
-  mine: null,
-  partner: { firstName: 'Marco', hasAnswered: false },
-  mood: { mine: null, partner: null, sky: null, partnerLow: false, week: [] },
-  tiPenso: null,
-  flame: {
-    days: 3,
-    streak: 3,
-    todayDone: false,
-    atRisk: true,
-    mePresent: false,
-    partnerPresent: false,
-  },
-  couple: { daysTogether: 12, evenings: 3 },
-  week: week(['2026-12-23', '2026-12-24', '2026-12-25']),
-  journey: {
-    theme: 'COMUNICAZIONE',
-    title: 'Comunicazione',
-    startDay: '2026-12-21',
-    dayIndex: 5,
-    doneDays: [],
-    steps: [],
-    phrase: null,
-    next: { title: 'Gratitudine', startDay: '2026-12-28', fromProject: false },
-  },
-};
+const base: TodayDTO = evening({ day: '2026-12-26' });
 const morning: TodayDTO = { ...base, phase: 'MORNING', question: null };
 const moody = (t: TodayDTO): TodayDTO => ({ ...t, mood: { ...t.mood!, mine: 'SERENO' } });
 const sealed: TodayDTO = {
@@ -71,8 +37,11 @@ describe('ritualView: one thing to do at a time', () => {
     const first = { ...morning, couple: { daysTogether: 1, evenings: 0 } };
     expect(ritualView(first, 'Marco', none)).toMatchObject({
       title: 'Stasera alle 20:30, la vostra prima domanda.',
-      line: 'Questo è il vostro spazio. Intanto, racconta a Marco come stai.',
+      line: 'Questo cuore si tesse in due: il tuo meteo dà il colore al tuo filo.',
     });
+    expect(ritualView(moody(first), 'Marco', none).line).toBe(
+      'Marco vede il tuo meteo. Alle 20:30 vi avvisiamo noi.',
+    );
     // Not again after a first evening that nobody answered.
     const second = { ...morning, couple: { daysTogether: 2, evenings: 0 } };
     expect(ritualView(second, 'Marco', none).title).toBe(
@@ -100,7 +69,7 @@ describe('ritualView: one thing to do at a time', () => {
   it('says when my partner has answered first, never what', () => {
     const t = { ...moody(base), partner: { firstName: 'Marco', hasAnswered: true } };
     const v = ritualView(t, 'Marco', none);
-    expect(v.line).toBe('Marco ha già risposto: manca solo la tua.');
+    expect(v.line).toBe('Marco ha già risposto: il suo filo ti aspetta.');
     expect(v.cta?.action).toBe('ANSWER');
   });
 
@@ -157,44 +126,18 @@ describe('ritualView: one thing to do at a time', () => {
   });
 });
 
-describe('weekWindows', () => {
-  it('lit, tonight, gone by and still to come', () => {
-    expect(weekWindows(base).map((w) => `${w.letter}:${w.state}`)).toEqual([
-      'L:past',
-      'M:past',
-      'M:lit',
-      'G:lit',
-      'V:lit',
-      'S:tonight',
-      'D:next',
-    ]);
-  });
-
-  it('the days before the two of them began are not missed evenings', () => {
-    const t = { ...base, week: week(), couple: { daysTogether: 3, evenings: 0 } };
-    expect(weekWindows(t).map((w) => w.state)).toEqual([
-      'before',
-      'before',
-      'before',
-      'past',
-      'past',
-      'tonight',
-      'next',
-    ]);
-  });
-
-  it('tonight lights up as soon as both have answered', () => {
-    const t = { ...base, week: week(['2026-12-26']) };
-    expect(weekWindows(t)[5]).toEqual({ day: '2026-12-26', letter: 'S', state: 'lit' });
-  });
-});
-
 describe('flameLine', () => {
   it('counts the days, or says how it lights up', () => {
     expect(flameLine(base)).toBe('3 giorni insieme');
     expect(flameLine({ ...base, flame: { ...base.flame!, days: 1 } })).toBe('1 giorno insieme');
     expect(flameLine({ ...base, flame: { ...base.flame!, days: 0 } })).toBe('Si accende stasera');
     expect(flameLine({ ...base, flame: null })).toBe('Si accende stasera');
+  });
+
+  it('is short beside the journey, and silent before it lights up', () => {
+    expect(flameShort(base)).toBe('3 giorni');
+    expect(flameShort({ ...base, flame: { ...base.flame!, days: 1 } })).toBe('1 giorno');
+    expect(flameShort({ ...base, flame: null })).toBeNull();
   });
 });
 

@@ -27,6 +27,8 @@ export async function wipeSpaceData(
   await prefs.remove('letta');
   // The last « Ti penso » shown here (state/ti-penso.ts).
   await prefs.remove('cuore');
+  // The threads of the week's heart shown here (state/fili.ts).
+  await prefs.remove('fili');
   await prefs.remove('lostAnswer');
   await prefs.remove('partnerName');
   await prefs.remove('inviteSent');

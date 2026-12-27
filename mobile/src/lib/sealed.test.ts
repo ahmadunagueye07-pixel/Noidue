@@ -16,6 +16,7 @@ function today(p: Partial<TodayDTO>): TodayDTO {
     flame: null,
     couple: { daysTogether: 3, evenings: 0 },
     week: [],
+    lastHeart: null,
     journey: journey(),
     ...p,
   };

@@ -18,7 +18,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import { todayKey, useGiochi, useReact, useSealAnswer, useToday } from '../../api/hooks';
-import { lastTouch, playHearts } from '../../components/cuori';
+import { JOIN_LIFTS_MS, lastTouch, playHearts } from '../../components/cuori';
 import { ClockCounterClockwise, Heart, Quotes, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import {
@@ -42,6 +42,7 @@ import { buzz } from '../../lib/haptics';
 import { REVIEW_DELAY_MS, shouldAskReview } from '../../lib/review';
 import { domandaState, veilModel } from '../../lib/sealed';
 import { prefs } from '../../lib/storage';
+import { useReveal, useWeekHeart } from '../../state/fili';
 import { useFreshOnFocus, usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { useSendTiPenso } from '../../state/ti-penso';
@@ -73,14 +74,19 @@ export default function Domanda() {
   const [confirm, setConfirm] = useState(false);
   const [sweetOpen, setSweetOpen] = useState(false);
   const [lost, setLost] = useState<LostAnswer | null>(null);
-  // The evening opened in front of the person: its window lights up then.
-  const [justOpened, setJustOpened] = useState<string | null>(null);
 
   const t = today.data;
-  const { ready, queued, opened, keepAnswer, open } = useTonight(t?.day);
+  const { ready, queued, opened, keepAnswer } = useTonight(t?.day);
   const myName = couple?.me.firstName ?? me?.firstName ?? '';
   const partner = couple?.partner?.firstName ?? t?.partner.firstName ?? 'il tuo partner';
   const state = t ? domandaState(t) : null;
+  // The heart comes once my answer is sealed. At the opening, tonight's threads
+  // wait for the two halves that meet above them.
+  const myText = t?.mine?.text ?? queued;
+  const heart = useWeekHeart(
+    state === 'revealed' ? (opened ? JOIN_LIFTS_MS : null) : myText ? 600 : null,
+  );
+  const discover = useReveal(t?.day);
   const shown = useShownError(today);
   useFreshOnFocus();
   const err = shown instanceof ApiError ? shown.code : shown ? 'UNKNOWN' : null;
@@ -181,11 +187,6 @@ export default function Domanda() {
     await today.refetch();
   };
   const pull = usePull(refresh);
-  const discover = () => {
-    playHearts({ kind: 'join' });
-    setJustOpened(t?.day ?? null);
-    open();
-  };
 
   const tiPensoButton = (
     <Pressable
@@ -223,7 +224,6 @@ export default function Domanda() {
     );
   } else if (t.question) {
     const model = veilModel(t, partner);
-    const myText = t.mine?.text ?? queued;
     // Both are in, and nobody has looked yet: the question goes on the invitation.
     const invited = state === 'revealed' && ready && !opened;
     body = (
@@ -240,10 +240,11 @@ export default function Domanda() {
             partner={partner}
             onOpen={discover}
           />
-        ) : (
+        ) : state === 'revealed' ? null : (
           <QuestionHero
             text={t.question.testo}
             footer="360 domande, una al giorno · Oggi tocca a voi due."
+            weave={myText !== null ? heart?.weave : undefined}
           />
         )}
 
@@ -280,6 +281,8 @@ export default function Domanda() {
         {state === 'revealed' && opened && t.mine && t.partner.text !== undefined ? (
           <>
             <RevealedAnswers
+              question={t.question.testo}
+              weave={heart?.weave}
               me={myName}
               mine={t.mine.text}
               partner={partner}
@@ -297,12 +300,7 @@ export default function Domanda() {
               }}
             />
             {tiPensoButton}
-            <EveningDone
-              today={t}
-              played={played}
-              lighting={justOpened === t.day}
-              onGame={() => router.push('/(tabs)/giochi')}
-            />
+            <EveningDone today={t} played={played} onGame={() => router.push('/(tabs)/giochi')} />
           </>
         ) : null}
       </>

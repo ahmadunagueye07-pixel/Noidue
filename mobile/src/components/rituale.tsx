@@ -1,153 +1,26 @@
-// Le rituel du soir, au centre d'Oggi : la carte bordeaux avec sa seule chose
-// à faire, les fenêtres de la semaine qui s'allument, et la fin de soirée de
-// Domanda. Les règles et les textes sont dans lib/rituale.ts.
+// Le rituel du soir, au centre d'Oggi : la carte bordeaux avec le cœur de la
+// semaine et sa seule chose à faire, puis la fin de soirée de Domanda. Les
+// règles et les textes sont dans lib/rituale.ts, le cœur dans filo.tsx.
 import type { Icon } from 'phosphor-react-native';
-import { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Mood, TodayDTO } from '../api/types';
 import {
   eveningMilestone,
   flameLine,
-  weekWindows,
   type RitualStep,
   type RitualStepState,
   type RitualView,
-  type WeekWindow,
 } from '../lib/rituale';
+import { homeHeartWidth } from '../lib/settimana';
+import type { WeekHeart } from '../state/fili';
 import { colors } from '../theme/colors';
 import { FaceImage, useProfilePhoto, type Who } from './avatar';
 import { HeartsEmbers } from './cuori';
+import { Cuore } from './filo';
 import { Check, CloudSun, Feather, Flame, LockSimple, PuzzlePiece } from './icons';
-import { useReducedMotion } from './motion';
 import { MOOD_ICON } from './oggi';
 import { PrimaryButton } from './ui';
-
-// ── Une fenêtre ────────────────────────────────────────────────────────────
-
-/** An arched window with its four panes, as on a Tuscan house. */
-function Pane({ w, h, fill, line }: { w: number; h: number; fill: string; line: string }) {
-  const r = w / 2 - 1;
-  const arch = `M1 ${h - 1} L1 ${r + 1} A${r} ${r} 0 0 1 ${w - 1} ${r + 1} L${w - 1} ${h - 1} Z`;
-  return (
-    <Svg width={w} height={h}>
-      <Path d={arch} fill={fill} stroke={line} strokeWidth={1.25} />
-      <Path
-        d={`M${w / 2} 1 L${w / 2} ${h - 1} M1 ${r + 5} L${w - 1} ${r + 5}`}
-        stroke={line}
-        strokeWidth={1.25}
-      />
-    </Svg>
-  );
-}
-
-const DAY = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'] as const;
-const SAID = {
-  lit: 'accesa',
-  tonight: 'stasera',
-  past: 'spenta',
-  before: 'prima di cominciare',
-  next: 'deve ancora arrivare',
-} as const;
-
-const LIGHT = {
-  lit: { fill: '#EBCB8B', line: '#A8823F' },
-  tonight: { fill: colors.creamWarm, line: colors.terracotta },
-  past: { fill: 'rgba(107,94,87,.13)', line: 'rgba(107,94,87,.3)' },
-  before: { fill: 'transparent', line: 'rgba(107,94,87,.18)' },
-  next: { fill: 'transparent', line: 'rgba(201,168,106,.6)' },
-} as const;
-const DARK = {
-  lit: { fill: '#EBCB8B', line: colors.bordeaux },
-  tonight: { fill: 'rgba(253,247,238,.12)', line: colors.rose },
-  past: { fill: 'rgba(253,247,238,.1)', line: 'rgba(233,195,192,.3)' },
-  before: { fill: 'transparent', line: 'rgba(233,195,192,.2)' },
-  next: { fill: 'transparent', line: 'rgba(233,195,192,.5)' },
-} as const;
-
-/** The seven evenings of the week. `dark`: on the bordeaux card. */
-export function WeekWindows({
-  windows,
-  tonight,
-  dark,
-  lighting,
-}: {
-  windows: WeekWindow[];
-  tonight: string;
-  dark?: boolean;
-  /** Tonight's window lights up in front of the person. */
-  lighting?: boolean;
-}) {
-  const reduce = useReducedMotion();
-  const glow = useRef(new Animated.Value(lighting ? 0 : 1)).current;
-  useEffect(() => {
-    if (!lighting) return;
-    Animated.timing(glow, {
-      toValue: 1,
-      duration: 700,
-      delay: 500,
-      useNativeDriver: true,
-    }).start();
-  }, [lighting, glow]);
-  const tone = dark ? DARK : LIGHT;
-  return (
-    <View
-      accessible
-      accessibilityLabel={`Le serate di questa settimana. ${windows
-        .map((w, i) => `${DAY[i]}: ${SAID[w.state]}`)
-        .join('. ')}`}
-      style={styles.windows}
-    >
-      {windows.map((w) => {
-        const now = w.day === tonight;
-        const pane = <Pane w={30} h={38} {...tone[w.state]} />;
-        return (
-          <View key={w.day} style={styles.window}>
-            {now && lighting && w.state === 'lit' ? (
-              <View>
-                <Pane w={30} h={38} {...tone.tonight} />
-                <Animated.View
-                  style={[
-                    StyleSheet.absoluteFill,
-                    {
-                      opacity: glow,
-                      transform: reduce
-                        ? []
-                        : [
-                            {
-                              scale: glow.interpolate({
-                                inputRange: [0, 1],
-                                outputRange: [0.7, 1],
-                              }),
-                            },
-                          ],
-                    },
-                  ]}
-                >
-                  {pane}
-                </Animated.View>
-              </View>
-            ) : (
-              pane
-            )}
-            <Text
-              style={[
-                styles.letter,
-                { color: dark ? colors.rose : colors.soft },
-                now && {
-                  fontFamily: 'Nunito_800ExtraBold',
-                  color: dark ? colors.cream : colors.bordeaux,
-                },
-              ]}
-            >
-              {w.letter}
-            </Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
 
 // ── La carte du soir ───────────────────────────────────────────────────────
 
@@ -172,6 +45,57 @@ function Face({ name, who, here }: { name: string; who: Who; here: boolean }) {
     >
       <Text style={styles.faceText}>{(name.charAt(0) || '·').toUpperCase()}</Text>
       <FaceImage photo={photo} dim={!here} />
+    </View>
+  );
+}
+
+/** The week's heart in its arch, the two of you beside your own threads. */
+function HeartArch({
+  heart,
+  me,
+  partner,
+  here,
+  onOpen,
+}: {
+  heart: WeekHeart;
+  me: string;
+  partner: string;
+  here: { me: boolean; partner: boolean };
+  onOpen: () => void;
+}) {
+  const screen = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const width = homeHeartWidth(screen.width, screen.height - insets.top - insets.bottom);
+  const arch = Math.round(width * 1.2);
+  const mine = <Face name={me} who="me" here={here.me} />;
+  const theirs = <Face name={partner} who="partner" here={here.partner} />;
+  const present =
+    here.me && here.partner
+      ? `Oggi ci siete, tu e ${partner}.`
+      : here.me
+        ? `Oggi manca solo ${partner}.`
+        : here.partner
+          ? `${partner} è già qui.`
+          : '';
+  return (
+    <View style={styles.heartRow}>
+      {heart.mine === 'left' ? mine : theirs}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={['Il cuore della settimana.', present, heart.said]
+          .filter(Boolean)
+          .join(' ')}
+        accessibilityHint="Apre le vostre serate"
+        onPress={onOpen}
+        style={({ pressed }) => [
+          styles.heartArch,
+          { width: arch, borderTopLeftRadius: arch / 2, borderTopRightRadius: arch / 2 },
+          pressed && { opacity: 0.9 },
+        ]}
+      >
+        <Cuore weave={heart.weave} width={width} live />
+      </Pressable>
+      {heart.mine === 'left' ? theirs : mine}
     </View>
   );
 }
@@ -235,21 +159,25 @@ function titleSize(text: string): { fontSize: number; lineHeight: number } {
 
 export function RitualHero({
   view,
+  heart,
   me,
   partner,
   here,
   mood,
   busy,
+  onHeart,
   onAction,
   onStep,
 }: {
   view: RitualView;
+  heart: WeekHeart;
   me: string;
   partner: string;
   here: { me: boolean; partner: boolean };
-  /** My weather, shown in the first window once chosen. */
+  /** My weather, shown in the first step once chosen. */
   mood: Mood | null;
   busy?: boolean;
+  onHeart: () => void;
   onAction: (action: NonNullable<RitualView['cta']>['action']) => void;
   onStep: (step: RitualStep) => void;
 }) {
@@ -262,27 +190,7 @@ export function RitualHero({
   return (
     <View style={styles.hero}>
       <HeartsEmbers radius={HERO_RADIUS} />
-      <View style={styles.heroHead}>
-        <Text style={styles.heroLabel}>Il vostro rituale</Text>
-        <View
-          accessible
-          accessibilityLabel={
-            here.me && here.partner
-              ? `Oggi ci siete, tu e ${partner}`
-              : here.me
-                ? `Oggi manca solo ${partner}`
-                : here.partner
-                  ? `${partner} è già qui`
-                  : 'Oggi vi aspetta'
-          }
-          style={{ flexDirection: 'row' }}
-        >
-          <Face name={me} who="me" here={here.me} />
-          <View style={{ marginLeft: -7 }}>
-            <Face name={partner} who="partner" here={here.partner} />
-          </View>
-        </View>
-      </View>
+      <HeartArch heart={heart} me={me} partner={partner} here={here} onOpen={onHeart} />
       {view.meta ? <Text style={styles.heroMeta}>{view.meta}</Text> : null}
       <Text
         accessibilityRole="header"
@@ -331,30 +239,6 @@ export function RitualHero({
   );
 }
 
-// ── Le vostre serate ───────────────────────────────────────────────────────
-
-/** This week's windows and the flame; a touch opens the couple's story. */
-export function EveningsStrip({ today, onOpen }: { today: TodayDTO; onOpen: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Le vostre serate. Fiamma: ${flameLine(today)}`}
-      accessibilityHint="Apre le vostre risposte passate"
-      onPress={onOpen}
-      style={({ pressed }) => [styles.evenings, pressed && styles.pressed]}
-    >
-      <View style={styles.eveningsHead}>
-        <Text style={styles.label}>Le vostre serate</Text>
-        <View style={styles.flame}>
-          <Flame size={16} color={colors.terracotta} weight="fill" />
-          <Text style={styles.flameText}>{flameLine(today)}</Text>
-        </View>
-      </View>
-      <WeekWindows windows={weekWindows(today)} tonight={today.day} />
-    </Pressable>
-  );
-}
-
 // ── La découverte et la fin de soirée (Domanda) ────────────────────────────
 
 /** Both have answered: nothing opens on its own, the two of them open it. */
@@ -398,16 +282,14 @@ export function DiscoverCard({
   );
 }
 
-/** The evening is done: its window lights up, and nothing more is asked. */
+/** The evening is done: its two threads have crossed, and nothing more is asked. */
 export function EveningDone({
   today,
   played,
-  lighting,
   onGame,
 }: {
   today: TodayDTO;
   played: boolean;
-  lighting: boolean;
   onGame: () => void;
 }) {
   const said = eveningMilestone(today.couple.evenings);
@@ -418,15 +300,12 @@ export function EveningDone({
         <Text style={styles.heroLabel}>Stasera, insieme</Text>
         <View style={styles.flame}>
           <Flame size={16} color="#EBCB8B" weight="fill" />
-          <Text style={[styles.flameText, { color: colors.cream }]}>{flameLine(today)}</Text>
+          <Text style={styles.flameText}>{flameLine(today)}</Text>
         </View>
       </View>
       <Text style={[styles.heroTitle, { fontSize: 26, lineHeight: 31 }]}>
-        {said ?? "Un'altra finestra accesa, nella vostra settimana."}
+        {said ?? 'Un altro filo, nel cuore di questa settimana.'}
       </Text>
-      <View style={{ marginTop: 16 }}>
-        <WeekWindows windows={weekWindows(today)} tonight={today.day} dark lighting={lighting} />
-      </View>
       {played ? null : (
         <Pressable
           accessibilityRole="button"
@@ -441,9 +320,6 @@ export function EveningDone({
 }
 
 const styles = StyleSheet.create({
-  windows: { flexDirection: 'row', justifyContent: 'space-between' },
-  window: { width: 34, alignItems: 'center', gap: 5 },
-  letter: { fontFamily: 'Nunito_700Bold', fontSize: 12 },
   hero: {
     marginTop: 18,
     padding: 20,
@@ -454,6 +330,15 @@ const styles = StyleSheet.create({
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 8 },
     elevation: 3,
+  },
+  heartRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  heartArch: {
+    paddingTop: '9%',
+    paddingBottom: 8,
+    alignItems: 'center',
+    borderBottomLeftRadius: 16,
+    borderBottomRightRadius: 16,
+    backgroundColor: colors.cream,
   },
   heroHead: {
     minHeight: 32,
@@ -502,7 +387,7 @@ const styles = StyleSheet.create({
   },
   faceText: { fontFamily: 'CormorantGaramond_700Bold', fontSize: 16, color: colors.cream },
   steps: { marginTop: 18, flexDirection: 'row', justifyContent: 'space-between' },
-  // The line that joins the three windows, behind them.
+  // The line that joins the three steps, behind them.
   stepRule: {
     position: 'absolute',
     left: '16%',
@@ -539,23 +424,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   quietText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 16, color: colors.cream },
-  evenings: { paddingTop: 14, paddingBottom: 14, paddingHorizontal: 16 },
-  pressed: { backgroundColor: 'rgba(196,102,59,.08)' },
-  eveningsHead: {
-    marginBottom: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  label: {
-    flexShrink: 1,
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.soft,
-  },
   flame: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  flameText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: colors.bordeaux },
+  flameText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: colors.cream },
 });

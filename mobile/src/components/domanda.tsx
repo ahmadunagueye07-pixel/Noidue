@@ -4,10 +4,12 @@ import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 import type { ReactionKind, ReactionsDTO } from '../api/types';
+import type { Weave } from '../lib/filo';
 import { nextReaction, partnerReactionLine, REACTIONS, reactionLabel } from '../lib/reactions';
 import type { VeilModel } from '../lib/sealed';
 import { colors } from '../theme/colors';
 import { FaceImage, useProfilePhoto } from './avatar';
+import { Cuore } from './filo';
 import { Feather, HandHeart, Heart, LockSimple, Quotes, Smiley, X } from './icons';
 import { useReducedMotion, useSheetAnimation } from './motion';
 import { PrimaryButton, TextButton } from './ui';
@@ -53,13 +55,28 @@ export function Dot({ letter, me, size = 28 }: { letter: string; me: boolean; si
   );
 }
 
-export function QuestionHero({ text, footer }: { text: string; footer?: string }) {
+export function QuestionHero({
+  text,
+  footer,
+  weave,
+}: {
+  text: string;
+  footer?: string;
+  /** Once my answer is sealed: the week's heart, which my thread now crosses. */
+  weave?: Weave | undefined;
+}) {
   return (
     <View style={styles.hero}>
-      <View style={styles.heroArch}>
-        <Feather size={22} color={colors.bordeaux} />
-      </View>
-      <View style={styles.heroLine} />
+      {weave ? (
+        <Cuore weave={weave} width={136} live />
+      ) : (
+        <>
+          <View style={styles.heroArch}>
+            <Feather size={22} color={colors.bordeaux} />
+          </View>
+          <View style={styles.heroLine} />
+        </>
+      )}
       <Text accessibilityRole="header" style={styles.heroText}>
         {text}
       </Text>
@@ -123,8 +140,10 @@ export function SealedVeil({ partner, model }: { partner: string; model: VeilMod
   );
 }
 
-/** Les deux réponses s'ouvrent ensemble, en fondu de 400 ms. */
+/** Les deux réponses s'ouvrent ensemble, en fondu de 400 ms, sous leurs deux fils. */
 export function RevealedAnswers(props: {
+  question: string;
+  weave: Weave | undefined;
   me: string;
   mine: string;
   partner: string;
@@ -146,7 +165,13 @@ export function RevealedAnswers(props: {
           : [{ translateY: o.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
       }}
     >
-      <Text style={styles.revealTitle}>Ora potete leggervi</Text>
+      <Text style={styles.revealTitle}>I vostri fili si incrociano</Text>
+      <View style={styles.revealHeart}>
+        {props.weave ? <Cuore weave={props.weave} width={REVEAL_HEART} live /> : null}
+      </View>
+      <Text accessibilityRole="header" style={styles.revealQuestion}>
+        {props.question}
+      </Text>
       <AnswerCard name={props.me} me text={props.mine} />
       <ReactionNote partner={props.partner} kind={props.reactions?.partner ?? null} />
       <AnswerCard name={props.partner} me={false} text={props.theirs} />
@@ -160,6 +185,8 @@ export function RevealedAnswers(props: {
     </Animated.View>
   );
 }
+
+const REVEAL_HEART = 190;
 
 const REACTION_ICON = { CUORE: Heart, ANCHIO: HandHeart, SORRISO: Smiley, GRAZIE: Quotes } as const;
 
@@ -423,6 +450,16 @@ const styles = StyleSheet.create({
     fontSize: 30,
     lineHeight: 33,
     color: colors.bordeaux,
+  },
+  // Its height is kept from the start: the answers below never jump.
+  revealHeart: { marginTop: 14, height: 178, alignItems: 'center' },
+  revealQuestion: {
+    marginTop: 14,
+    textAlign: 'center',
+    fontFamily: 'CormorantGaramond_500Medium_Italic',
+    fontSize: 22,
+    lineHeight: 28,
+    color: colors.ink,
   },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(43,33,30,.34)' },
   // On a tablet, the sheet keeps a phone's width, in the middle.

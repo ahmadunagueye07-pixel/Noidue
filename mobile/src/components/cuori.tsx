@@ -423,9 +423,13 @@ function Send({ from, onDone }: { from: Point; onDone: () => void }) {
 }
 
 /** My half from the left, my partner's from the right: they close, beat, and the page is there. */
+const JOIN_MS = 2900;
+/** Then its veil has nearly lifted: what is under it can play its part. */
+export const JOIN_LIFTS_MS = JOIN_MS * 0.68;
+
 function Join({ onDone }: { onDone: () => void }) {
   const { width, height } = useWindowDimensions();
-  const t = useRun(2900, onDone);
+  const t = useRun(JOIN_MS, onDone);
   const mid = useMemo(() => ({ x: width / 2, y: height * 0.4 }), [width, height]);
   const s = useMemo(() => {
     const far = width / 2 + 90;
@@ -506,14 +510,19 @@ function Join({ onDone }: { onDone: () => void }) {
 }
 
 /** « Marco ti pensa » : their heart comes down onto a card, and beats. */
+const ARRIVE_MS = 3400;
+/** Then its card lifts, and what is under it shows again. */
+const LIFTS_AT = 0.88;
+export const ARRIVE_LIFTS_MS = ARRIVE_MS * LIFTS_AT;
+
 function Arrive({ text, still, onDone }: { text: string; still: boolean; onDone: () => void }) {
   const { width, height } = useWindowDimensions();
-  const t = useRun(3400, onDone);
+  const t = useRun(ARRIVE_MS, onDone);
   const top = height * 0.2;
   const s = useMemo(
     () => ({
       card: {
-        opacity: move(t, { inputRange: [0, 0.08, 0.88, 1], outputRange: [0, 1, 1, 0] }),
+        opacity: move(t, { inputRange: [0, 0.08, LIFTS_AT, 1], outputRange: [0, 1, 1, 0] }),
         transform: still
           ? []
           : [

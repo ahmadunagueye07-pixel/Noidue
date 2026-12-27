@@ -160,6 +160,7 @@ async function todayFor(ctx: CoupleContext, now: Date): Promise<TodayDTO> {
       evenings: diary.evenings,
     },
     week: diary.week,
+    lastHeart: diary.lastHeart,
     journey,
   };
   if (view.partnerText !== undefined)

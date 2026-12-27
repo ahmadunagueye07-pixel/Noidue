@@ -89,6 +89,27 @@ describeDb('ritual', () => {
     expect((await buildToday(g, NEXT_EVENING)).couple.evenings).toBe(1);
   });
 
+  it('each phone knows whose thread has crossed, and last week heart on Monday', async () => {
+    const { g, m } = await couple();
+    await buildToday(g, EVENING);
+    await sealAnswer(m, { day: '2026-12-12', text: 'una', clientId: uuid() }, EVENING);
+    const saturday = (t: Awaited<ReturnType<typeof buildToday>>) => t.week[5];
+    const evening = { day: '2026-12-12', both: false };
+    expect(saturday(await buildToday(g, EVENING))).toEqual({
+      ...evening,
+      mine: false,
+      partner: true,
+    });
+    const seenByMarco = await buildToday(m, EVENING);
+    expect(saturday(seenByMarco)).toEqual({ ...evening, mine: true, partner: false });
+    expect(seenByMarco.lastHeart).toBeNull();
+
+    const monday = new Date('2026-12-14T09:00:00Z');
+    expect((await buildToday(g, monday)).lastHeart).toBe('2026-12-07');
+    expect((await buildToday(m, monday)).lastHeart).toBe('2026-12-07');
+    expect((await buildToday(m, new Date('2026-12-21T09:00:00Z'))).lastHeart).toBeNull();
+  });
+
   it('a replayed clientId is a no-op; a second answer is refused', async () => {
     const { g } = await couple();
     await buildToday(g, EVENING);

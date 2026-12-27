@@ -108,10 +108,12 @@ export interface FlameDTO {
   partnerPresent: boolean;
 }
 
-/** An evening of the week; `both`: each of us answered. */
+/** An evening of the week: who answered (whose thread has crossed the heart). */
 export interface EveningDTO {
   day: string;
   both: boolean;
+  mine: boolean;
+  partner: boolean;
 }
 
 export interface TodayDTO {
@@ -129,6 +131,8 @@ export interface TodayDTO {
   couple: { daysTogether: number; evenings: number };
   /** This week, Monday first. */
   week: EveningDTO[];
+  /** « A doppio filo » : Monday of last week, when its heart has a thread. */
+  lastHeart: string | null;
   journey: JourneyDTO;
   /** Only once both answers are open (golden rule). */
   reactions?: ReactionsDTO;

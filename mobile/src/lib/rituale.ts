@@ -1,8 +1,7 @@
 // Oggi, la carte du soir : où en est le rituel, et la seule chose à faire
-// maintenant. Puis les fenêtres de la semaine et la phrase des grands soirs.
+// maintenant. Puis la flamme et la phrase des grands soirs.
 // Pur : l'écran rend, les règles sont ici.
 import type { TodayDTO } from '../api/types';
-import { addDays } from './dates';
 
 export type RitualStep = 'meteo' | 'domanda' | 'gioco';
 /** `sealed`: my part is done, my partner's is awaited. */
@@ -58,7 +57,9 @@ export function ritualView(t: TodayDTO, partner: string, f: RitualFacts): Ritual
       title: `Stasera alle ${t.ritualTime}, ${first ? 'la vostra prima domanda' : 'una domanda per voi due'}.`,
       line: mood
         ? `${partner} vede il tuo meteo. Alle ${t.ritualTime} vi avvisiamo noi.`
-        : `${first ? 'Questo è il vostro spazio. ' : ''}Intanto, racconta a ${partner} come stai.`,
+        : first
+          ? 'Questo cuore si tesse in due: il tuo meteo dà il colore al tuo filo.'
+          : `Intanto, racconta a ${partner} come stai.`,
       steps: steps('next'),
       cta: mood ? null : { label: 'Scegli il tuo meteo', action: 'MOOD' },
     });
@@ -70,7 +71,7 @@ export function ritualView(t: TodayDTO, partner: string, f: RitualFacts): Ritual
       question: true,
       meta: `N° ${t.question!.numero} · ${t.question!.tema}`,
       line: t.partner.hasAnswered
-        ? `${partner} ha già risposto: manca solo la tua.`
+        ? `${partner} ha già risposto: il suo filo ti aspetta.`
         : 'Una risposta a testa, in segreto. Poi si aprono insieme.',
       steps: steps(mood ? 'now' : 'next'),
       cta: mood
@@ -116,41 +117,20 @@ export function ritualView(t: TodayDTO, partner: string, f: RitualFacts): Ritual
       });
 }
 
-// ── La vostra settimana ────────────────────────────────────────────────────
-
-/**
- * `lit`: we both answered. `past`: an evening gone by without, dark and nothing
- * more. `before`: the two of us had not begun yet, so nothing was missed.
- */
-export type WindowState = 'lit' | 'tonight' | 'past' | 'before' | 'next';
-
-export interface WeekWindow {
-  day: string;
-  letter: string;
-  state: WindowState;
-}
-
-const LETTERS = ['L', 'M', 'M', 'G', 'V', 'S', 'D'] as const;
-
-export function weekWindows(t: Pick<TodayDTO, 'day' | 'week' | 'couple'>): WeekWindow[] {
-  const first = addDays(t.day, 1 - t.couple.daysTogether);
-  const state = (day: string): WindowState => {
-    if (day === t.day) return 'tonight';
-    if (day > t.day) return 'next';
-    return day < first ? 'before' : 'past';
-  };
-  return t.week.map(({ day, both }, i) => ({
-    day,
-    letter: LETTERS[i] ?? '',
-    state: both ? 'lit' : state(day),
-  }));
-}
+// ── La fin de la soirée ────────────────────────────────────────────────────
 
 export function flameLine(t: Pick<TodayDTO, 'flame'>): string {
   const days = t.flame?.days ?? 0;
   if (!days) return 'Si accende stasera';
-  return `${days} ${days === 1 ? 'giorno' : 'giorni'} insieme`;
+  return `${count(days)} insieme`;
 }
+
+/** Beside the journey, on one line; nothing until it lights up. */
+export function flameShort(t: Pick<TodayDTO, 'flame'>): string | null {
+  return t.flame?.days ? count(t.flame.days) : null;
+}
+
+const count = (days: number) => `${days} ${days === 1 ? 'giorno' : 'giorni'}`;
 
 const MILESTONES: Record<number, string> = {
   1: 'La vostra prima serata su Noidue.',
@@ -164,7 +144,7 @@ const MILESTONES: Record<number, string> = {
   365: 'Trecentosessantacinque serate. Un anno intero di voi due.',
 };
 
-/** A few evenings deserve a sentence; the others, only the lit window. */
+/** A few evenings deserve a sentence; the others, only their two threads. */
 export function eveningMilestone(evenings: number): string | null {
   return MILESTONES[evenings] ?? null;
 }

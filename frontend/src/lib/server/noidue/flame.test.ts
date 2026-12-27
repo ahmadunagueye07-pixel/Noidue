@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeFlame, weekEvenings } from './flame';
+import { computeFlame, lastWeekHeart, weekEvenings } from './flame';
 
 const both = ['g', 'm'];
 const rec = (day: string, present: string[], answered: string[] = []) => ({
@@ -86,21 +86,51 @@ describe('computeFlame', () => {
 });
 
 describe('weekEvenings', () => {
-  it('Monday to Sunday, lit where both answered: being there is not enough', () => {
-    const r = [
-      rec('2026-12-13', both, both), // last Sunday: another week
-      rec('2026-12-14', both, both),
-      rec('2026-12-15', both, ['g']),
-      rec('2026-12-16', both, both),
-    ];
+  const r = [
+    rec('2026-12-13', both, both), // last Sunday: another week
+    rec('2026-12-14', both, both),
+    rec('2026-12-15', both, ['g']),
+    rec('2026-12-16', both, both),
+  ];
+  const evening = (day: string, mine: boolean, partner: boolean) => ({
+    day,
+    both: mine && partner,
+    mine,
+    partner,
+  });
+
+  it('Monday to Sunday, who answered: being there is not enough', () => {
     expect(weekEvenings(r, '2026-12-16', members)).toEqual([
-      { day: '2026-12-14', both: true },
-      { day: '2026-12-15', both: false },
-      { day: '2026-12-16', both: true },
-      { day: '2026-12-17', both: false },
-      { day: '2026-12-18', both: false },
-      { day: '2026-12-19', both: false },
-      { day: '2026-12-20', both: false },
+      evening('2026-12-14', true, true),
+      evening('2026-12-15', true, false),
+      evening('2026-12-16', true, true),
+      evening('2026-12-17', false, false),
+      evening('2026-12-18', false, false),
+      evening('2026-12-19', false, false),
+      evening('2026-12-20', false, false),
     ]);
+  });
+
+  it('is seen from the one who asks', () => {
+    expect(weekEvenings(r, '2026-12-16', ['m', 'g'])[1]).toEqual(
+      evening('2026-12-15', false, true),
+    );
+  });
+});
+
+describe('lastWeekHeart', () => {
+  const last = (day: string, answered: string[]) =>
+    lastWeekHeart([rec(day, both, answered)], '2026-12-16', members);
+
+  it('is the Monday of last week, as soon as one answer was given then', () => {
+    expect(last('2026-12-07', both)).toBe('2026-12-07');
+    expect(last('2026-12-13', ['m'])).toBe('2026-12-07');
+  });
+
+  it('is nothing when last week had no answer, whatever came before or since', () => {
+    expect(last('2026-12-06', both)).toBeNull();
+    expect(last('2026-12-14', both)).toBeNull();
+    expect(last('2026-12-10', [])).toBeNull();
+    expect(lastWeekHeart([], '2026-12-16', members)).toBeNull();
   });
 });

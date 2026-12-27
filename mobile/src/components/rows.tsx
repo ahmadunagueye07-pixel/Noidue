@@ -33,6 +33,8 @@ export function Row({
   title,
   line,
   hint,
+  aside,
+  said,
   onPress,
 }: {
   icon: Icon;
@@ -43,12 +45,15 @@ export function Row({
   line?: string | null;
   /** What a touch does, for a screen reader. */
   hint?: string;
+  /** Something small at the end of the row, and how a screen reader says it. */
+  aside?: ReactNode;
+  said?: string | undefined;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[label, title, line]
+      accessibilityLabel={[label, title, line, said]
         .filter(Boolean)
         .join('. ')
         .replace(/([?.…])\. /g, '$1 ')}
@@ -70,6 +75,7 @@ export function Row({
           </Text>
         ) : null}
       </View>
+      {aside}
       <CaretRight size={16} color={colors.bordeaux} />
     </Pressable>
   );

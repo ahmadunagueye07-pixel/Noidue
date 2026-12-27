@@ -44,16 +44,32 @@ export function computeFlame(
   };
 }
 
-/** The week of `today`, Monday first: which evenings were answered by both. */
+/** The week of `today`, Monday first: who answered, evening by evening. */
 export function weekEvenings(
   records: DayRecordLike[],
   today: string,
-  members: [string, string],
+  [me, partnerId]: [string, string],
 ): EveningDTO[] {
   const monday = weekStart(today);
   return Array.from({ length: 7 }, (_, i) => {
     const day = addDays(monday, i);
     const answered = records.find((r) => r.day === day)?.answeredUserIds ?? [];
-    return { day, both: members.every((m) => answered.includes(m)) };
+    const mine = answered.includes(me);
+    const partner = answered.includes(partnerId);
+    return { day, both: mine && partner, mine, partner };
   });
+}
+
+/** Monday of last week, when its heart has at least one thread. */
+export function lastWeekHeart(
+  records: DayRecordLike[],
+  today: string,
+  members: [string, string],
+): string | null {
+  const monday = weekStart(today);
+  const last = addDays(monday, -7);
+  const woven = records.some(
+    (r) => r.day >= last && r.day < monday && members.some((m) => r.answeredUserIds.includes(m)),
+  );
+  return woven ? last : null;
 }
