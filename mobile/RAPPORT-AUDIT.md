@@ -337,6 +337,7 @@ ont déjà un.
 | La règle d'or : la réponse et la moitié de phrase de l'autre, avant que la mienne soit scellée | ✅ rien ne sort, ni sur le cœur, ni dans l'export, ni dans une image |
 | Relecture de sécurité | ✅ aucune faille exploitable trouvée |
 | Clés secrètes cherchées dans l'app, et dans tout ce qui a été envoyé sur GitHub | ✅ aucune |
+| Les deux apps Android du 27 décembre : journaux de construction, contrôles d'Expo, signature | ✅ aucune erreur, 20 sur 20, même signature que les précédentes |
 
 Les images sont dessinées par le serveur. En ligne : 0,3 seconde pour une semaine,
 0,7 pour une phrase, 0,8 pour l'affiche d'un premier cœur. L'affiche d'une année

@@ -103,4 +103,4 @@
 
 ### Task 9: Audit et livraison
 
-- [ ] Revue de code (xhigh) et de sécurité, corrections ; suites complètes ; laboratoire à deux téléphones ; serveur de test et essais en ligne ; deux versions Android ; GUIDE, FEUILLE-DE-ROUTE ; rapport et liste de ce qu'il faut avant les stores.
+- [x] Revue de code (xhigh) et de sécurité, corrections ; suites complètes ; laboratoire à deux téléphones ; serveur de test et essais en ligne ; deux versions Android ; GUIDE, FEUILLE-DE-ROUTE ; rapport et liste de ce qu'il faut avant les stores.
