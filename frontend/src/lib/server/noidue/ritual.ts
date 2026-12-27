@@ -243,44 +243,26 @@ export async function sealAnswer(
   return { created: true, coupleId: couple.id, today: await todayFor(ctx, now) };
 }
 
-export async function listArchive(
-  userId: string,
-  opts: { tema?: string; cursor?: string; limit?: number },
-  now = new Date(),
-): Promise<{
-  items: ArchiveItem[];
-  nextCursor: string | null;
-  stats: { together: number; streak: number };
-}> {
-  const ctx = await loadCoupleContext(userId);
-  const { couple, partnerId } = ctx;
-  const today = coupleDay(now, couple.timezone);
-  const limit = Math.min(Math.max(opts.limit ?? 20, 1), 50);
-  const rows = await prisma.dailyQuestion.findMany({
-    where: {
-      coupleId: couple.id,
-      day: { lt: opts.cursor && opts.cursor < today ? opts.cursor : today },
-    },
-    orderBy: { day: 'desc' },
-  });
-  const numbered = await prisma.dailyQuestion.findMany({
-    where: { coupleId: couple.id },
-    orderBy: { day: 'asc' },
-    select: { day: true },
-  });
-  const numeroOf = new Map(numbered.map((r, i) => [r.day, i + 1]));
-  const matching = rows.filter((r) => !opts.tema || getQuestion(r.questionId)?.tema === opts.tema);
-  const page = matching.slice(0, limit);
-  const days = page.map((r) => r.day);
-  const [answers, reactions, diary] = await Promise.all([
+/** What the caller may read of these past evenings, each with its number. */
+export async function readEvenings(
+  { couple, userId, partnerId }: CoupleContext,
+  rows: { day: string; questionId: string }[],
+): Promise<ArchiveItem[]> {
+  const days = rows.map((r) => r.day);
+  const [numbered, answers, reactions] = await Promise.all([
+    prisma.dailyQuestion.findMany({
+      where: { coupleId: couple.id },
+      orderBy: { day: 'asc' },
+      select: { day: true },
+    }),
     prisma.answer.findMany({ where: { coupleId: couple.id, day: { in: days } } }),
     prisma.reaction.findMany({
       where: { coupleId: couple.id, day: { in: days } },
       select: { day: true, userId: true, kind: true },
     }),
-    diaryFor(ctx, today),
   ]);
-  const items = page.map((r): ArchiveItem => {
+  const numeroOf = new Map(numbered.map((r, i) => [r.day, i + 1]));
+  return rows.map((r): ArchiveItem => {
     const q = getQuestion(r.questionId);
     const view = answersView(
       answers.find((a) => a.day === r.day && a.userId === userId),
@@ -303,6 +285,31 @@ export async function listArchive(
     }
     return item;
   });
+}
+
+export async function listArchive(
+  userId: string,
+  opts: { tema?: string; cursor?: string; limit?: number },
+  now = new Date(),
+): Promise<{
+  items: ArchiveItem[];
+  nextCursor: string | null;
+  stats: { together: number; streak: number };
+}> {
+  const ctx = await loadCoupleContext(userId);
+  const { couple } = ctx;
+  const today = coupleDay(now, couple.timezone);
+  const limit = Math.min(Math.max(opts.limit ?? 20, 1), 50);
+  const rows = await prisma.dailyQuestion.findMany({
+    where: {
+      coupleId: couple.id,
+      day: { lt: opts.cursor && opts.cursor < today ? opts.cursor : today },
+    },
+    orderBy: { day: 'desc' },
+  });
+  const matching = rows.filter((r) => !opts.tema || getQuestion(r.questionId)?.tema === opts.tema);
+  const page = matching.slice(0, limit);
+  const [items, diary] = await Promise.all([readEvenings(ctx, page), diaryFor(ctx, today)]);
   return {
     items,
     nextCursor: matching.length > limit ? page[page.length - 1]!.day : null,

@@ -143,3 +143,21 @@ export function NoiSkeleton() {
     </Pulse>
   );
 }
+
+/** I vostri cuori: two months of round shapes, where the hearts will be. */
+export function CuoriSkeleton({ width }: { width: number }) {
+  return (
+    <Pulse style={{ marginTop: 20, gap: 14 }}>
+      {[0, 1].map((month) => (
+        <View key={month} style={{ gap: 10 }}>
+          <Bone h={14} w={84} />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {[0, 1, 2].map((i) => (
+              <Bone key={i} h={width} w={width} />
+            ))}
+          </View>
+        </View>
+      ))}
+    </Pulse>
+  );
+}

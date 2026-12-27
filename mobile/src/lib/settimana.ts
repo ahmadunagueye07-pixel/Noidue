@@ -2,7 +2,7 @@
 // ma réponse encore sur le téléphone) devient les fils du cœur tissé. Les
 // règles des fils et leur dessin sont dans filo.ts.
 import type { CoupleState, TodayDTO } from '../api/types';
-import { addDays } from './dates';
+import { addDays, daysBetween } from './dates';
 import {
   EDGE_OFFSET,
   isThrough,
@@ -127,28 +127,53 @@ export function homeHeartWidth(width: number, height: number): number {
 
 const DAYS = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
 
-/** What the colours say, for a screen reader; never what was answered. */
+/** « Giulia, meteo sereno; Marco, nessuna risposta »: never what was answered. */
+export function daySaid(
+  d: HeartDay,
+  today: string,
+  first: string,
+  names: Record<Side, string>,
+): string {
+  const said = (e: Evening): string => {
+    const { state } = threadOf({ day: d.day, ...e }, today, first);
+    if (state === 'passed')
+      return e.mood ? `meteo ${MOOD_LABEL[e.mood].toLowerCase()}` : 'risposta data';
+    return state === 'missed' ? 'nessuna risposta' : 'risposta da scrivere';
+  };
+  return SIDES.map((side) => `${names[side]}, ${said(d[side])}`).join('; ');
+}
+
+/** What the colours of the week say, evening by evening until today. */
 export function heartSaid(
   days: readonly HeartDay[],
   today: string,
   first: string,
   names: Record<Side, string>,
 ): string {
-  const said = (day: string, e: Evening): string => {
-    const { state } = threadOf({ day, ...e }, today, first);
-    if (state === 'passed')
-      return e.mood ? `meteo ${MOOD_LABEL[e.mood].toLowerCase()}` : 'risposta data';
-    return state === 'missed' ? 'nessuna risposta' : 'risposta da scrivere';
-  };
   return days
     .flatMap((d, i) =>
       d.day > today || d.day < first
         ? []
-        : [
-            `${d.day === today ? 'Oggi' : DAYS[i]}: ${SIDES.map(
-              (side) => `${names[side]}, ${said(d.day, d[side])}`,
-            ).join('; ')}.`,
-          ],
+        : [`${d.day === today ? 'Oggi' : DAYS[i]}: ${daySaid(d, today, first, names)}.`],
     )
     .join(' ');
+}
+
+// ── Il cuore da scoprire ───────────────────────────────────────────────────
+
+/** Monday, Tuesday and Wednesday of the week that follows. */
+const ANNOUNCED_DAYS = 9;
+
+/**
+ * The finished heart to announce on Oggi (its Monday): this week's on Sunday,
+ * once its answers are open here (`opened`), then last week's for a few days.
+ */
+export function readyHeart(
+  t: Pick<TodayDTO, 'day' | 'week' | 'lastHeart'>,
+  opened: boolean,
+): string | null {
+  const [monday, sunday] = [t.week[0], t.week[6]];
+  if (monday && sunday?.day === t.day && sunday.mine && sunday.partner && opened) return monday.day;
+  const { lastHeart } = t;
+  return lastHeart && daysBetween(lastHeart, t.day) <= ANNOUNCED_DAYS ? lastHeart : null;
 }

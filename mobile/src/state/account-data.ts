@@ -29,6 +29,8 @@ export async function wipeSpaceData(
   await prefs.remove('cuore');
   // The threads of the week's heart shown here (state/fili.ts).
   await prefs.remove('fili');
+  // The last finished heart opened here (state/fili.ts).
+  await prefs.remove('cuoreVisto');
   await prefs.remove('lostAnswer');
   await prefs.remove('partnerName');
   await prefs.remove('inviteSent');

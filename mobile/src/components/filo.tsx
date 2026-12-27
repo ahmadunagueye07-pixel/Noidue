@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
   type ComponentType,
+  type ReactNode,
 } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, {
@@ -54,7 +55,7 @@ const AnimatedG = animated<GProps>(G);
 const AnimatedPath = animated<PathProps>(Path);
 
 const VIEW_BOX = `${HEART_BOX.x} ${HEART_BOX.y} ${HEART_BOX.width} ${HEART_BOX.height}`;
-const heightFor = (width: number) => (width * HEART_BOX.height) / HEART_BOX.width;
+export const cuoreHeight = (width: number) => (width * HEART_BOX.height) / HEART_BOX.width;
 const clamp = (t: Animated.Value, k: Track) => t.interpolate({ ...k, extrapolate: 'clamp' });
 
 // ── Ce qui traverse ────────────────────────────────────────────────────────
@@ -110,12 +111,58 @@ function useBatch(weave: Weave, onRest: (() => void) | undefined): Batch {
 // ── Le dessin ──────────────────────────────────────────────────────────────
 
 /** A ribbon, and its darker edge. */
-function Ribbon({ d, color }: { d: string; color: string }) {
+function Ribbon({ d, color, opacity = 1 }: { d: string; color: string; opacity?: number }) {
   return (
     <>
-      <Path d={d} fill="none" stroke={cut(color)} strokeWidth={10} />
-      <Path d={d} fill="none" stroke={color} strokeWidth={8.9} />
+      <Path d={d} fill="none" stroke={cut(color)} strokeWidth={10} strokeOpacity={opacity} />
+      <Path d={d} fill="none" stroke={color} strokeWidth={8.9} strokeOpacity={opacity} />
     </>
+  );
+}
+
+/**
+ * The heart on its loom. `layer` draws the threads of one side: those of the
+ * right, those of the left over them, then those of the right again in one
+ * square out of two. `children` lies on top. `mini`: among others, its colours only.
+ */
+function Woven({
+  id,
+  width,
+  mini = false,
+  layer,
+  defs,
+  children,
+}: {
+  id: string;
+  width: number;
+  mini?: boolean;
+  layer: (side: Side) => ReactNode;
+  defs?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <Svg width={width} height={cuoreHeight(width)} viewBox={VIEW_BOX}>
+      <Defs>
+        <ClipPath id={`${id}heart`}>
+          <Path d={HEART} />
+        </ClipPath>
+        <ClipPath id={`${id}over`}>
+          <Path d={OVER} />
+        </ClipPath>
+        {defs}
+      </Defs>
+      {mini ? null : <Path d={HEART} transform="translate(2 3.4) rotate(45)" fill="#e9d3c3" />}
+      <G transform="rotate(45)">
+        <Path d={HEART} fill="#f3e5d5" />
+        <G clipPath={`url(#${id}heart)`}>
+          {mini ? null : <Path d={LOOM} fill="none" stroke="#e2cdb8" strokeWidth={0.5} />}
+          {layer('right')}
+          {layer('left')}
+          <G clipPath={`url(#${id}over)`}>{layer('right')}</G>
+          {children}
+        </G>
+      </G>
+    </Svg>
   );
 }
 
@@ -208,44 +255,115 @@ const Drawing = memo(function Drawing({
     batch.moves.some((m) => m.index === (m.side === 'left' ? row : col));
   const shade = (list: ReturnType<typeof shades>) =>
     list.map((s) => <Path key={s.d} d={s.d} fill={`url(#${id}${s.along})`} />);
-  const threads = { weave, batch };
   return (
-    <Svg width={width} height={heightFor(width)} viewBox={VIEW_BOX}>
-      <Defs>
-        <ClipPath id={`${id}heart`}>
-          <Path d={HEART} />
-        </ClipPath>
-        <ClipPath id={`${id}over`}>
-          <Path d={OVER} />
-        </ClipPath>
-        <LinearGradient id={`${id}x`} x1="0" y1="0" x2="1" y2="0">
-          {SHADE.map(([at, o]) => (
-            <Stop key={at} offset={at} stopColor="#2b0d14" stopOpacity={o} />
-          ))}
-        </LinearGradient>
-        <LinearGradient id={`${id}y`} x1="0" y1="0" x2="0" y2="1">
-          {SHADE.map(([at, o]) => (
-            <Stop key={at} offset={at} stopColor="#2b0d14" stopOpacity={o} />
-          ))}
-        </LinearGradient>
-      </Defs>
-      <Path d={HEART} transform="translate(2 3.4) rotate(45)" fill="#e9d3c3" />
-      <G transform="rotate(45)">
-        <Path d={HEART} fill="#f3e5d5" />
-        <G clipPath={`url(#${id}heart)`}>
-          <Path d={LOOM} fill="none" stroke="#e2cdb8" strokeWidth={0.5} />
-          <Threads side="right" {...threads} />
-          <Threads side="left" {...threads} />
-          <G clipPath={`url(#${id}over)`}>
-            <Threads side="right" {...threads} />
-          </G>
-          {shade(shades(weave, (row, col) => !fresh(row, col)))}
-          {batch.moves.length ? (
-            <AnimatedG fillOpacity={coming}>{shade(shades(weave, fresh))}</AnimatedG>
-          ) : null}
-        </G>
-      </G>
-    </Svg>
+    <Woven
+      id={id}
+      width={width}
+      layer={(side) => <Threads side={side} weave={weave} batch={batch} />}
+      defs={
+        <>
+          <LinearGradient id={`${id}x`} x1="0" y1="0" x2="1" y2="0">
+            {SHADE.map(([at, o]) => (
+              <Stop key={at} offset={at} stopColor="#2b0d14" stopOpacity={o} />
+            ))}
+          </LinearGradient>
+          <LinearGradient id={`${id}y`} x1="0" y1="0" x2="0" y2="1">
+            {SHADE.map(([at, o]) => (
+              <Stop key={at} offset={at} stopColor="#2b0d14" stopOpacity={o} />
+            ))}
+          </LinearGradient>
+        </>
+      }
+    >
+      {shade(shades(weave, (row, col) => !fresh(row, col)))}
+      {batch.moves.length ? (
+        <AnimatedG fillOpacity={coming}>{shade(shades(weave, fresh))}</AnimatedG>
+      ) : null}
+    </Woven>
+  );
+});
+
+// ── Une soirée sous le doigt ───────────────────────────────────────────────
+
+/** What is left of the other threads while an evening is looked at. */
+const FADED = 0.2;
+const LIT_MS = 220;
+
+/** The same heart, with the two threads of one evening and the others faded. */
+const OneEvening = memo(function OneEvening({
+  weave,
+  width,
+  lit,
+}: {
+  weave: Weave;
+  width: number;
+  lit: number;
+}) {
+  const id = useId();
+  const layer = (side: Side) => {
+    const thread = weave[side][lit];
+    return (
+      <>
+        {strands(weave, side, (i) => i !== lit).map((s) => (
+          <Ribbon key={s.color} {...s} opacity={FADED} />
+        ))}
+        {weave[side].map((t, i) =>
+          t.state === 'waiting' && t.color ? (
+            <Ribbon key={i} d={edgeWay(side, i)} color={t.color} opacity={i === lit ? 1 : FADED} />
+          ) : null,
+        )}
+        {isThrough(thread) && thread?.color ? (
+          <>
+            <Ribbon d={way(side, lit)} color={thread.color} />
+            <Path {...STITCH} d={stitches(side, [lit])} strokeOpacity={SEWN} />
+          </>
+        ) : null}
+      </>
+    );
+  };
+  return <Woven id={id} width={width} layer={layer} />;
+});
+
+/** Laid over the heart, it comes and goes without redrawing it. */
+function Lit({ weave, width, lit }: { weave: Weave; width: number; lit: number | null }) {
+  const still = useReducedMotion();
+  const on = useRef(new Animated.Value(0)).current;
+  // The last evening touched stays there while it fades away.
+  const [shown, setShown] = useState(lit);
+  if (lit !== null && lit !== shown) setShown(lit);
+  useEffect(() => {
+    const fade = Animated.timing(on, {
+      toValue: lit === null ? 0 : 1,
+      duration: still ? 0 : LIT_MS,
+      useNativeDriver: true,
+    });
+    fade.start(({ finished }) => {
+      if (finished && lit === null) setShown(null);
+    });
+    return () => fade.stop();
+  }, [lit, on, still]);
+  if (shown === null) return null;
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, { opacity: on }]}>
+      <OneEvening weave={weave} width={width} lit={shown} />
+    </Animated.View>
+  );
+}
+
+/** A heart among the others: its colours only, drawn once. */
+export const MiniCuore = memo(function MiniCuore({
+  weave,
+  width,
+}: {
+  weave: Weave;
+  width: number;
+}) {
+  const id = useId();
+  const layer = (side: Side) => strands(weave, side).map((s) => <Ribbon key={s.color} {...s} />);
+  return (
+    <View pointerEvents="none" aria-hidden>
+      <Woven id={id} width={width} mini layer={layer} />
+    </View>
   );
 });
 
@@ -295,7 +413,7 @@ const WAVES = TWICE.flatMap((from) =>
 
 const living = new Set<() => void>();
 
-/** The heart on screen beats twice: a « Ti penso » is here, or its week is woven. */
+/** The heart on screen beats twice: a « Ti penso » is here, or someone comes back to it. */
 export function beatHeart(): void {
   for (const beat of living) beat();
 }
@@ -305,6 +423,7 @@ function useLife(live: boolean) {
   const air = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0)).current;
   const [beating, setBeating] = useState(false);
+  const own = useRef<(() => void) | null>(null);
   useFocusEffect(
     useCallback(() => {
       if (!live || still) return;
@@ -331,8 +450,10 @@ function useLife(live: boolean) {
         });
       };
       living.add(beat);
+      own.current = beat;
       return () => {
         living.delete(beat);
+        own.current = null;
         breathing.stop();
         beats.reset();
         air.setValue(0);
@@ -353,25 +474,30 @@ function useLife(live: boolean) {
     }),
     [air, pulse],
   );
-  return { scale, waves: beating ? waves : [] };
+  /** This heart alone: its week is woven, on a page that may no longer be on screen. */
+  const beat = useCallback(() => own.current?.(), []);
+  return { scale, waves: beating ? waves : [], beat };
 }
 
 /**
  * The heart of a week. Decoration: what it says is written on the button or the
- * page around it. `live`: it breathes, and `beatHeart` makes it beat.
+ * page around it. `live`: it breathes, and `beatHeart` makes it beat. `lit`: the
+ * evening looked at (0 = Monday), its two threads alone keep their colours.
  */
 export const Cuore = memo(function Cuore({
   weave,
   width,
   live = false,
+  lit = null,
 }: {
   weave: Weave;
   width: number;
   live?: boolean;
+  lit?: number | null;
 }) {
-  const { scale, waves } = useLife(live);
-  const onRest = live && isWoven(weave) ? beatHeart : undefined;
-  const size = { width, height: heightFor(width) };
+  const { scale, waves, beat } = useLife(live);
+  const onRest = live && isWoven(weave) ? beat : undefined;
+  const size = { width, height: cuoreHeight(width) };
   return (
     <View pointerEvents="none" aria-hidden testID="cuore" style={size}>
       {waves.map((wave, i) => (
@@ -389,6 +515,7 @@ export const Cuore = memo(function Cuore({
       ))}
       <Animated.View style={{ transform: scale }}>
         <Drawing weave={weave} width={width} onRest={onRest} />
+        <Lit weave={weave} width={width} lit={lit} />
       </Animated.View>
     </View>
   );

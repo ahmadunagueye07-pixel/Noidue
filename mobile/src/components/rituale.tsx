@@ -24,6 +24,12 @@ import { PrimaryButton } from './ui';
 
 // ── La carte du soir ───────────────────────────────────────────────────────
 
+/** The height that the phone leaves to the app, tab bar included. */
+function useRoom(): number {
+  const insets = useSafeAreaInsets();
+  return useWindowDimensions().height - insets.top - insets.bottom;
+}
+
 const HERO_RADIUS = 28;
 
 /** Someone's round: full once they are here today, dashed and faded until then. */
@@ -63,9 +69,7 @@ function HeartArch({
   here: { me: boolean; partner: boolean };
   onOpen: () => void;
 }) {
-  const screen = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const width = homeHeartWidth(screen.width, screen.height - insets.top - insets.bottom);
+  const width = homeHeartWidth(useWindowDimensions().width, useRoom());
   const arch = Math.round(width * 1.2);
   const mine = <Face name={me} who="me" here={here.me} />;
   const theirs = <Face name={partner} who="partner" here={here.partner} />;
@@ -85,7 +89,7 @@ function HeartArch({
         accessibilityLabel={['Il cuore della settimana.', present, heart.said]
           .filter(Boolean)
           .join(' ')}
-        accessibilityHint="Apre le vostre serate"
+        accessibilityHint="Apre il cuore della settimana"
         onPress={onOpen}
         style={({ pressed }) => [
           styles.heartArch,
@@ -187,8 +191,10 @@ export function RitualHero({
     gioco: PuzzlePiece,
   };
   const { cta } = view;
+  // On a small phone the card is a little tighter: its button stays on the first screen.
+  const gap = useRoom() < 720 ? 14 : 18;
   return (
-    <View style={styles.hero}>
+    <View style={[styles.hero, { marginTop: gap }]}>
       <HeartsEmbers radius={HERO_RADIUS} />
       <HeartArch heart={heart} me={me} partner={partner} here={here} onOpen={onHeart} />
       {view.meta ? <Text style={styles.heroMeta}>{view.meta}</Text> : null}
@@ -204,7 +210,7 @@ export function RitualHero({
         {view.title}
       </Text>
       <Text style={styles.heroLine}>{view.line}</Text>
-      <View style={styles.steps}>
+      <View style={[styles.steps, { marginTop: gap }]}>
         <View style={styles.stepRule} />
         {view.steps.map((s) => (
           <StepArch
@@ -231,7 +237,7 @@ export function RitualHero({
           <PrimaryButton
             label={cta.label}
             onPress={() => onAction(cta.action)}
-            style={{ marginTop: 18, shadowColor: '#000', shadowOpacity: 0.18 }}
+            style={{ marginTop: gap, shadowColor: '#000', shadowOpacity: 0.18 }}
           />
         )
       ) : null}
@@ -282,15 +288,20 @@ export function DiscoverCard({
   );
 }
 
-/** The evening is done: its two threads have crossed, and nothing more is asked. */
+/**
+ * The evening is done: its two threads have crossed, and nothing more is asked.
+ * `onHeart` on Sunday: the heart of the week is finished.
+ */
 export function EveningDone({
   today,
   played,
   onGame,
+  onHeart,
 }: {
   today: TodayDTO;
   played: boolean;
   onGame: () => void;
+  onHeart?: (() => void) | undefined;
 }) {
   const said = eveningMilestone(today.couple.evenings);
   return (
@@ -304,8 +315,18 @@ export function EveningDone({
         </View>
       </View>
       <Text style={[styles.heroTitle, { fontSize: 26, lineHeight: 31 }]}>
-        {said ?? 'Un altro filo, nel cuore di questa settimana.'}
+        {said ??
+          (onHeart
+            ? 'Il cuore di questa settimana è pronto.'
+            : 'Un altro filo, nel cuore di questa settimana.')}
       </Text>
+      {onHeart ? (
+        <PrimaryButton
+          label="Guardate il vostro cuore"
+          onPress={onHeart}
+          style={{ marginTop: 18, shadowColor: '#000', shadowOpacity: 0.18 }}
+        />
+      ) : null}
       {played ? null : (
         <Pressable
           accessibilityRole="button"
@@ -386,7 +407,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   faceText: { fontFamily: 'CormorantGaramond_700Bold', fontSize: 16, color: colors.cream },
-  steps: { marginTop: 18, flexDirection: 'row', justifyContent: 'space-between' },
+  steps: { flexDirection: 'row', justifyContent: 'space-between' },
   // The line that joins the three steps, behind them.
   stepRule: {
     position: 'absolute',

@@ -9,6 +9,7 @@ import {
   heldBack,
   homeHeartWidth,
   isWoven,
+  readyHeart,
   shownKeys,
   todayWeave,
   withoutEvening,
@@ -216,5 +217,32 @@ describe('il cuore finito', () => {
     const alone = { ...sunday, week: sunday.week.map((w) => ({ ...w, partner: false })) };
     alone.partner = { ...sunday.partner, hasAnswered: false };
     expect(isWoven(todayWeave(alone, 'CREATOR', false))).toBe(false);
+  });
+});
+
+describe('il cuore da scoprire', () => {
+  const sunday = (answers: 'both' | 'mine' | '', p: Partial<TodayDTO> = {}) =>
+    evening({
+      day: '2026-12-27',
+      answers: ['both', '', '', '', '', '', answers],
+      lastHeart: '2026-12-14',
+      ...p,
+    });
+  const on = (day: string, lastHeart: string | null) => evening({ day, lastHeart });
+
+  it("is this week's on Sunday, once its answers are open here", () => {
+    expect(readyHeart(sunday('both'), true)).toBe('2026-12-21');
+    expect(readyHeart(sunday('both'), false)).toBeNull();
+    expect(readyHeart(sunday('mine'), false)).toBeNull();
+  });
+
+  it("is last week's at the start of the next one", () => {
+    expect(readyHeart(on('2026-12-28', '2026-12-21'), false)).toBe('2026-12-21');
+    expect(readyHeart(on('2026-12-30', '2026-12-21'), true)).toBe('2026-12-21');
+  });
+
+  it('is not said again all week long, nor when there is none', () => {
+    expect(readyHeart(on('2026-12-31', '2026-12-21'), false)).toBeNull();
+    expect(readyHeart(on('2026-12-28', null), false)).toBeNull();
   });
 });

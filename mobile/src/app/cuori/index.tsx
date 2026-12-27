@@ -1,0 +1,195 @@
+// I vostri cuori — un cœur par semaine, mois par mois. En toucher un ouvre sa
+// semaine, où chaque fil ramène une soirée.
+import { router, useLocalSearchParams } from 'expo-router';
+import { memo, useEffect, useMemo, useRef } from 'react';
+import {
+  ActivityIndicator,
+  Animated,
+  Easing,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ApiError } from '../../api/client';
+import { useHearts } from '../../api/heart-hooks';
+import type { HeartDTO } from '../../api/types';
+import { MiniCuore } from '../../components/filo';
+import { CaretLeft } from '../../components/icons';
+import { useReducedMotion } from '../../components/motion';
+import { CuoriSkeleton } from '../../components/skeleton';
+import { OfflineState } from '../../components/states';
+import { Notice } from '../../components/ui';
+import { collectionLine, monthsOf, weekRange } from '../../lib/collezione';
+import { messageFor } from '../../lib/errors.it';
+import { heartFinished, weaveOf } from '../../lib/filo';
+import { useShownError } from '../../state/live';
+import { colors } from '../../theme/colors';
+
+const GAP = 8;
+
+export default function Cuori() {
+  const insets = useSafeAreaInsets();
+  // On a tablet, the page keeps a phone's width (_layout.tsx) and six hearts a row.
+  const room = Math.min(useWindowDimensions().width, 640) - 40;
+  const columns = room > 480 ? 6 : 4;
+  const width = Math.floor((room - GAP * (columns - 1)) / columns);
+  const { nuovo } = useLocalSearchParams<{ nuovo?: string }>();
+  const hearts = useHearts();
+  const shown = useShownError(hearts);
+  const err = shown ? (shown instanceof ApiError ? shown.code : 'UNKNOWN') : null;
+  const head = hearts.data?.pages[0];
+  const months = useMemo(() => {
+    const items = hearts.data?.pages.flatMap((p) => p.items) ?? [];
+    return head ? monthsOf(items, head.today) : [];
+  }, [hearts.data, head]);
+  const again = () => hearts.refetch();
+
+  const header = (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Indietro"
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/oggi'))}
+        style={styles.back}
+      >
+        <CaretLeft size={22} color={colors.bordeaux} />
+      </Pressable>
+      <Text accessibilityRole="header" style={styles.title}>
+        I vostri cuori
+      </Text>
+      {head ? <Text style={styles.sub}>{collectionLine(head)}</Text> : null}
+      {err && (head || err !== 'OFFLINE') ? (
+        <View style={{ marginTop: 14 }}>
+          <Notice text={messageFor(err)} action="Riprova" onAction={() => void again()} />
+        </View>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <FlatList
+      style={{ flex: 1, backgroundColor: colors.cream }}
+      contentContainerStyle={{
+        paddingTop: insets.top + 8,
+        paddingHorizontal: 20,
+        paddingBottom: insets.bottom + 28,
+      }}
+      showsVerticalScrollIndicator={false}
+      data={months}
+      keyExtractor={(m) => m.label}
+      ListHeaderComponent={header}
+      ListEmptyComponent={
+        !err ? (
+          <CuoriSkeleton width={width} />
+        ) : err === 'OFFLINE' ? (
+          <OfflineState onRetry={again} />
+        ) : undefined
+      }
+      onEndReached={() =>
+        hearts.hasNextPage && !hearts.isFetchingNextPage && void hearts.fetchNextPage()
+      }
+      ListFooterComponent={
+        hearts.isFetchingNextPage ? (
+          <ActivityIndicator color={colors.terracotta} style={{ marginTop: 16 }} />
+        ) : undefined
+      }
+      renderItem={({ item: month }) => (
+        <View style={styles.month}>
+          <Text accessibilityRole="header" style={styles.label}>
+            {month.label}
+          </Text>
+          <View style={styles.hearts}>
+            {month.hearts.map((h) => (
+              <Tile
+                key={h.week}
+                heart={h}
+                today={head!.today}
+                first={head!.first}
+                width={width}
+                arriving={h.week === nuovo}
+              />
+            ))}
+          </View>
+        </View>
+      )}
+    />
+  );
+}
+
+const Tile = memo(function Tile({
+  heart,
+  today,
+  first,
+  width,
+  arriving,
+}: {
+  heart: HeartDTO;
+  today: string;
+  first: string;
+  width: number;
+  /** Just kept: it comes to its place. */
+  arriving: boolean;
+}) {
+  const weave = useMemo(() => weaveOf(heart.days, today, first), [heart, today, first]);
+  const still = useReducedMotion();
+  const come = useRef(new Animated.Value(arriving ? 0 : 1)).current;
+  useEffect(() => {
+    if (!arriving) return;
+    come.setValue(0);
+    Animated.timing(come, {
+      toValue: 1,
+      delay: 250,
+      duration: still ? 0 : 700,
+      easing: Easing.out(Easing.back(1.6)),
+      useNativeDriver: true,
+    }).start();
+  }, [arriving, come, still]);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${weekRange(heart.week)}${heartFinished(heart.days, today) ? '' : ', si sta tessendo'}`}
+      accessibilityHint="Apre il cuore di quella settimana"
+      onPress={() => router.push({ pathname: '/cuori/[week]', params: { week: heart.week } })}
+      style={({ pressed }) => pressed && { opacity: 0.75 }}
+    >
+      <Animated.View
+        style={{
+          opacity: come.interpolate({
+            inputRange: [0, 0.4],
+            outputRange: [0, 1],
+            extrapolate: 'clamp',
+          }),
+          transform: [{ scale: come.interpolate({ inputRange: [0, 1], outputRange: [1.7, 1] }) }],
+        }}
+      >
+        <MiniCuore weave={weave} width={width} />
+      </Animated.View>
+    </Pressable>
+  );
+});
+
+const styles = StyleSheet.create({
+  back: {
+    marginLeft: -12,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: {
+    marginTop: 4,
+    fontFamily: 'CormorantGaramond_600SemiBold',
+    fontSize: 32,
+    lineHeight: 35,
+    color: colors.bordeaux,
+  },
+  sub: { marginTop: 6, fontFamily: 'Nunito_400Regular', fontSize: 14, color: colors.soft },
+  month: { marginTop: 20 },
+  label: { fontFamily: 'Nunito_700Bold', fontSize: 14, color: colors.soft },
+  hearts: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: 12 },
+});

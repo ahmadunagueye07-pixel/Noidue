@@ -49,7 +49,7 @@ import type {
 } from '../../api/types';
 import { HeartsDrift, lastTouch, playHearts } from '../../components/cuori';
 import { GardenModal } from '../../components/giardino';
-import { Feather, HouseLine, WifiSlash } from '../../components/icons';
+import { Feather, Heart, HouseLine, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import { useReducedMotion } from '../../components/motion';
 import {
@@ -446,15 +446,24 @@ export default function Noi() {
         />
 
         <MemoriesTitle />
-        {t && t.couple.evenings > 0 ? (
+        {t ? (
           <RowCard style={{ marginTop: 12 }}>
             <Row
-              icon={Feather}
-              title="Le vostre serate"
-              line={eveningsLine(t.couple.evenings)}
-              hint="Apre le vostre risposte passate"
-              onPress={() => router.push('/domanda/archivio')}
+              icon={Heart}
+              title="I vostri cuori"
+              line="Uno per settimana, tessuto a due."
+              hint="Apre tutti i vostri cuori"
+              onPress={() => router.push('/cuori')}
             />
+            {t.couple.evenings > 0 ? (
+              <Row
+                icon={Feather}
+                title="Le vostre serate"
+                line={eveningsLine(t.couple.evenings)}
+                hint="Apre le vostre risposte passate"
+                onPress={() => router.push('/domanda/archivio')}
+              />
+            ) : null}
           </RowCard>
         ) : null}
         {album ? (

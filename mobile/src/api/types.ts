@@ -2,6 +2,8 @@
 // frontend/src/lib/server/noidue/types.ts (+ Mood/Sky de content.ts).
 // Toute modification côté serveur se reporte ici.
 
+import type { HeartDay } from '../lib/filo';
+
 export type Mood = 'SERENO' | 'FELICE' | 'STANCO' | 'PIOVOSO' | 'TEMPESTOSO';
 export const MOODS: readonly Mood[] = ['SERENO', 'FELICE', 'STANCO', 'PIOVOSO', 'TEMPESTOSO'];
 
@@ -202,6 +204,40 @@ export interface ArchiveItem {
   mine?: string;
   partner?: string;
   reactions?: ReactionsDTO;
+}
+
+/** « A doppio filo » : one week of the two of them, a thread each per evening. */
+export interface HeartDTO {
+  /** Its Monday. */
+  week: string;
+  days: HeartDay[];
+}
+
+/** « I vostri cuori », newest first: this week's, then each one with a thread across. */
+export interface HeartsDTO {
+  today: string;
+  /** First day of the two of them: nothing was missed before it. */
+  first: string;
+  total: number;
+  items: HeartDTO[];
+  nextCursor: string | null;
+}
+
+/** « Il bollettino della domenica ». */
+export interface BulletinDTO {
+  text: string;
+  /** « Previsioni: … » and « Un gesto: … », kept one week only. */
+  forecast: string | null;
+  gesture: string | null;
+}
+
+export interface HeartDetailDTO extends HeartDTO {
+  today: string;
+  first: string;
+  /** Its evenings with a question, as in the archive; tonight's stays in Domanda. */
+  evenings: ArchiveItem[];
+  /** Once the heart is finished. */
+  bulletin: BulletinDTO | null;
 }
 
 export interface ArchivePage {

@@ -300,7 +300,18 @@ export default function Domanda() {
               }}
             />
             {tiPensoButton}
-            <EveningDone today={t} played={played} onGame={() => router.push('/(tabs)/giochi')} />
+            <EveningDone
+              today={t}
+              played={played}
+              onGame={() => router.push('/(tabs)/giochi')}
+              onHeart={
+                // Both have answered: on the last evening, the heart is finished.
+                t.day === t.week[6]?.day
+                  ? () =>
+                      router.push({ pathname: '/cuori/[week]', params: { week: t.week[0]!.day } })
+                  : undefined
+              }
+            />
           </>
         ) : null}
       </>

@@ -24,7 +24,7 @@ import {
 } from '../../api/hooks';
 import type { Mood } from '../../api/types';
 import { HeartButton, HeartsDrift } from '../../components/cuori';
-import { WifiSlash } from '../../components/icons';
+import { Heart, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import {
   GentleActions,
@@ -35,17 +35,19 @@ import {
 } from '../../components/oggi';
 import { JourneyCard, JourneySheet } from '../../components/percorso';
 import { RitualHero } from '../../components/rituale';
+import { Row, RowCard } from '../../components/rows';
 import { OggiSkeleton } from '../../components/skeleton';
 import { OfflineState } from '../../components/states';
 import { WaitingPartner } from '../../components/waiting';
 import { Monogram, Notice } from '../../components/ui';
+import { weekRange } from '../../lib/collezione';
 import { heartLine } from '../../lib/cuori';
 import { formatItalianDate, greeting } from '../../lib/dates';
 import { connectionLead, messageFor } from '../../lib/errors.it';
 import { tick } from '../../lib/haptics';
 import { buildRow, listenRow, playRow } from '../../lib/pilastri';
 import { ritualView, type RitualAction, type RitualStep } from '../../lib/rituale';
-import { useReveal, useWeekHeart } from '../../state/fili';
+import { useReadyHeart, useReveal, useWeekHeart } from '../../state/fili';
 import { useFreshOnFocus, usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { useSendTiPenso } from '../../state/ti-penso';
@@ -60,6 +62,7 @@ export default function Oggi() {
   const today = useToday();
   const tonight = useTonight(today.data?.day);
   const heart = useWeekHeart();
+  const ready = useReadyHeart();
   const reveal = useReveal(today.data?.day);
   const giochi = useGiochi().data;
   const couple = useCouple().data;
@@ -91,6 +94,7 @@ export default function Oggi() {
   const tiPenso = useSendTiPenso(partner, toast.show);
 
   const toQuestion = () => router.push('/(tabs)/domanda');
+  const openHeart = (week: string) => router.push({ pathname: '/cuori/[week]', params: { week } });
   const toGames = () => router.push('/(tabs)/giochi');
   const chooseMood = (thenQuestion: boolean) => {
     setRitualStep(thenQuestion);
@@ -172,7 +176,7 @@ export default function Oggi() {
           }}
           mood={mood?.mine ?? null}
           busy={tiPenso.busy}
-          onHeart={() => router.push('/domanda/archivio')}
+          onHeart={() => openHeart(t.week[0]!.day)}
           onAction={act}
           onStep={openStep}
         />
@@ -183,6 +187,16 @@ export default function Oggi() {
             onGame={toGames}
             onSweet={() => setSweetOpen(true)}
           />
+        ) : null}
+        {ready.week ? (
+          <RowCard style={{ marginTop: 14 }}>
+            <Row
+              icon={Heart}
+              title="Il cuore della settimana è pronto"
+              line={`${weekRange(ready.week)}, con il suo bollettino.`}
+              onPress={() => openHeart(ready.week!)}
+            />
+          </RowCard>
         ) : null}
         <JourneyCard
           today={t}

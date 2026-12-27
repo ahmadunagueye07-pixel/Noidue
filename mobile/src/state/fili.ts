@@ -14,6 +14,7 @@ import {
   heartSaid,
   heldBack,
   mySide,
+  readyHeart,
   shownKeys,
   todayWeave,
   withoutEvening,
@@ -113,4 +114,44 @@ export function useWeekHeart(after: number | null = 600): WeekHeart | null {
 
   // Without motion nothing waits at the edge to be seen passing.
   return still ? now && heart : now;
+}
+
+/** The last finished heart opened on this phone (its Monday). */
+const SEEN = 'cuoreVisto';
+
+/**
+ * The finished heart that this phone has not opened yet, announced on Oggi.
+ * `known`: the phone has read what it remembers, so that null means « none ».
+ */
+export function useReadyHeart(): {
+  week: string | null;
+  known: boolean;
+  seen: (week: string) => void;
+} {
+  const qc = useQueryClient();
+  const t = useToday().data;
+  const tonight = useTonight(t?.day);
+  const q = useQuery({
+    queryKey: [SEEN],
+    networkMode: 'always',
+    staleTime: Infinity,
+    retry: false,
+    refetchInterval: false,
+    queryFn: () => prefs.get<string>(SEEN, ''),
+  });
+  const last = q.data;
+  const seen = useCallback(
+    (week: string) => {
+      if (last === undefined || week <= last) return;
+      qc.setQueryData([SEEN], week);
+      void prefs.set(SEEN, week);
+    },
+    [last, qc],
+  );
+  const ready = t ? readyHeart(t, tonight.opened) : null;
+  return {
+    week: ready && last !== undefined && ready > last ? ready : null,
+    known: last !== undefined && (!t || tonight.ready),
+    seen,
+  };
 }

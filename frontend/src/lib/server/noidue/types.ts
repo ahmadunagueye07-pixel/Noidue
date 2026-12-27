@@ -1,6 +1,7 @@
 // Contrat JSON entre le serveur et l'app mobile Noidue.
 // Toute modification se reporte dans `mobile/src/api/types.ts`.
 import type { Mood, Sky } from './content';
+import type { HeartDay } from './filo';
 
 export interface Partner {
   id: string;
@@ -167,6 +168,40 @@ export interface ArchiveItem {
   mine?: string;
   partner?: string;
   reactions?: ReactionsDTO;
+}
+
+/** « A doppio filo » : one week of the two of them, a thread each per evening. */
+export interface HeartDTO {
+  /** Its Monday. */
+  week: string;
+  days: HeartDay[];
+}
+
+/** « I vostri cuori », newest first: this week's, then each one with a thread across. */
+export interface HeartsDTO {
+  today: string;
+  /** First day of the two of them: nothing was missed before it. */
+  first: string;
+  total: number;
+  items: HeartDTO[];
+  nextCursor: string | null;
+}
+
+/** « Il bollettino della domenica ». */
+export interface BulletinDTO {
+  text: string;
+  /** « Previsioni: … » and « Un gesto: … », kept one week only. */
+  forecast: string | null;
+  gesture: string | null;
+}
+
+export interface HeartDetailDTO extends HeartDTO {
+  today: string;
+  first: string;
+  /** Its evenings with a question, as in the archive; tonight's stays in Domanda. */
+  evenings: ArchiveItem[];
+  /** Once the heart is finished. */
+  bulletin: BulletinDTO | null;
 }
 
 /** « Scarica i vostri ricordi » — the file the app shares (version 1). */

@@ -45,8 +45,10 @@ function Root() {
               animation: 'fade',
             }}
           >
-            {/* Settings and memories slide in over Noi and slide back, as pages you came from. */}
+            {/* Settings, memories and hearts slide in and slide back, as pages you came from. */}
             <Stack.Screen name="impostazioni" options={{ animation: slide }} />
+            <Stack.Screen name="cuori/index" options={{ animation: slide }} />
+            <Stack.Screen name="cuori/[week]" options={{ animation: slide }} />
             <Stack.Screen name="ricordi/index" options={{ animation: slide }} />
             <Stack.Screen name="ricordi/[id]" options={{ animation: slide }} />
           </Stack>
