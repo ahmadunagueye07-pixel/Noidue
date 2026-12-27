@@ -197,7 +197,9 @@ npx eas-cli@latest build --platform android --profile production
 - Pour un compte personnel créé après le 13 novembre 2023, Google exige un **test
   fermé avec au moins 12 testeurs pendant 14 jours de suite** avant d'autoriser
   la publication ([sa règle](https://support.google.com/googleplay/android-developer/answer/14151465)).
-  Commencez tôt.
+  Une personne qui part avant la fin ne compte plus : prévoyez-en 15. Ensuite,
+  Google répond en général en 7 jours ou moins. Il peut demander de continuer le
+  test si l'app n'a pas vraiment servi.
 - Pour essayer sur un téléphone Android sans passer par le store, utilisez
   `--profile preview` : vous obtenez un fichier `.apk` à installer directement.
   Ce profil lit les variables EAS de l'environnement « preview »

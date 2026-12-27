@@ -405,12 +405,13 @@ pas le code. Tout le premier tableau peut commencer aujourd'hui.
 | Quoi | Prix | Délai | Ce que ça débloque |
 |---|---|---|---|
 | **Le compte Google Play Console** | 25 $, une seule fois | environ 3 jours ouvrés pour vérifier votre identité, selon Google | le test fermé, le Play Store, et la construction de l'abonnement (tranche 7) |
-| **12 personnes avec un téléphone Android**, qui gardent l'app 14 jours de suite | — | 14 jours sans interruption | l'accord de Google pour publier. C'est sa règle pour un compte personnel. Idéalement, de vrais couples italiens |
+| **12 personnes avec un téléphone Android**, qui gardent l'app et s'en servent 14 jours de suite ; 15, c'est plus sûr | — | 14 jours, puis la réponse de Google : en général 7 jours ou moins | l'accord de Google pour publier. C'est sa règle pour un compte personnel. Idéalement, de vrais couples italiens |
 | **Le compte Apple Developer** | 99 $ par an | incertain : Apple ne s'engage sur aucun délai, et certains attendent des semaines | l'app sur iPhone (TestFlight, puis l'App Store) et la connexion Apple |
 | **Une personne de langue maternelle italienne** | à voir avec elle | — | la relecture : les 360 questions, les jeux, les écrans, les débuts de phrases, le bulletin et le nom « A doppio filo » |
 
 Les 14 jours ne commencent qu'une fois l'app sur la piste de test fermé de Google :
-il faut d'abord le compte vérifié, puis tout le tableau suivant.
+il faut d'abord le compte vérifié, puis tout le tableau suivant. Une personne qui
+part avant la fin ne compte plus : d'où les 15.
 
 ### Avant d'inviter de vrais couples
 
