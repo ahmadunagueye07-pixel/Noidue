@@ -76,4 +76,11 @@ describe('noidue schema', () => {
     expect(s).toContain('onDelete: Cascade');
     expect(s).toContain('@@index([projectId, position])');
   });
+
+  it.each(['AdminAlert', 'DailyCounter', 'Heartbeat', 'Coupon', 'PremiumCode'])(
+    'the administration keeps no couple and no person in %s',
+    (name) => {
+      expect(model(name)).not.toMatch(/coupleId|userId|email|firstName|@relation/);
+    },
+  );
 });

@@ -62,6 +62,9 @@ model User {
   coupleMember      CoupleMember?
   gardenNotes       GardenNote[]
   clientWrites      ClientWrite[]
+  adminProfile      AdminProfile?
+  adminSessions     AdminSession[]
+  adminDevices      AdminDevice[]
 
   // Multi-tenancy is opt-in per project: by default no resource is org-scoped.
   // Apps that need it (marketplace, B2B SaaS, classifieds) wire owner relations
@@ -532,6 +535,8 @@ model PushJob {
   attempts    Int       @default(0)
   lastError   String?
   scheduledAt DateTime  @default(now())
+  /// La domanda della sera: when it was meant to leave (scheduledAt moves).
+  dueAt       DateTime?
   sentAt      DateTime?
   createdAt   DateTime  @default(now())
 
@@ -747,4 +752,120 @@ model ClientWrite {
 
   @@id([userId, clientId])
   @@index([createdAt])
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// Noidue — l'administration (tranche 8). Rien ici ne désigne un couple : des
+// compteurs, des pannes, des codes, et l'accès du porteur de projet.
+// ───────────────────────────────────────────────────────────────────────────
+
+/// Le porteur : sa vérification en deux étapes et la façon de le prévenir.
+model AdminProfile {
+  userId       String    @id
+  totpSecret   String? // chiffré (NOIDUE_DATA_KEY)
+  totpSince    DateTime?
+  totpLastStep Int? // dernier pas de 30 s accepté : un code ne sert qu'une fois
+  tries        Int       @default(0) // codes essayés depuis triesSince
+  triesSince   DateTime?
+  notifyPush   Boolean   @default(false)
+  notifyMail   Boolean   @default(false)
+  notifyLevel  String    @default("WARN") // CRIT | WARN | ALL
+  lang         String    @default("fr") // fr | it : la langue des messages envoyés
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Une connexion à l'administration ; le cookie n'en garde que le jeton.
+model AdminSession {
+  id           String    @id @default(cuid())
+  tokenHash    String    @unique
+  userId       String
+  tokenVersion Int
+  newSecret    String? // chiffré : proposé à cette session, pas encore confirmé
+  verifiedAt   DateTime? // null = le code à 6 chiffres reste à donner
+  seenAt       DateTime
+  createdAt    DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Un navigateur à prévenir (Web Push).
+model AdminDevice {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Une panne, comptée autant de fois qu'elle arrive.
+model AdminAlert {
+  id         String    @id @default(cuid())
+  openKey    String?   @unique // ce qui fait « la même panne » ; null = traitée
+  kind       String
+  severity   String // CRIT | WARN | INFO
+  service    String // LOGIN | SERVER | MEDIA | PUSH | APP
+  detail     Json      @default("{}") // route sans identifiant, nom d'erreur…
+  count      Int       @default(1)
+  couples    Int       @default(0)
+  seen       String[]  @default([]) // empreintes à clé, effacées au traitement
+  devices    String[]  @default([]) // « Android 15 · v1.0.0 »
+  firstAt    DateTime
+  lastAt     DateTime
+  notifiedAt DateTime?
+  doneAt     DateTime?
+  note       String?
+
+  @@index([doneAt, lastAt])
+}
+
+/// Un nombre, un nom, un jour : rien d'autre.
+model DailyCounter {
+  day   String // YYYY-MM-DD
+  name  String
+  value Int    @default(0)
+
+  @@id([day, name])
+  @@index([name, day])
+}
+
+/// Le dernier passage d'une tâche programmée.
+model Heartbeat {
+  name String   @id
+  at   DateTime
+}
+
+/// Un coupon de réduction (production). `uses` avance avec les achats (tranche 7).
+model Coupon {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  percent   Int
+  plan      String // MONTHLY | YEARLY | BOTH
+  months    Int      @default(1) // paiements mensuels concernés : 1 ou 3
+  lastDay   String // YYYY-MM-DD, compris
+  maxUses   Int? // null = sans limite
+  uses      Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Un code qui offre Premium à un couple testeur (bêta). Le code sait qu'il a
+/// servi et jusqu'à quand, jamais à qui.
+model PremiumCode {
+  id           String    @id @default(cuid())
+  code         String    @unique // ND-BETA-XXXX
+  months       Int
+  lastDay      String // YYYY-MM-DD, compris
+  offAt        DateTime?
+  usedAt       DateTime?
+  premiumUntil DateTime?
+  createdAt    DateTime  @default(now())
 }

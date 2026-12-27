@@ -344,4 +344,22 @@ describeDb('deleting the account', () => {
     expect(left.email).not.toContain('giulia');
     expect(await testDb.couple.count()).toBe(0);
   });
+
+  it('the owner who erases their account leaves the administration too', async () => {
+    const g = await makeUser('Giulia');
+    const now = new Date();
+    await testDb.adminAction.create({ data: { actorId: g, action: 'console.sign_in' } });
+    await testDb.adminProfile.create({ data: { userId: g, totpSecret: 'x', totpSince: now } });
+    await testDb.adminSession.create({
+      data: { tokenHash: 'h', userId: g, tokenVersion: 0, seenAt: now, createdAt: now },
+    });
+    await testDb.adminDevice.create({
+      data: { userId: g, endpoint: 'https://fcm.googleapis.com/x', p256dh: 'p', auth: 'a' },
+    });
+    await deleteAccount(g);
+    expect(await testDb.user.count()).toBe(1); // the audit trail keeps an empty row
+    expect(await testDb.adminProfile.count()).toBe(0);
+    expect(await testDb.adminSession.count()).toBe(0);
+    expect(await testDb.adminDevice.count()).toBe(0);
+  });
 });

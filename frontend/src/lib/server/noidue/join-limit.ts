@@ -1,6 +1,7 @@
 // Anti-devinette des codes d'invitation : au plus 10 essais par compte et
 // 30 par adresse IP toutes les 15 minutes. Un essai réussi est remboursé.
-// L'aperçu public d'une invitation a son propre compteur : 30 par IP.
+// L'aperçu public d'une invitation a son propre compteur : 30 par IP. La porte
+// d'essai de l'administration aussi : 10 par IP.
 import 'server-only';
 import type { NextRequest } from 'next/server';
 import { log } from '@/lib/server/observability/log';
@@ -61,4 +62,19 @@ export async function takeInvitePreview(
 ): Promise<{ limited: boolean }> {
   const hit = await s.increment(`ip:${clientIp(req)}`);
   return { limited: hit.totalHits > JOIN_MAX_PER_IP };
+}
+
+/** The test door of the administration: 10 tries per IP per 15 minutes. */
+export async function takeDoorTry(
+  req: NextRequest,
+  s: RateLimitStore = store('rl:noidue:console:'),
+): Promise<JoinAttempt> {
+  const key = `ip:${clientIp(req)}`;
+  const hit = await s.increment(key);
+  return {
+    limited: hit.totalHits > JOIN_MAX_PER_USER,
+    refund: async () => {
+      await s.decrement(key);
+    },
+  };
 }

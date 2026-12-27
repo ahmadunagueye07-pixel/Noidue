@@ -163,6 +163,10 @@ export async function deleteAccount(userId: string, now = new Date()): Promise<v
     // organisations, withdrawals): the person is removed, the row stays.
     await prisma.$transaction([
       prisma.oAuthAccount.deleteMany({ where: { userId } }),
+      // The way into the administration goes with the person.
+      prisma.adminSession.deleteMany({ where: { userId } }),
+      prisma.adminDevice.deleteMany({ where: { userId } }),
+      prisma.adminProfile.deleteMany({ where: { userId } }),
       prisma.user.update({
         where: { id: userId },
         data: {
