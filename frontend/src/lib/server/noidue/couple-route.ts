@@ -1,10 +1,11 @@
 // Enveloppe commune des routes /api/couple/* : contexte de requête,
-// authentification, CSRF, et traduction des CoupleError en codes HTTP.
+// authentification, CSRF, et traduction des CoupleError en codes HTTP. Ce qui
+// casse malgré tout devient une alerte de l'administration (admin/watch.ts).
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { log } from '@/lib/server/observability/log';
-import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { prisma } from '@/lib/server/prisma';
+import { watched, type Trace } from './admin/watch';
 import { COUPLE_ERROR_STATUS, CoupleError } from './couple';
 import { isConflict, isGone } from './db-errors';
 import { GAME_ERROR_STATUS, GameError } from './game-access';
@@ -24,10 +25,10 @@ export function coupleRoute<P extends object = Record<string, never>>(
   handler: (req: NextRequest, userId: string, params: P) => Promise<NextResponse>,
 ): (req: NextRequest, routeCtx?: RouteCtx<P>) => Promise<NextResponse> {
   return async (req, routeCtx) => {
-    const ctx = makeRequestContext(req.headers);
-    return withRequestContext(ctx, async () => {
+    const run = async (trace: Trace): Promise<NextResponse> => {
       const userId = await authUserId(req);
       if (userId instanceof NextResponse) return userId;
+      trace.userId = userId;
       try {
         const params = routeCtx ? await routeCtx.params : ({} as P);
         return await handler(req, userId, params);
@@ -60,6 +61,7 @@ export function coupleRoute<P extends object = Record<string, never>>(
         }
         throw err;
       }
-    });
+    };
+    return watched(req, run, routeCtx?.params);
   };
 }

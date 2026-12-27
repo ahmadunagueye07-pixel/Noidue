@@ -6,7 +6,7 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/server/prisma';
-import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
+import { watched } from '@/lib/server/noidue/admin/watch';
 import { apiError, readBody } from '@/lib/server/noidue/http';
 import { authUserId } from '@/lib/server/noidue/route-auth';
 
@@ -28,10 +28,10 @@ const PROFILE = {
 } as const;
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
-  const ctx = makeRequestContext(req.headers);
-  return withRequestContext(ctx, async () => {
+  return watched(req, async (trace) => {
     const userId = await authUserId(req);
     if (userId instanceof NextResponse) return userId;
+    trace.userId = userId;
     const user = await prisma.user.findUnique({ where: { id: userId }, select: PROFILE });
     if (!user) return apiError('NOT_FOUND', 404);
     return NextResponse.json(user);
@@ -39,10 +39,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 }
 
 export async function PATCH(req: NextRequest): Promise<NextResponse> {
-  const ctx = makeRequestContext(req.headers);
-  return withRequestContext(ctx, async () => {
+  return watched(req, async (trace) => {
     const userId = await authUserId(req);
     if (userId instanceof NextResponse) return userId;
+    trace.userId = userId;
     const body = await readBody(req, Body);
     if (!body) return apiError('INVALID_INPUT', 400);
     const data: {

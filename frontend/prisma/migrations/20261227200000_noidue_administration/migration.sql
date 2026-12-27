@@ -11,7 +11,6 @@ CREATE TABLE "AdminProfile" (
     "totpLastStep" INTEGER,
     "tries" INTEGER NOT NULL DEFAULT 0,
     "triesSince" TIMESTAMP(3),
-    "notifyPush" BOOLEAN NOT NULL DEFAULT false,
     "notifyMail" BOOLEAN NOT NULL DEFAULT false,
     "notifyLevel" TEXT NOT NULL DEFAULT 'WARN',
     "lang" TEXT NOT NULL DEFAULT 'fr',
@@ -84,6 +83,14 @@ CREATE TABLE "Heartbeat" (
 );
 
 -- CreateTable
+CREATE TABLE "AppReport" (
+    "id" TEXT NOT NULL,
+    "at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "AppReport_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "Coupon" (
     "id" TEXT NOT NULL,
     "code" TEXT NOT NULL,
@@ -134,6 +141,9 @@ CREATE INDEX "AdminAlert_doneAt_lastAt_idx" ON "AdminAlert"("doneAt", "lastAt");
 
 -- CreateIndex
 CREATE INDEX "DailyCounter_name_day_idx" ON "DailyCounter"("name", "day");
+
+-- CreateIndex
+CREATE INDEX "AppReport_at_idx" ON "AppReport"("at");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Coupon_code_key" ON "Coupon"("code");

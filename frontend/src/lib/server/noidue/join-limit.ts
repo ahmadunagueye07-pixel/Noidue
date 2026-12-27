@@ -1,7 +1,7 @@
 // Anti-devinette des codes d'invitation : au plus 10 essais par compte et
 // 30 par adresse IP toutes les 15 minutes. Un essai réussi est remboursé.
 // L'aperçu public d'une invitation a son propre compteur : 30 par IP. La porte
-// d'essai de l'administration aussi : 10 par IP.
+// d'essai de l'administration aussi : 10 par IP ; et le rapport de l'app : 120.
 import 'server-only';
 import type { NextRequest } from 'next/server';
 import { log } from '@/lib/server/observability/log';
@@ -62,6 +62,18 @@ export async function takeInvitePreview(
 ): Promise<{ limited: boolean }> {
   const hit = await s.increment(`ip:${clientIp(req)}`);
   return { limited: hit.totalHits > JOIN_MAX_PER_IP };
+}
+
+/** Many phones share the address of their operator; each writes rarely. */
+const APP_REPORTS_PER_IP = 120;
+
+/** The report of the app (openings, crashes): it comes without an account. */
+export async function takeAppReport(
+  req: NextRequest,
+  s: RateLimitStore = store('rl:noidue:health:'),
+): Promise<{ limited: boolean }> {
+  const hit = await s.increment(`ip:${clientIp(req)}`);
+  return { limited: hit.totalHits > APP_REPORTS_PER_IP };
 }
 
 /** The test door of the administration: 10 tries per IP per 15 minutes. */

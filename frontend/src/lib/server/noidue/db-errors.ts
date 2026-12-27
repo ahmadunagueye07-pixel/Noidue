@@ -25,3 +25,12 @@ export function isGone(err: unknown): boolean {
   const code = known(err);
   return code === 'P2025' || code === 'P2003' || sqlState(err) === '23503';
 }
+
+const NO_ANSWER = new Set(['P1000', 'P1001', 'P1002', 'P1008', 'P1010', 'P1017', 'P2024']);
+
+/** The database does not answer, or has no room left to answer. */
+export function databaseDown(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  if (err.name === 'PrismaClientInitializationError') return true;
+  return NO_ANSWER.has(String((err as { code?: unknown }).code));
+}

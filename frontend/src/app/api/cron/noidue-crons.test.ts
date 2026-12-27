@@ -28,7 +28,16 @@ const refreshCounters = vi.fn(async () => {
   calls.push('counters');
 });
 vi.mock('@/lib/server/noidue/account', () => ({ purgeClosedCouples: vi.fn(async () => 0) }));
-vi.mock('@/lib/server/noidue/admin/counters', () => ({ refreshCounters }));
+const beat = vi.fn(async (job: string) => {
+  calls.push(`beat ${job}`);
+});
+const notifyAdmins = vi.fn(async () => {
+  calls.push('notify');
+});
+vi.mock('@/lib/server/noidue/admin/counters', () => ({ refreshCounters, bump: vi.fn() }));
+vi.mock('@/lib/server/noidue/admin/alerts', () => ({ noteAlert: vi.fn() }));
+vi.mock('@/lib/server/noidue/admin/heartbeat', () => ({ beat, checkClocks: vi.fn() }));
+vi.mock('@/lib/server/noidue/admin/notify', () => ({ notifyAdmins }));
 vi.mock('@/lib/server/noidue/memories', () => ({ purgeExpiredUploads }));
 vi.mock('@/lib/server/noidue/couple-dates', () => ({ runDatesTick }));
 vi.mock('@/lib/server/noidue/once', () => ({ purgeOldMarks }));
@@ -79,8 +88,16 @@ describe('Noidue crons', () => {
     expect(drainPushJobs).toHaveBeenCalled();
     // The eve reminders are queued before the drain, so they leave in the same
     // run; notifications go out before the (slower) file deletions, and the
-    // numbers of the administration come last.
-    expect(calls).toEqual(['dates', 'push', 'files', 'counters']);
+    // numbers of the administration come last. The clock has struck once the
+    // notifications have left, whatever happens to the rest.
+    expect(calls).toEqual(['dates', 'push', 'beat evening', 'files', 'counters']);
+  });
+
+  it('a clock that breaks before the notifications left has not struck', async () => {
+    const { GET } = await import('./couple-ritual/route');
+    drainPushJobs.mockRejectedValueOnce(new Error('boom'));
+    await expect(GET(req('couple-ritual', 'Bearer test-secret'))).rejects.toThrow('boom');
+    expect(beat).not.toHaveBeenCalled();
   });
 
   it('push-drain refuses a wrong secret and drains with the right one', async () => {
@@ -88,5 +105,7 @@ describe('Noidue crons', () => {
     expect((await GET(req('push-drain', 'Bearer nope'))).status).toBe(401);
     expect((await POST(req('push-drain', 'Bearer test-secret'))).status).toBe(200);
     expect(drainPushJobs).toHaveBeenCalledTimes(1);
+    // Then the alerts whose first message could not leave.
+    expect(calls).toEqual(['push', 'beat push', 'notify']);
   });
 });

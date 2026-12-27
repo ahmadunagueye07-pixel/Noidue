@@ -129,7 +129,7 @@ changement d'heure ; niveaux d'envoi ; une seule fois par alerte ; vecteur du
 RFC 8291 ; adresse d'appareil hors des services connus refusée ; rapport de
 l'app : bornes, texte libre refusé, compte jamais gardé.
 
-- [ ] Tests rouges, code, tests verts, commit
+- [x] Tests rouges, code, tests verts, commit
   `feat(admin): alertes, supervision et avertissement du porteur`
 
 ### T4 — Coupons et codes Premium bêta (serveur)

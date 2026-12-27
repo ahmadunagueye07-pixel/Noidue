@@ -4,10 +4,10 @@
 // stockage indisponible à ce moment-là ne laisse donc jamais de fichier
 // orphelin : on réessaie au passage suivant.
 import 'server-only';
-import { after } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { createLogger } from '@/lib/server/logger';
 import { prisma } from '@/lib/server/prisma';
+import { later } from './later';
 import { couplePrefix, storage } from './storage';
 
 const log = createLogger();
@@ -94,15 +94,5 @@ export async function drainStoragePurges(
  * Outside a request (scripts, tests) it simply runs now, in the background.
  */
 export function drainSoon(): void {
-  const run = () =>
-    drainStoragePurges().then(
-      () => undefined,
-      (err: unknown) =>
-        log.warn('storage: drain failed', { error: err instanceof Error ? err.name : 'unknown' }),
-    );
-  try {
-    after(run);
-  } catch {
-    void run();
-  }
+  later('storage: drain', () => drainStoragePurges());
 }

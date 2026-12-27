@@ -1,5 +1,9 @@
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
+
+vi.mock('./admin/alerts', () => ({ noteAlert: vi.fn(async () => undefined) }));
+
+import { noteAlert } from './admin/alerts';
 import { createCouple, joinCouple, updateSettings } from './couple';
 import { addDays } from './day';
 import { sealAnswer, buildToday } from './ritual';
@@ -362,6 +366,134 @@ describeDb('drainPushJobs', () => {
     const job = await testDb.pushJob.findUniqueOrThrow({ where: { dedupeKey: 'k3' } });
     expect(job.status).toBe('DEAD');
     expect(job.attempts).toBe(5);
+  });
+});
+
+describeDb('the time the evening question was meant to leave', () => {
+  const due = async (day: string) => {
+    const jobs = await testDb.pushJob.findMany({ where: { kind: 'ritual' } });
+    return jobs.filter((j) => j.dedupeKey.includes(day)).map((j) => j.dueAt?.toISOString());
+  };
+
+  it('is the time of the couple, however late the clock comes by', async () => {
+    await pair(rome('10:00'));
+    await runRitualTick({ now: rome('20:44') });
+    expect(await due('2026-12-15')).toEqual(Array(2).fill('2026-12-15T19:30:00.000Z'));
+  });
+
+  it('follows the clocks when they change', async () => {
+    await pair(new Date('2027-03-27T10:00:00+01:00'));
+    await runRitualTick({ now: new Date('2027-03-28T20:31:00+02:00') });
+    expect(await due('2027-03-28')).toEqual(Array(2).fill('2027-03-28T18:30:00.000Z'));
+  });
+
+  it('a couple who meets after its time: from the moment they are two', async () => {
+    await pair(rome('21:12'));
+    await runRitualTick({ now: rome('21:15') });
+    expect(await due('2026-12-15')).toEqual(Array(2).fill('2026-12-15T20:12:00.000Z'));
+  });
+
+  it('only the evening question has one', async () => {
+    const { g } = await pair(rome('10:00'));
+    await sealAnswer(
+      g,
+      { day: '2026-12-15', text: 'ciao', clientId: crypto.randomUUID() },
+      rome('20:45'),
+    ).catch(() => undefined);
+    await testDb.user.update({ where: { id: g }, data: { morningMoodTime: '08:00' } });
+    await runMorningTick({ now: rome('08:01', '2026-12-16') });
+    const others = await testDb.pushJob.findMany({ where: { kind: { not: 'ritual' } } });
+    expect(others.length).toBeGreaterThan(0);
+    expect(others.every((j) => j.dueAt === null)).toBe(true);
+  });
+});
+
+describeDb('what goes wrong on the way is told to the owner', () => {
+  beforeEach(() => vi.mocked(noteAlert).mockClear());
+  const told = () => vi.mocked(noteAlert).mock.calls;
+
+  it('on time, or a few minutes late: nothing', async () => {
+    await pair(rome('10:00'));
+    await runRitualTick({ now: rome('20:35') });
+    await drainPushJobs({ fetch: expoEcho(), now: rome('20:35') });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(told()).toEqual([]);
+  });
+
+  it('more than five minutes late: how long, for whom', async () => {
+    const one = await pair(rome('10:00'));
+    const two = await pair(rome('10:00'), '20:30', ['Sara', 'Luca']);
+    await runRitualTick({ now: rome('20:36') });
+    const now = rome('20:41');
+    await drainPushJobs({ fetch: expoEcho(), now });
+    await vi.waitFor(() => expect(told()).toHaveLength(1));
+    expect(told()[0]).toEqual([
+      'late',
+      { minutes: 11 },
+      { coupleIds: expect.arrayContaining([one.id, two.id]), times: 4, now },
+    ]);
+  });
+
+  it('a phone without notifications is never late', async () => {
+    await pair(rome('10:00'));
+    await testDb.user.updateMany({ data: { pushToken: null } });
+    await runRitualTick({ now: rome('20:50') });
+    await drainPushJobs({ fetch: expoEcho(), now: rome('20:50') });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(told()).toEqual([]);
+  });
+
+  it('Expo does not answer: why, in one word of ours', async () => {
+    const reasons: [() => Promise<Response>, string][] = [
+      [() => Promise.resolve(new Response('<html>Giulia</html>', { status: 502 })), 'HTTP_502'],
+      [() => Promise.reject(new DOMException('slow', 'TimeoutError')), 'TIMEOUT'],
+      [() => Promise.reject(new TypeError('fetch failed')), 'NETWORK'],
+      [() => Promise.resolve(new Response('<html>Giulia</html>')), 'BAD_ANSWER'],
+    ];
+    await pair(rome('10:00'));
+    await runRitualTick({ now: rome('20:31') });
+    for (const [answer, code] of reasons) {
+      vi.mocked(noteAlert).mockClear();
+      await testDb.pushJob.updateMany({ data: { status: 'PENDING', attempts: 0 } });
+      const now = rome('20:32');
+      await testDb.pushJob.updateMany({ data: { scheduledAt: now } });
+      await drainPushJobs({ fetch: vi.fn(answer), now });
+      await vi.waitFor(() => expect(told()).toHaveLength(1));
+      expect(told()[0]).toEqual(['push', { code }, { times: 2, now }]);
+    }
+  });
+
+  it('Expo refuses one notification of the two', async () => {
+    await pair(rome('10:00'));
+    await runRitualTick({ now: rome('20:31') });
+    const fetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            data: [
+              { status: 'ok' },
+              { status: 'error', message: 'Giulia…', details: { error: 'InvalidCredentials' } },
+            ],
+          }),
+        ),
+    );
+    const now = rome('20:32');
+    await drainPushJobs({ fetch, now });
+    await vi.waitFor(() => expect(told()).toHaveLength(1));
+    expect(told()[0]).toEqual(['push', { code: 'InvalidCredentials' }, { times: 1, now }]);
+  });
+
+  it('given up after five tries: said once, as lost', async () => {
+    await pair(rome('10:00'));
+    await runRitualTick({ now: rome('20:31') });
+    await testDb.pushJob.updateMany({ data: { attempts: 4 } });
+    const now = rome('20:32');
+    await drainPushJobs({ fetch: vi.fn(() => Promise.reject(new TypeError('fetch failed'))), now });
+    await vi.waitFor(() => expect(told()).toHaveLength(2));
+    expect(told()).toEqual([
+      ['push', { code: 'NETWORK' }, { times: 2, now }],
+      ['lost', {}, { times: 2, now }],
+    ]);
   });
 });
 

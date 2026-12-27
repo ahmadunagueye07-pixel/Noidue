@@ -32,7 +32,7 @@ if (url) {
   beforeEach(async () => {
     await testDb.$executeRawUnsafe(
       // The first ones have no foreign key: CASCADE does not reach them.
-      'TRUNCATE "AdminAlert", "DailyCounter", "Heartbeat", "Coupon", "PremiumCode", "StoragePurge", "MediaUpload", "PushJob", "DayRecord", "Mood", "Answer", "DailyQuestion", "ProjectStep", "LifeProject", "CoupleMember", "Couple", "OAuthAccount", "User" CASCADE',
+      'TRUNCATE "AdminAlert", "AppReport", "DailyCounter", "Heartbeat", "Coupon", "PremiumCode", "StoragePurge", "MediaUpload", "PushJob", "DayRecord", "Mood", "Answer", "DailyQuestion", "ProjectStep", "LifeProject", "CoupleMember", "Couple", "OAuthAccount", "User" CASCADE',
     );
   });
   afterAll(async () => {

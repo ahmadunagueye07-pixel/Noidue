@@ -6,7 +6,8 @@
 // traitées depuis plus de 30 jours, et des marques d'ajout de plus de deux
 // jours ; envoi immédiat de la file ; puis les fichiers à effacer (envois
 // abandonnés, souvenirs, espaces supprimés) ; enfin le relevé des compteurs
-// anonymes de l'administration.
+// anonymes de l'administration. Son passage est noté : si elle s'arrête,
+// l'administration le dit (admin/heartbeat.ts).
 // Vercel Cron appelle en GET ; POST accepté pour les appels manuels.
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,9 +18,10 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { verifyCronSecret } from '@/lib/server/cron/auth';
 import { withLease } from '@/lib/server/leader-lease';
 import { redis } from '@/lib/server/redis';
-import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { purgeClosedCouples } from '@/lib/server/noidue/account';
 import { refreshCounters } from '@/lib/server/noidue/admin/counters';
+import { beat } from '@/lib/server/noidue/admin/heartbeat';
+import { watched } from '@/lib/server/noidue/admin/watch';
 import { runDatesTick } from '@/lib/server/noidue/couple-dates';
 import { purgeExpiredUploads } from '@/lib/server/noidue/memories';
 import { purgeOldMarks } from '@/lib/server/noidue/once';
@@ -36,8 +38,7 @@ const LEASE_TTL_MS = 120_000;
 async function handle(req: NextRequest): Promise<NextResponse> {
   const fail = verifyCronSecret(req);
   if (fail) return fail;
-  const ctx = makeRequestContext(req.headers);
-  return withRequestContext(ctx, async () => {
+  return watched(req, async () => {
     let result = {
       ritual: 0,
       reminder: 0,
@@ -59,6 +60,7 @@ async function handle(req: NextRequest): Promise<NextResponse> {
       const forgotten = (await purgeOldPushJobs()) + (await purgeOldMarks());
       const uploads = await purgeExpiredUploads();
       const drain = await drainPushJobs();
+      await beat('evening');
       // Deleting files can wait, notifications cannot.
       const files = await drainStoragePurges();
       await refreshCounters();

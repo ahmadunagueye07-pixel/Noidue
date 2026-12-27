@@ -35,8 +35,10 @@ export async function sentBefore(
 }
 
 export async function purgeOldMarks(now = new Date()): Promise<number> {
-  const r = await prisma.clientWrite.deleteMany({
-    where: { createdAt: { lt: new Date(now.getTime() - KEEP_MS) } },
-  });
-  return r.count;
+  const old = { lt: new Date(now.getTime() - KEEP_MS) };
+  const [writes, reports] = await Promise.all([
+    prisma.clientWrite.deleteMany({ where: { createdAt: old } }),
+    prisma.appReport.deleteMany({ where: { at: old } }),
+  ]);
+  return writes.count + reports.count;
 }

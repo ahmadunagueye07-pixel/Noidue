@@ -11,7 +11,11 @@ vi.mock('@/lib/server/noidue/mobile-auth', async () => {
   return { ...actual, verifyIdToken: vi.fn() };
 });
 
+vi.mock('@/lib/server/noidue/admin/alerts', () => ({ noteAlert: vi.fn(async () => undefined) }));
+vi.mock('@/lib/server/noidue/admin/counters', () => ({ bump: vi.fn(async () => undefined) }));
+
 import { acquireRefreshLock } from '@/lib/server/auth/refresh-lock';
+import { noteAlert } from '@/lib/server/noidue/admin/alerts';
 import { createRefreshToken, verifyToken } from '@/lib/server/auth';
 import { exchangeAppleCode } from '@/lib/server/noidue/apple-revoke';
 import { MobileAuthError, verifyIdToken } from '@/lib/server/noidue/mobile-auth';
@@ -43,6 +47,19 @@ beforeEach(() => {
 });
 
 describe('POST /api/mobile/auth/apple|google', () => {
+  it('the keys of Google do not answer: 503, and the owner is told; a wrong token: 401, no one is', async () => {
+    vi.mocked(noteAlert).mockClear();
+    vi.mocked(verifyIdToken).mockRejectedValueOnce(new MobileAuthError('INVALID_TOKEN'));
+    expect((await google(req('google', { idToken: 'tok' }))).status).toBe(401);
+    vi.mocked(verifyIdToken).mockRejectedValueOnce(new MobileAuthError('PROVIDER_UNAVAILABLE'));
+    const res = await google(req('google', { idToken: 'tok' }));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: 'PROVIDER_UNAVAILABLE' });
+    await vi.waitFor(() =>
+      expect(noteAlert).toHaveBeenCalledExactlyOnceWith('provider', { provider: 'google' }, {}),
+    );
+  });
+
   it('returns a session for a valid Apple token', async () => {
     vi.mocked(verifyIdToken).mockResolvedValue({
       sub: 'a1',

@@ -9,15 +9,14 @@ import { z } from 'zod';
 import { verifyRefreshToken } from '@/lib/server/auth';
 import { acquireRefreshLock } from '@/lib/server/auth/refresh-lock';
 import { prisma } from '@/lib/server/prisma';
-import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
+import { watched } from '@/lib/server/noidue/admin/watch';
 import { apiError, readBody } from '@/lib/server/noidue/http';
 import { MobileAuthError, issueSession } from '@/lib/server/noidue/mobile-auth';
 
 const Body = z.object({ refreshToken: z.string().min(1).max(4096) });
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const ctx = makeRequestContext(req.headers);
-  return withRequestContext(ctx, async () => {
+  return watched(req, async () => {
     const body = await readBody(req, Body);
     if (!body) return apiError('INVALID_INPUT', 400);
     const payload = await verifyRefreshToken(body.refreshToken);

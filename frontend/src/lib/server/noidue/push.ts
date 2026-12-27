@@ -195,6 +195,8 @@ export interface EnqueuePushInput {
    * queued under an injected clock is due under that same clock.
    */
   scheduledAt: Date;
+  /** The evening question only: when it was meant to leave (scheduledAt moves). */
+  dueAt?: Date;
 }
 
 type PushTx = Pick<Prisma.TransactionClient, 'pushJob'>;
@@ -219,6 +221,7 @@ export async function enqueuePush(tx: PushTx, input: EnqueuePushInput): Promise<
         body: fill(copy.body),
         data: { kind: input.kind, screen: TARGET[input.kind] },
         scheduledAt: input.scheduledAt,
+        dueAt: input.dueAt ?? null,
       },
     ],
     skipDuplicates: true,

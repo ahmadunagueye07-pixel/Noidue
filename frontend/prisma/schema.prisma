@@ -769,7 +769,6 @@ model AdminProfile {
   totpLastStep Int? // dernier pas de 30 s accepté : un code ne sert qu'une fois
   tries        Int       @default(0) // codes essayés depuis triesSince
   triesSince   DateTime?
-  notifyPush   Boolean   @default(false)
   notifyMail   Boolean   @default(false)
   notifyLevel  String    @default("WARN") // CRIT | WARN | ALL
   lang         String    @default("fr") // fr | it : la langue des messages envoyés
@@ -842,6 +841,15 @@ model DailyCounter {
 model Heartbeat {
   name String   @id
   at   DateTime
+}
+
+/// Rapport de l'app déjà compté : renvoyé (réponse perdue en route), il ne
+/// compte pas deux fois. Rien d'autre, et effacé au bout de deux jours.
+model AppReport {
+  id String   @id
+  at DateTime
+
+  @@index([at])
 }
 
 /// Un coupon de réduction (production). `uses` avance avec les achats (tranche 7).

@@ -8,7 +8,7 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/server/prisma';
-import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
+import { watched } from '@/lib/server/noidue/admin/watch';
 import { devLogin, testCodeMatches } from '@/lib/server/noidue/dev-login';
 import { apiError, readBody } from '@/lib/server/noidue/http';
 import { issueSession } from '@/lib/server/noidue/mobile-auth';
@@ -21,8 +21,7 @@ const Body = z.object({
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const mode = devLogin();
   if (mode.kind === 'off') return apiError('NOT_FOUND', 404);
-  const ctx = makeRequestContext(req.headers);
-  return withRequestContext(ctx, async () => {
+  return watched(req, async () => {
     const body = await readBody(req, Body);
     if (!body) return apiError('INVALID_INPUT', 400);
     if (mode.kind === 'code' && !testCodeMatches(mode.code, body.code)) {

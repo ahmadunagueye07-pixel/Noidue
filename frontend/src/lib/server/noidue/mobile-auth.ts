@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client';
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import { createAccessToken, createRefreshToken } from '@/lib/server/auth';
 import { prisma } from '@/lib/server/prisma';
+import { keysUnreachable } from './provider-keys';
 
 export type MobileProvider = 'apple' | 'google';
 
@@ -27,7 +28,8 @@ export type MobileAuthErrorCode =
   | 'INVALID_TOKEN'
   | 'PROVIDER_NOT_CONFIGURED'
   | 'EMAIL_NOT_VERIFIED'
-  | 'ACCOUNT_SUSPENDED';
+  | 'ACCOUNT_SUSPENDED'
+  | 'PROVIDER_UNAVAILABLE';
 
 export class MobileAuthError extends Error {
   constructor(public readonly code: MobileAuthErrorCode) {
@@ -80,8 +82,8 @@ export async function verifyIdToken(
       issuer: [...cfg.issuer],
       audience,
     }));
-  } catch {
-    throw new MobileAuthError('INVALID_TOKEN');
+  } catch (err) {
+    throw new MobileAuthError(keysUnreachable(err) ? 'PROVIDER_UNAVAILABLE' : 'INVALID_TOKEN');
   }
   const sub = payload.sub;
   const email = payload.email;

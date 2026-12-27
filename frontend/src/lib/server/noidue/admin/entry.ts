@@ -22,13 +22,18 @@ export function testDoor(env: Env = process.env): DevLogin {
   return { kind: 'code', code };
 }
 
-export function isAdminEmail(email: string, env: Env = process.env): boolean {
-  const given = email.trim().toLowerCase();
-  if (!given) return false;
-  if (given === TEST_ADMIN_EMAIL) return testDoor(env).kind !== 'off';
+/** The owners, as written in the settings of the server. */
+export function adminEmails(env: Env = process.env): string[] {
   return (env.NOIDUE_ADMIN_EMAILS ?? '')
     .split(',')
-    .some((listed) => listed.trim().toLowerCase() === given);
+    .map((listed) => listed.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+export function isAdminEmail(email: string, env: Env = process.env): boolean {
+  const given = email.trim().toLowerCase();
+  if (given === TEST_ADMIN_EMAIL) return testDoor(env).kind !== 'off';
+  return adminEmails(env).includes(given);
 }
 
 /** Without the key that encrypts the second step, nobody enters. */

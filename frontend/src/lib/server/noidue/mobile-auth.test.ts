@@ -1,7 +1,14 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Prisma } from '@prisma/client';
 import { prismaMock } from '@/test-utils/prisma-mock';
-import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, type JWTVerifyGetKey } from 'jose';
+import {
+  SignJWT,
+  createLocalJWKSet,
+  errors,
+  exportJWK,
+  generateKeyPair,
+  type JWTVerifyGetKey,
+} from 'jose';
 import { verifyToken, verifyRefreshToken } from '@/lib/server/auth';
 import { MobileAuthError, signInMobile, verifyIdToken } from './mobile-auth';
 
@@ -75,6 +82,23 @@ describe('verifyIdToken', () => {
       email: 'marco@gmail.com',
       emailVerified: false,
       name: 'Marco',
+    });
+  });
+
+  it('the keys of the provider do not answer: a breakdown, not a wrong token', async () => {
+    const t = await token(
+      { email: 'x@y.it' },
+      { iss: 'https://accounts.google.com', aud: 'android-client' },
+    );
+    for (const cause of [new errors.JWKSTimeout(), new TypeError('fetch failed')]) {
+      const silent: JWTVerifyGetKey = () => Promise.reject(cause);
+      await expect(verifyIdToken('google', t, { jwks: silent })).rejects.toMatchObject({
+        code: 'PROVIDER_UNAVAILABLE',
+      });
+    }
+    const unknownKey: JWTVerifyGetKey = () => Promise.reject(new errors.JWKSNoMatchingKey());
+    await expect(verifyIdToken('google', t, { jwks: unknownKey })).rejects.toMatchObject({
+      code: 'INVALID_TOKEN',
     });
   });
 

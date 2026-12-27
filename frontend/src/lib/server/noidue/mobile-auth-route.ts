@@ -2,8 +2,8 @@
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
-import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { prisma } from '@/lib/server/prisma';
+import { watched } from './admin/watch';
 import { exchangeAppleCode } from './apple-revoke';
 import { apiError, readBody } from './http';
 import { MobileAuthError, signInMobile, verifyIdToken, type MobileProvider } from './mobile-auth';
@@ -20,6 +20,7 @@ const STATUS: Record<MobileAuthError['code'], number> = {
   PROVIDER_NOT_CONFIGURED: 404,
   EMAIL_NOT_VERIFIED: 403,
   ACCOUNT_SUSPENDED: 403,
+  PROVIDER_UNAVAILABLE: 503,
 };
 
 /** Best effort: a sign-in never fails because Apple's token endpoint did. */
@@ -31,8 +32,7 @@ async function keepAppleToken(userId: string, code: string): Promise<void> {
 
 export function providerSignIn(provider: MobileProvider) {
   return async function POST(req: NextRequest): Promise<NextResponse> {
-    const ctx = makeRequestContext(req.headers);
-    return withRequestContext(ctx, async () => {
+    return watched(req, async () => {
       const body = await readBody(req, Body);
       if (!body) return apiError('INVALID_INPUT', 400);
       try {

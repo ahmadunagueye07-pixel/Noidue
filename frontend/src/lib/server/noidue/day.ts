@@ -26,6 +26,20 @@ export function localTime(now: Date, timeZone: string): string {
   return `${p.hour}:${p.minute}`;
 }
 
+/** The instant when the clocks of `timeZone` show `hhmm` on `day`. */
+export function instantAt(day: string, hhmm: string, timeZone: string): Date {
+  const wanted = Date.parse(`${day}T${hhmm}:00Z`);
+  let at = wanted;
+  // Twice: on the night when the clocks change, the first correction can land
+  // on the other side of the change.
+  for (let i = 0; i < 2; i++) {
+    const now = new Date(at);
+    const shown = Date.parse(`${coupleDay(now, timeZone)}T${localTime(now, timeZone)}:00Z`);
+    at += wanted - shown;
+  }
+  return new Date(at);
+}
+
 /** Calendar day before `day` (`YYYY-MM-DD`). */
 export function previousDay(day: string): string {
   return addDays(day, -1);

@@ -3,8 +3,10 @@ import 'server-only';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/server/prisma';
 import { createLogger } from '@/lib/server/logger';
+import { noteAlert } from './admin/alerts';
 import { LATEST_RITUAL } from './couple';
-import { coupleDay, localTime } from './day';
+import { coupleDay, instantAt, localTime } from './day';
+import { later } from './later';
 import { enqueuePush, ritualCopy } from './push';
 import { PAUSE_AFTER, callsTonight, daysAway, inTheHabit, lastSigns } from './rhythm';
 import { ensureQuestion } from './ritual';
@@ -20,6 +22,8 @@ const REMINDER_GAP_MIN = 60;
 const QUIET_FROM = LATEST_RITUAL;
 /** The morning weather push may leave within an hour of the chosen time. */
 const MORNING_WINDOW_MIN = 60;
+/** From this delay on, the owner is told that the evening question was late. */
+const LATE_MS = 5 * 60_000;
 
 export interface DrainDeps {
   fetch?: typeof fetch;
@@ -40,6 +44,28 @@ interface ClaimedJob {
   body: string;
   data: Prisma.JsonValue;
   attempts: number;
+  dedupeKey: string;
+  dueAt: Date | null;
+}
+
+class ExpoHttpError extends Error {
+  constructor(readonly status: number) {
+    super(`expo http ${status}`);
+  }
+}
+
+/** Why Expo took nothing, in one word of ours: its own text is never kept. */
+function sendFailure(err: unknown): string {
+  if (err instanceof ExpoHttpError) return `HTTP_${err.status}`;
+  const name = err instanceof Error ? err.name : '';
+  if (name === 'TimeoutError' || name === 'AbortError') return 'TIMEOUT';
+  return name === 'SyntaxError' ? 'BAD_ANSWER' : 'NETWORK';
+}
+
+/** Why Expo refused one notification (« InvalidCredentials »). */
+function refusal(ticket: ExpoTicket | undefined): string {
+  const code = ticket?.details?.error;
+  return typeof code === 'string' && /^[A-Za-z]{1,60}$/.test(code) ? code : 'NO_TICKET';
 }
 
 /**
@@ -114,7 +140,7 @@ export async function drainPushJobs(
       LIMIT ${limit}::int
       FOR UPDATE SKIP LOCKED
     )
-    RETURNING "id", "userId", "kind", "title", "body", "data", "attempts"`;
+    RETURNING "id", "userId", "kind", "title", "body", "data", "attempts", "dedupeKey", "dueAt"`;
   if (jobs.length === 0) return { sent: 0, failed: 0, dead: 0 };
   const users = await prisma.user.findMany({
     where: { id: { in: [...new Set(jobs.map((j) => j.userId))] } },
@@ -182,18 +208,23 @@ export async function drainPushJobs(
         })),
       ),
     });
-    if (!res.ok) throw new Error(`expo http ${res.status}`);
+    if (!res.ok) throw new ExpoHttpError(res.status);
     tickets = ((await res.json()) as { data?: ExpoTicket[] }).data ?? [];
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    for (const j of withToken) await fail(j, message);
+    const code = sendFailure(err);
+    for (const j of withToken) await fail(j, code);
+    tellOwner({ refused: new Map([[code, withToken.length]]), dead, late: [], now });
     return { sent, failed, dead };
   }
+
+  const refused = new Map<string, number>();
+  const late: ClaimedJob[] = [];
 
   for (const [i, job] of withToken.entries()) {
     const t = tickets[i];
     if (t?.status === 'ok') {
       sent++;
+      if (job.dueAt && now.getTime() - job.dueAt.getTime() > LATE_MS) late.push(job);
       await prisma.pushJob.update({
         where: { id: job.id },
         data: { status: 'SENT', sentAt: now, lastError: null },
@@ -206,10 +237,40 @@ export async function drainPushJobs(
         data: { status: 'SENT', sentAt: now, lastError: 'DeviceNotRegistered' },
       });
     } else {
-      await fail(job, t?.details?.error ?? 'NO_TICKET');
+      const code = refusal(t);
+      refused.set(code, (refused.get(code) ?? 0) + 1);
+      await fail(job, code);
     }
   }
+  tellOwner({ refused, dead, late, now });
   return { sent, failed, dead };
+}
+
+/** What went wrong on the way becomes an alert, once the answer has left. */
+function tellOwner(o: {
+  refused: Map<string, number>;
+  dead: number;
+  late: ClaimedJob[];
+  now: Date;
+}): void {
+  const { refused, dead, late, now } = o;
+  if (refused.size === 0 && dead === 0 && late.length === 0) return;
+  later('push: alerts', async () => {
+    for (const [code, times] of refused) await noteAlert('push', { code }, { times, now });
+    if (dead > 0) await noteAlert('lost', {}, { times: dead, now });
+    if (late.length === 0) return;
+    const waited = Math.max(...late.map((j) => now.getTime() - j.dueAt!.getTime()));
+    await noteAlert(
+      'late',
+      { minutes: Math.floor(waited / 60_000) },
+      {
+        // « ritual:<couple>:<day>:<person> » (ritualKey, below)
+        coupleIds: [...new Set(late.map((j) => j.dedupeKey.split(':')[1]!))],
+        times: late.length,
+        now,
+      },
+    );
+  });
 }
 
 /**
@@ -296,6 +357,13 @@ export async function runRitualTick(
         (m) => !begun.has(c.id) && !sent.has(ritualKey(c.id, m.userId)) && callsTonight(away(m)),
       );
       if (todo.length > 0) await ensureQuestion(c.id, day);
+      // For a couple who met after its own time: the moment they were two.
+      const dueAt = new Date(
+        Math.max(
+          instantAt(day, effectiveRitualTime(c, day), timezone).getTime(),
+          ...c.members.map((m) => m.joinedAt.getTime()),
+        ),
+      );
       for (const m of todo) {
         const nome = other(m.userId).user.firstName;
         await enqueuePush(prisma, {
@@ -305,6 +373,7 @@ export async function runRitualTick(
           nome,
           copy: ritualCopy(day, nome),
           scheduledAt: now,
+          dueAt,
         });
         ritual++;
       }

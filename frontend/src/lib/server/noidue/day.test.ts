@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, coupleDay, isCalendarDate, localTime, previousDay, weekStart } from './day';
+import {
+  addMonths,
+  coupleDay,
+  instantAt,
+  isCalendarDate,
+  localTime,
+  previousDay,
+  weekStart,
+} from './day';
 
 describe('coupleDay', () => {
   it('23:59 in Rome still belongs to the Rome day, not the UTC one', () => {
@@ -41,6 +49,24 @@ describe('addMonths', () => {
     expect(addMonths('2026-08-31', 6)).toBe('2027-02-28');
     expect(addMonths('2027-08-31', 6)).toBe('2028-02-29');
     expect(addMonths('2027-01-31', 3)).toBe('2027-04-30');
+  });
+});
+
+describe('instantAt', () => {
+  const at = (day: string, hhmm: string, zone = 'Europe/Rome') =>
+    instantAt(day, hhmm, zone).toISOString();
+  it('is when the clocks of the couple show that time, winter and summer', () => {
+    expect(at('2026-12-27', '20:30')).toBe('2026-12-27T19:30:00.000Z');
+    expect(at('2026-07-14', '20:30')).toBe('2026-07-14T18:30:00.000Z');
+    expect(at('2026-12-27', '20:30', 'America/New_York')).toBe('2026-12-28T01:30:00.000Z');
+    expect(at('2026-12-27', '00:10', 'Asia/Tokyo')).toBe('2026-12-26T15:10:00.000Z');
+  });
+  it('is right on the two nights when the clocks change', () => {
+    // Rome: 28 March 2027 (02:00 → 03:00), 31 October 2027 (03:00 → 02:00).
+    expect(at('2027-03-28', '00:30')).toBe('2027-03-27T23:30:00.000Z');
+    expect(at('2027-03-28', '20:30')).toBe('2027-03-28T18:30:00.000Z');
+    expect(at('2027-10-31', '00:30')).toBe('2027-10-30T22:30:00.000Z');
+    expect(at('2027-10-31', '20:30')).toBe('2027-10-31T19:30:00.000Z');
   });
 });
 

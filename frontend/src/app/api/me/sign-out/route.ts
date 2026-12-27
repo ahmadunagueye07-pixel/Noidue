@@ -7,14 +7,14 @@ export const runtime = 'nodejs';
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { prisma } from '@/lib/server/prisma';
-import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
+import { watched } from '@/lib/server/noidue/admin/watch';
 import { authUserId } from '@/lib/server/noidue/route-auth';
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const ctx = makeRequestContext(req.headers);
-  return withRequestContext(ctx, async () => {
+  return watched(req, async (trace) => {
     const userId = await authUserId(req);
     if (userId instanceof NextResponse) return userId;
+    trace.userId = userId;
     await prisma.user.updateMany({
       where: { id: userId },
       data: { pushToken: null, tokenVersion: { increment: 1 } },
