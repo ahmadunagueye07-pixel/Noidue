@@ -31,6 +31,7 @@ describeDb('dashboard: before anybody comes', () => {
       const d = await dashboardData(stage, NOW);
       expect(d).toMatchObject({
         stage,
+        day: TODAY,
         dayNumber: null,
         users: 0,
         alone: 0,

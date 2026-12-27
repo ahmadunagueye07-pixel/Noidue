@@ -7,7 +7,7 @@ vi.mock('./notify', () => ({
   mailWhenDown: vi.fn(async () => undefined),
 }));
 
-import { listAlerts, noteAlert, resolveAlert } from './alerts';
+import { listAlerts, noteAlert, openAlertCount, resolveAlert } from './alerts';
 import { mailWhenDown, notifyAdmins } from './notify';
 
 const NOW = new Date('2026-12-27T20:00:00Z');
@@ -172,6 +172,18 @@ describeDb('resolveAlert', () => {
       doneAt: later(1),
     });
     expect(await resolveAlert('nope', undefined, NOW)).toBe('unknown');
+  });
+});
+
+describeDb('openAlertCount', () => {
+  it('counts what is still open, for the menu', async () => {
+    expect(await openAlertCount()).toBe(0);
+    await noteAlert('media', { route: ROUTE, code: 'STORAGE_UNAVAILABLE' }, { now: NOW });
+    await noteAlert('media', { route: ROUTE, code: 'OTHER' }, { now: NOW });
+    const { open } = await listAlerts();
+    expect(await openAlertCount()).toBe(open.length);
+    await resolveAlert(open[0]!.id, undefined, later(1));
+    expect(await openAlertCount()).toBe(open.length - 1);
   });
 });
 

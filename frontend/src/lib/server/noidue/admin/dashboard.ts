@@ -36,6 +36,8 @@ export interface MonthReview {
 
 export interface DashboardData {
   stage: Stage;
+  /** Today, in Rome. */
+  day: string;
   /** 1 on the first day; null before it. */
   dayNumber: number | null;
   users: number;
@@ -166,6 +168,7 @@ export async function dashboardData(stage: Stage, now = new Date()): Promise<Das
 
   return {
     stage,
+    day: today,
     dayNumber,
     users,
     alone: Math.max(0, users - 2 * couples),

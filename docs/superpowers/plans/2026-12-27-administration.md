@@ -167,7 +167,7 @@ une fois ; Premium déjà actif : les mois s'ajoutent ; 31 août + 6 mois ;
 encore / en attente ; « — » et sa raison pour chaque chiffre absent ; aucun
 chiffre d'exemple de la maquette ; heure de Rome.
 
-- [ ] Tests rouges, code, tests verts, commit avec T6
+- [x] Tests rouges, code, tests verts, commit avec T6
 
 ### T6 — Les pages
 
@@ -181,7 +181,7 @@ chiffre d'exemple de la maquette ; heure de Rome.
 360 px sans défilement de côté, mouvement réduit, console sans erreur, CSP sans
 violation, session expirée pendant la lecture.
 
-- [ ] Pages, essais du navigateur, commit `feat(admin): pages de l'administration`
+- [x] Pages, essais du navigateur, commit `feat(admin): pages de l'administration`
 
 ### T7 — L'app
 

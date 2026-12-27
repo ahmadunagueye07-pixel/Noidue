@@ -2,7 +2,8 @@
 // seulement, session ouverte en deux pas, et trace d'audit.
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
-import { ADMIN_COOKIE, VIEW_COOKIE } from '@/lib/admin/cookies';
+import type { Lang } from '@/lib/admin/alert-texts';
+import { ADMIN_COOKIE, LANG_COOKIE, VIEW_COOKIE } from '@/lib/admin/cookies';
 import { logAdminAction } from '@/lib/server/admin/audit';
 import { verifyCsrf } from '@/lib/server/auth';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
@@ -102,6 +103,19 @@ export function keepCookie(
 ): NextResponse {
   res.cookies.set(name, value, { ...cookie(path), maxAge });
   return res;
+}
+
+/** A preference of this browser. */
+export const YEAR = 365 * 24 * 60 * 60;
+
+/** The pages speak this language, and so does what is sent to this person later. */
+export async function keepLang(
+  res: NextResponse,
+  lang: Lang,
+  userId: string | null,
+): Promise<NextResponse> {
+  if (userId) await prisma.adminProfile.update({ where: { userId }, data: { lang } });
+  return keepCookie(res, LANG_COOKIE, lang, YEAR);
 }
 
 /** The session ends on the server; the cookie only has to outlive it. */

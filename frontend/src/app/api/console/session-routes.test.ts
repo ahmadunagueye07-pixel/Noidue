@@ -109,6 +109,24 @@ describeDb('POST /api/console/session/verify', () => {
     expect(actions[0]).toMatchObject({ userAgent: 'Vitest' });
   });
 
+  it('keeps the language of the page, for the page and for what is sent later', async () => {
+    const enterIn = async (body: Record<string, string>) => {
+      const first = (await admit(OWNER))!;
+      const profile = await testDb.adminProfile.findFirst();
+      const secret = await proposedSecret(first);
+      const code = secret ? totpAt(secret, stepOf(new Date())) : 'unused';
+      const res = await verify(
+        fromBrowser('POST', '/api/console/session/verify', { code, ...body }, { token: first }),
+      );
+      return { res, before: profile?.lang };
+    };
+    const { res, before } = await enterIn({ lang: 'it' });
+    expect([res.status, before]).toEqual([200, 'fr']);
+    expect(res.cookies.get(LANG_COOKIE)?.value).toBe('it');
+    expect((await testDb.adminProfile.findFirstOrThrow()).lang).toBe('it');
+    expect((await enterIn({ lang: 'de' })).res.status).toBe(400);
+  });
+
   it('a wrong code, too many codes, no session: three different answers', async () => {
     const first = (await admit(OWNER))!;
     const wrong = await send(first, 'abcdef');

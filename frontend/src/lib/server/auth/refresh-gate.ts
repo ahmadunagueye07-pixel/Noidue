@@ -5,17 +5,17 @@ import { NextResponse, type NextRequest } from 'next/server';
 // The (15-min) access cookie can expire while a (7-day) refresh cookie is
 // still valid — typically when a tab sat unfocused or the laptop slept. The
 // (authed) layout calling /api/auth/me would 401 and the user would be kicked
-// to /login. This middleware catches that case BEFORE the page renders and
+// to /login. This gate catches that case BEFORE the page renders and
 // bounces the request through /api/auth/refresh-and-return, which mints fresh
 // cookies and 302s back to the original URL — invisible to the user.
 //
 // Protected paths are configured via AUTH_PROTECTED_PREFIXES (comma-separated,
 // e.g. "/dashboard,/account"). Empty by default — the API surface is the only
-// thing shipped, so out-of-the-box this middleware is a no-op.
+// thing shipped, so out-of-the-box this gate is a no-op.
 //
-// Edge runtime: no DB, no bcrypt, no Prisma. We only inspect cookies and
-// build redirects — the heavy lifting happens in /api/auth/refresh-and-return
-// (runtime=nodejs).
+// Called by src/proxy.ts, the one filter Next runs. We only inspect cookies
+// and build redirects: no DB, no bcrypt, no Prisma — the heavy lifting happens
+// in /api/auth/refresh-and-return.
 
 const COOKIE_PREFIX = process.env.COOKIE_PREFIX || 'app';
 const ACCESS_COOKIE = `${COOKIE_PREFIX}-token`;
@@ -31,7 +31,7 @@ function isAuthedPath(pathname: string): boolean {
   return AUTHED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-export function middleware(req: NextRequest): NextResponse {
+export function refreshGate(req: NextRequest): NextResponse {
   if (AUTHED_PREFIXES.length === 0) return NextResponse.next();
 
   const { pathname, search } = req.nextUrl;
@@ -53,7 +53,3 @@ export function middleware(req: NextRequest): NextResponse {
   url.search = `?next=${encodeURIComponent(target)}`;
   return NextResponse.redirect(url, 303);
 }
-
-export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|api/|.*\\..*).*)'],
-};

@@ -19,8 +19,10 @@ describe('the code of a coupon', () => {
       false,
     ]);
     expect(isCouponCode('AMORE-20')).toBe(false);
-    expect(typedCode(' amore 20! ')).toBe('AMORE20');
-    expect(typedCode('perché no')).toBe('PERCHNO');
+    // Letters stay as they are typed, so that the cursor does not jump: the
+    // field shows capitals, and capitals are sent.
+    expect(typedCode(' amore 20! ')).toBe('amore20');
+    expect(typedCode('Perché no')).toBe('Perchno');
     expect(typedCode('x'.repeat(30))).toHaveLength(16);
   });
 

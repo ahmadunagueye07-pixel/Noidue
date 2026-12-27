@@ -1,13 +1,14 @@
-// POST /api/console/session/verify — deuxième pas : le code à 6 chiffres.
+// POST /api/console/session/verify — deuxième pas : le code à 6 chiffres. La
+// langue de la page devient celle des notifications.
 export const runtime = 'nodejs';
 
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { audit, openRoute, tokenOf, withSession } from '@/lib/server/noidue/admin/route';
+import { audit, keepLang, openRoute, tokenOf, withSession } from '@/lib/server/noidue/admin/route';
 import { readSession, verifyCode } from '@/lib/server/noidue/admin/session';
 import { apiError, readBody } from '@/lib/server/noidue/http';
 
-const Body = z.object({ code: z.string().max(20) });
+const Body = z.object({ code: z.string().max(20), lang: z.enum(['fr', 'it']).optional() });
 
 export const POST = openRoute(async (req) => {
   const body = await readBody(req, Body);
@@ -22,5 +23,6 @@ export const POST = openRoute(async (req) => {
     return apiError(result.reason, result.reason === 'LOCKED' ? 429 : 401);
   }
   await audit(req, session.userId, result.firstKey ? 'console.first_key' : 'console.sign_in');
-  return withSession(NextResponse.json({ ok: true }), result.token);
+  const res = withSession(NextResponse.json({ ok: true }), result.token);
+  return body.lang ? keepLang(res, body.lang, session.userId) : res;
 });

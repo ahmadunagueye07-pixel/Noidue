@@ -16,12 +16,8 @@ export const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export const isCouponCode = (code: string): boolean => /^[A-Z0-9]{4,16}$/.test(code);
 
-/** What is being typed, as it will be kept. */
-export const typedCode = (raw: string): string =>
-  raw
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, MAX_CODE);
+/** What is being typed; it is kept in capitals. */
+export const typedCode = (raw: string): string => raw.replace(/[^A-Z0-9]/gi, '').slice(0, MAX_CODE);
 
 /** The number while it is being typed (empty, « 1 »…) is not yet a discount. */
 const sensible = (percent: number): number =>

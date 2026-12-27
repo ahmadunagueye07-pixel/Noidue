@@ -144,6 +144,10 @@ export async function listAlerts(): Promise<{ open: AlertView[]; done: AlertView
   };
 }
 
+/** The number beside « Supervision », in the menu. */
+export const openAlertCount = (): Promise<number> =>
+  prisma.adminAlert.count({ where: { doneAt: null } });
+
 /** Doing it twice changes nothing: the first note and the first time stay. */
 export async function resolveAlert(
   id: string,
