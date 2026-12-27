@@ -92,15 +92,18 @@ describe('il bollettino della domenica', () => {
 
   it('every possible week makes one or two clean sentences, without a reproach', () => {
     const skies = ['--', 'SF', 'PF', 'TT', 'PP', 'XX'];
+    // Each day under each sky, made once: there are 279 936 weeks to read.
+    const under = skies.map((e) => week(...Array<string>(7).fill(e)));
+    const later = addDays(MONDAY, 14);
     const seen = new Set<string>();
     for (let n = 0; n < skies.length ** 7; n++) {
       let rest = n;
-      const evenings = Array.from({ length: 7 }, () => {
-        const e = skies[rest % skies.length]!;
+      const days = Array.from({ length: 7 }, (_, i) => {
+        const day = under[rest % skies.length]![i]!;
         rest = Math.floor(rest / skies.length);
-        return e;
+        return day;
       });
-      seen.add(text(...evenings));
+      seen.add(bulletinOf(days, MONDAY, later).text);
     }
     expect(seen.size).toBeGreaterThan(100);
     const wrong = [...seen].filter(

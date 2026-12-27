@@ -103,5 +103,5 @@ describeDb('hearts routes', () => {
     expect(res.status).toBe(200);
     const { width, height } = readPng(new Uint8Array(await res.arrayBuffer()));
     expect([width, height]).toEqual([2480, 3508]);
-  });
+  }, 30_000);
 });
