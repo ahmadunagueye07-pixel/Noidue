@@ -373,6 +373,8 @@ export interface GameDTO {
 export interface GiochiDTO {
   day: string;
   premium: boolean;
+  /** Bought, or opened by a code; null for a free trial. */
+  premiumUntil: string | null;
   /** No game played yet: the first suggestion is « Quanto mi conosci ». */
   firstTime: boolean;
   playedToday: string[];

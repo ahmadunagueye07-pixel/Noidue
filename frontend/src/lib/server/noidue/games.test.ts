@@ -69,6 +69,7 @@ describeDb('giochi', () => {
     const v = await buildGiochi(g, MON);
     expect(v).toMatchObject({
       premium: false,
+      premiumUntil: null,
       firstTime: true,
       playedToday: [],
       hasCasaProject: true,

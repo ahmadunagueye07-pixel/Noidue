@@ -1,5 +1,6 @@
 // Anti-devinette des codes d'invitation : au plus 10 essais par compte et
 // 30 par adresse IP toutes les 15 minutes. Un essai réussi est remboursé.
+// Les codes Premium de la bêta suivent les mêmes limites, comptées à part.
 // L'aperçu public d'une invitation a son propre compteur : 30 par IP. La porte
 // d'essai de l'administration aussi : 10 par IP ; et le rapport de l'app : 120.
 import 'server-only';
@@ -54,6 +55,10 @@ export async function takeJoinAttempt(
     },
   };
 }
+
+/** « Hai un codice? »: same limits as the invitations, counted apart. */
+export const takeCodeTry = (req: NextRequest, userId: string): Promise<JoinAttempt> =>
+  takeJoinAttempt(req, userId, store('rl:noidue:code:'));
 
 /** Public invite preview: 30 looks per IP per 15 minutes. */
 export async function takeInvitePreview(

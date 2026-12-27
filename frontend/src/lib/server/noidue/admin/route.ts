@@ -2,24 +2,16 @@
 // seulement, session ouverte en deux pas, et trace d'audit.
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
-import { ADMIN_COOKIE } from '@/lib/admin/cookies';
+import { ADMIN_COOKIE, VIEW_COOKIE } from '@/lib/admin/cookies';
 import { logAdminAction } from '@/lib/server/admin/audit';
 import { verifyCsrf } from '@/lib/server/auth';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { prisma } from '@/lib/server/prisma';
 import type { RouteCtx } from '../couple-route';
 import { apiError } from '../http';
+import { AdminError } from './admin-error';
+import { stageOf, type Stage } from './entry';
 import { readSession, touchSession, type AdminSessionView } from './session';
-
-/** A refusal with a stable code, for the page to put into words. */
-export class AdminError extends Error {
-  constructor(
-    public readonly code: string,
-    public readonly status: number,
-  ) {
-    super(code);
-  }
-}
 
 type Params = object;
 type Route<P extends Params> = (req: NextRequest, ctx?: RouteCtx<P>) => Promise<NextResponse>;
@@ -82,6 +74,12 @@ export function adminRoute<P extends Params = Record<string, never>>(
     if (!READS.has(req.method)) await touchSession(token);
     return handler(req, session, params);
   });
+}
+
+/** Coupons belong to the production, Premium codes to the beta. */
+export function onlyIn(stage: Stage, req: NextRequest): void {
+  const view = req.cookies.get(VIEW_COOKIE)?.value;
+  if (stageOf(process.env, view).stage !== stage) throw new AdminError('WRONG_STAGE', 409);
 }
 
 export function tokenOf(req: NextRequest): string {

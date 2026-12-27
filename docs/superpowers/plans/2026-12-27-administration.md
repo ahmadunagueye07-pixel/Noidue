@@ -85,7 +85,7 @@ créé), nonce faux ; écriture sans en-tête ou d'une autre origine : 403 ; san
 session : 401 ; première étape seulement : 401 ; compte effacé dans l'app :
 session, clé et appareils effacés.
 
-- [ ] Migration, tests rouges, code, tests verts, commit
+- [x] Migration, tests rouges, code, tests verts, commit
   `feat(admin): porte de l'administration en deux étapes`
 
 ### T2 — Les compteurs et le tableau de bord (serveur)
@@ -103,7 +103,7 @@ jour ; relevé deux fois = mêmes chiffres ; projet créé avant, le lendemain, 
 jours après ; rétention ; passage à minuit et changement d'heure ; compte de
 l'administration exclu des utilisateurs.
 
-- [ ] Tests rouges, code, tests verts, commit
+- [x] Tests rouges, code, tests verts, commit
   `feat(admin): compteurs anonymes et tableau de bord`
 
 ### T3 — Les alertes et la supervision (serveur)
@@ -150,7 +150,7 @@ partenaires tapent le même code en même temps : un seul usage, Premium ajouté
 une fois ; Premium déjà actif : les mois s'ajoutent ; 31 août + 6 mois ;
 11e essai refusé.
 
-- [ ] Tests rouges, code, tests verts, commit
+- [x] Tests rouges, code, tests verts, commit
   `feat(admin): coupons et codes Premium bêta`
 
 ### T5 — Textes et vues (fonctions pures)

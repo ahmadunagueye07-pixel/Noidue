@@ -26,6 +26,9 @@ export function isGone(err: unknown): boolean {
   return code === 'P2025' || code === 'P2003' || sqlState(err) === '23503';
 }
 
+/** Somebody has already written the same unique value. */
+export const isDuplicate = (err: unknown): boolean => known(err) === 'P2002';
+
 const NO_ANSWER = new Set(['P1000', 'P1001', 'P1002', 'P1008', 'P1010', 'P1017', 'P2024']);
 
 /** The database does not answer, or has no room left to answer. */

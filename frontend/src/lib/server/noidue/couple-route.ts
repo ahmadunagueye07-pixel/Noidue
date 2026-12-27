@@ -5,6 +5,7 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { log } from '@/lib/server/observability/log';
 import { prisma } from '@/lib/server/prisma';
+import { PREMIUM_CODE_STATUS, PremiumCodeError } from './admin/premium-codes';
 import { watched, type Trace } from './admin/watch';
 import { COUPLE_ERROR_STATUS, CoupleError } from './couple';
 import { isConflict, isGone } from './db-errors';
@@ -41,6 +42,8 @@ export function coupleRoute<P extends object = Record<string, never>>(
         if (err instanceof GameError) return apiError(err.code, GAME_ERROR_STATUS[err.code]);
         if (err instanceof MediaError) return apiError(err.code, MEDIA_ERROR_STATUS[err.code]);
         if (err instanceof GardenError) return apiError(err.code, GARDEN_ERROR_STATUS[err.code]);
+        if (err instanceof PremiumCodeError)
+          return apiError(err.code, PREMIUM_CODE_STATUS[err.code]);
         // It went away while it was being written on: my partner erased their
         // account, or deleted the same thing. The answer is the one of a
         // moment later, not a technical error.

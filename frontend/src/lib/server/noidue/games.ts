@@ -32,6 +32,8 @@ async function giochiFor(ctx: CoupleContext, now: Date): Promise<GiochiDTO> {
   return {
     day,
     premium,
+    premiumUntil:
+      couple.premiumUntil && couple.premiumUntil > now ? couple.premiumUntil.toISOString() : null,
     firstTime: !anyPlay,
     playedToday: played.map((p) => p.gameId),
     hasCasaProject: !!casa,
