@@ -36,7 +36,7 @@ import { OfflineState } from '../../components/states';
 import { Notice, PrimaryButton } from '../../components/ui';
 import { WaitingPartner } from '../../components/waiting';
 import { askReview } from '../../lib/ask-review';
-import { shortItalianDate } from '../../lib/dates';
+import { onDay, shortItalianDate } from '../../lib/dates';
 import { connectionLead, messageFor } from '../../lib/errors.it';
 import { afterEvening } from '../../lib/frase';
 import { buzz } from '../../lib/haptics';
@@ -367,7 +367,7 @@ export default function Domanda() {
               text={
                 lost.day === t?.day
                   ? `La tua risposta non è partita. ${messageFor(lost.code)} L'abbiamo rimessa qui sotto: puoi sigillarla di nuovo.`
-                  : `La tua risposta del ${shortItalianDate(lost.day)} non è partita in tempo: «${lost.text.slice(0, 80)}${lost.text.length > 80 ? '…' : ''}»`
+                  : `La tua risposta ${onDay('del', shortItalianDate(lost.day))} non è partita in tempo: «${lost.text.slice(0, 80)}${lost.text.length > 80 ? '…' : ''}»`
               }
               action="Ho capito"
               onAction={dismissLost}

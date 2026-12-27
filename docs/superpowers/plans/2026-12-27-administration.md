@@ -193,7 +193,7 @@ branché dans `app/_layout.tsx` ; `api/client.ts` (en-tête `x-noidue-app`) ;
 envoi raté = rien de perdu ni compté deux fois ; code bon, faux, déjà utilisé,
 scaduto, hors ligne.
 
-- [ ] Tests rouges, code, tests verts, essais du navigateur, commit
+- [x] Tests rouges, code, tests verts, essais du navigateur, commit
   `feat(app): code Premium et santé de l'app`
 
 ### T8 — Audit et livraison

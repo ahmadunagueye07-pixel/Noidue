@@ -77,8 +77,8 @@ function title({ kind, detail }: Alert): Words {
     case 'crash': {
       const on = detail.platform ? SYSTEM[detail.platform] : null;
       return {
-        fr: on ? `L'app s'est fermée d'un coup sur ${on}` : "L'app s'est fermée d'un coup",
-        it: on ? `L'app si è chiusa di colpo su ${on}` : "L'app si è chiusa di colpo",
+        fr: on ? `L'app s'est arrêtée d'un coup sur ${on}` : "L'app s'est arrêtée d'un coup",
+        it: on ? `L'app si è fermata di colpo su ${on}` : "L'app si è fermata di colpo",
       };
     }
     case 'late':

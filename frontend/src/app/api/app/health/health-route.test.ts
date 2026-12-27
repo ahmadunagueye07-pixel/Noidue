@@ -75,6 +75,13 @@ describeDb('POST /api/app/health', () => {
     expect(kept).not.toContain(giulia.id);
   });
 
+  it('takes what the app writes: the screen, then the error (mobile/src/lib/salute.ts)', async () => {
+    const written = ['giochi.TypeError', 'inizio.gia_in_coppia.TypeError', 'Error', undefined];
+    const res = await send(report({ crashes: written.map((error) => crash({ error })) }));
+    expect(res.status).toBe(200);
+    expect(await counters()).toMatchObject({ 'crash.android': 4 });
+  });
+
   it('the same report sent again (its answer was lost) counts once', async () => {
     const same = report({ sessions: 2, crashes: [crash()] });
     const [a, b] = await Promise.all([send(same), send(same)]);

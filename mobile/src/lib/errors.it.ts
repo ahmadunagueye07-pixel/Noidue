@@ -23,6 +23,11 @@ export const MESSAGES: Record<string, string> = {
   COUPLE_COMPLETE: 'Il vostro spazio è già completo.',
   NOT_YET: 'La domanda di stasera non è ancora arrivata.',
   PREMIUM_REQUIRED: 'Questo gioco fa parte di Premium.',
+  // « Hai un codice? »
+  CODE_UNKNOWN: 'Questo codice non esiste. Controlla le lettere e riprova.',
+  CODE_USED: 'Questo codice è già stato usato.',
+  CODE_OFF: 'Questo codice non è più attivo.',
+  CODE_EXPIRED: 'Questo codice è scaduto.',
   OUT_OF_ORDER: 'Prima servono le due parti: riprova tra un attimo.',
   ALREADY_SEALED: 'La tua risposta è già al sicuro.',
   INVALID_DAY: 'Questa domanda è passata: ce ne sarà una nuova stasera.',
@@ -35,6 +40,7 @@ export const MESSAGES: Record<string, string> = {
   INVALID_REFRESH: 'Per sicurezza, accedi di nuovo.',
   INVALID_TOKEN: 'Accesso non riuscito. Riprova tra un attimo.',
   PROVIDER_NOT_CONFIGURED: 'Questo modo di accesso non è ancora disponibile.',
+  PROVIDER_UNAVAILABLE: 'Il servizio di accesso non risponde in questo momento. Riprova tra poco.',
   GOOGLE_FAILED: 'Accesso con Google non riuscito. Riprova tra un attimo.',
   PLAY_SERVICES: 'Per accedere con Google servono i Google Play Services aggiornati.',
   // Shown on the sign-in page after the lock signed this phone out.

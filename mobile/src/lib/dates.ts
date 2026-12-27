@@ -45,6 +45,16 @@ export function longItalianDate(day: string): string {
   return `${p.d} ${MESI[p.m - 1]} ${p.y}`;
 }
 
+/**
+ * « al 27 marzo », « dall'8 marzo », « del 1° dic » : a date, however written,
+ * after its preposition. « Otto » and « undici » begin with a vowel, and the
+ * first of a month is « il primo ».
+ */
+export function onDay(preposition: 'al' | 'dal' | 'del', date: string): string {
+  if (/^(8|11)(?!\d)/.test(date)) return `${preposition}l'${date}`;
+  return `${preposition} ${date.replace(/^1(?!\d)/, '1°')}`;
+}
+
 /** Calendar day of the phone, 'YYYY-MM-DD'. */
 export function localDay(now: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');

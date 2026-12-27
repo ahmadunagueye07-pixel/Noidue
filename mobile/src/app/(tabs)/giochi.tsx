@@ -4,7 +4,7 @@
 // à deux ; les Torridi sont voilés avec un cadenas doré.
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -42,6 +42,7 @@ import {
   heroFor,
   isLocked,
   partitaBadge,
+  premiumLine,
   sfidaView,
   underWay,
   type Filter,
@@ -87,6 +88,12 @@ export default function Giochi() {
       played.current = false;
     }, []),
   );
+
+  // My partner typed a code meanwhile: what the offer sells is open already.
+  const premium = v?.premium;
+  useEffect(() => {
+    if (premium) setPaywall(false);
+  }, [premium]);
 
   const pickFilter = (f: Filter) => {
     if (f === filter) return;
@@ -276,6 +283,9 @@ export default function Giochi() {
         <Text style={styles.foot}>
           Un gioco al giorno basta. La fiamma conta la presenza, non il punteggio.
         </Text>
+        {v.premiumUntil ? (
+          <Text style={[styles.foot, { marginTop: 8 }]}>{premiumLine(v.premiumUntil)}</Text>
+        ) : null}
       </Animated.View>
     );
   }
@@ -354,7 +364,14 @@ export default function Giochi() {
         onLast={last ? () => enter(last.id, true) : null}
         onClose={() => setSheet(null)}
       />
-      <PremiumSheet open={paywall} onClose={() => setPaywall(false)} />
+      <PremiumSheet
+        open={paywall}
+        onClose={() => setPaywall(false)}
+        onOpened={(until) => {
+          setPaywall(false);
+          toast.show(premiumLine(until));
+        }}
+      />
       {toast.node}
     </View>
   );

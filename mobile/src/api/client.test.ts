@@ -40,6 +40,20 @@ describe('createApi', () => {
     expect(h['x-csrf-token']).toBe('mobile');
   });
 
+  it('says which version of the app is calling, when it knows', async () => {
+    const line = async (app?: string) => {
+      const fetch = vi.fn(async () => json(200, { ok: 1 }));
+      const api = createApi({ baseUrl: 'https://x', storage: memoryStorage(OLD), fetch, app });
+      await api.post('/api/couple/mood', {});
+      const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+      return Object.entries(init.headers as Record<string, string>).filter(
+        ([name]) => name === 'x-noidue-app',
+      );
+    };
+    expect(await line('android 15; 1.0.0')).toEqual([['x-noidue-app', 'android 15; 1.0.0']]);
+    expect(await line()).toEqual([]);
+  });
+
   it('gives an image as it is, byte for byte, under the same session', async () => {
     const image = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0xff, 0x00, 0xc3, 0x28]);
     const storage = memoryStorage(OLD);

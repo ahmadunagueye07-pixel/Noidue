@@ -1,6 +1,6 @@
 // Feuille qui monte du bas (maquettes Oggi, Noi, Impostazioni) : titre,
 // croix 48 pt, fond qui ferme. Le clavier ne cache jamais le bouton.
-import type { ReactNode } from 'react';
+import { useRef, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -21,6 +21,7 @@ export function Sheet({
   onClose,
   title,
   label,
+  keep,
   children,
 }: {
   open: boolean;
@@ -28,10 +29,13 @@ export function Sheet({
   title: string;
   /** Small uppercase line above the title (e.g. « Il rituale · 1 di 3 »). */
   label?: string;
+  /** How far down is what must stay in sight when the keyboard takes its share. */
+  keep?: () => number | null;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const animation = useSheetAnimation();
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
   return (
     <Modal visible={open} transparent animationType={animation} onRequestClose={onClose}>
       {/* Edge to edge, Android no longer shrinks the window either: same rule as iOS. */}
@@ -59,6 +63,11 @@ export function Sheet({
             </Pressable>
           </View>
           <ScrollView
+            ref={page}
+            onLayout={() => {
+              const y = keep?.();
+              if (y) page.current?.scrollTo({ y, animated: false });
+            }}
             bounces={false}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}

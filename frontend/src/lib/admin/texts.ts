@@ -344,7 +344,7 @@ const fr = {
     which: 'Quelles alertes\u00A0?',
     levels: {
       CRIT: ['Critiques', 'Seulement quand un service est coupé.'],
-      WARN: ['Importantes', "Pannes et dégradations, comme l'app qui se ferme d'un coup."],
+      WARN: ['Importantes', "Pannes et dégradations, comme l'app qui s'arrête d'un coup."],
       ALL: ['Toutes', 'Tout, y compris les retards de notification.'],
     } as Record<NotifyLevel, [string, string]>,
     test: 'Envoyer une alerte de test',
@@ -730,7 +730,7 @@ const it: Texts = {
     which: 'Quali avvisi?',
     levels: {
       CRIT: ['Critici', 'Solo quando un servizio è fermo.'],
-      WARN: ['Importanti', "Guasti e rallentamenti, come l'app che si chiude di colpo."],
+      WARN: ['Importanti', "Guasti e rallentamenti, come l'app che si ferma di colpo."],
       ALL: ['Tutti', 'Tutto, compresi i ritardi delle notifiche.'],
     },
     test: 'Invia un avviso di prova',

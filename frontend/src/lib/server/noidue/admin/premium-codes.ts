@@ -110,11 +110,12 @@ function written(raw: string): string {
 const endOf = (day: string, timeZone: string): Date =>
   new Date(instantAt(addDays(day, 1), '00:00', timeZone).getTime() - 1);
 
+/** Opens Premium for the couple; `premiumUntil` is its last day, on their clocks. */
 export async function redeemCode(
   userId: string,
   raw: string,
   now = new Date(),
-): Promise<{ premiumUntil: Date }> {
+): Promise<{ premiumUntil: string }> {
   const code = written(raw);
   return prisma.$transaction(async (tx) => {
     // The two typing at the same moment wait for each other here.
@@ -141,6 +142,11 @@ export async function redeemCode(
     if (!taken) {
       const known = await tx.premiumCode.findUnique({ where: { code } });
       if (!known) throw new PremiumCodeError('CODE_UNKNOWN');
+      // My partner typed it too, or its answer never reached this phone: the
+      // Premium it opened still runs here, so it is good news, told again.
+      const same = known.premiumUntil?.getTime() === couple.premiumUntil?.getTime();
+      if (known.premiumUntil && known.premiumUntil > now && same)
+        return { premiumUntil: coupleDay(known.premiumUntil, couple.timezone) };
       if (known.usedAt) throw new PremiumCodeError('CODE_USED');
       throw new PremiumCodeError(known.offAt ? 'CODE_OFF' : 'CODE_EXPIRED');
     }
@@ -155,6 +161,6 @@ export async function redeemCode(
     const premiumUntil = endOf(lastDay, couple.timezone);
     await tx.couple.update({ where: { id: couple.id }, data: { premiumUntil } });
     await tx.premiumCode.update({ where: { id: taken.id }, data: { premiumUntil } });
-    return { premiumUntil };
+    return { premiumUntil: lastDay };
   });
 }

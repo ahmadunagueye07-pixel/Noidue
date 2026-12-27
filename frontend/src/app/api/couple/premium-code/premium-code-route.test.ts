@@ -3,6 +3,7 @@ import { asUser } from '@/test-utils/noidue-auth';
 import { describeDb, testDb } from '@/test-utils/noidue-db';
 import { makeCouple } from '@/test-utils/noidue-couples';
 import { createCodes } from '@/lib/server/noidue/admin/premium-codes';
+import { addMonths, coupleDay } from '@/lib/server/noidue/day';
 import { GET as games } from '../games/route';
 import { POST } from './route';
 
@@ -18,13 +19,13 @@ const type = async (userId: string | null, code: unknown, from = `10.2.0.${ip}`)
 };
 
 describeDb('POST /api/couple/premium-code: « Hai un codice? »', () => {
-  it('opens Premium for the two, and both phones know until when', async () => {
+  it('opens Premium for the two, and both phones know its last day', async () => {
     const c = await makeCouple({ start: '2026-12-20' });
     const [code] = await createCodes(1, 3);
-    const res = await type(c.users[0]!, code);
-    expect([res.status, Object.keys(res.body)]).toEqual([200, ['premiumUntil']]);
-    const until = res.body.premiumUntil as string;
-    expect(Date.parse(until)).toBeGreaterThan(Date.now() + 85 * 86_400_000);
+    const until = addMonths(coupleDay(new Date(), 'Europe/Rome'), 3);
+    expect(await type(c.users[0]!, code)).toEqual({ status: 200, body: { premiumUntil: until } });
+    // My partner types it too: the same good news.
+    expect(await type(c.users[1]!, code)).toEqual({ status: 200, body: { premiumUntil: until } });
     for (const who of c.users) {
       const res = await games(asUser(who, 'GET', '/api/couple/games'));
       const view = (await res.json()) as { premium: boolean; premiumUntil: string };

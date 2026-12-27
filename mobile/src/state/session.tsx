@@ -20,6 +20,7 @@ import { kv, prefs, tokenStorage } from '../lib/storage';
 import { clearPin } from '../lock/pin-store';
 import { createOfflineQueue, type OfflineQueue } from '../offline/queue';
 import { accountChanged, wipeAccountData } from './account-data';
+import { PHONE_LINE } from './salute';
 import { keepSnapshots, restoreSnapshots, SNAPSHOT_PREFIX } from './snapshot';
 import { tonightKey } from './tonight';
 
@@ -85,6 +86,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const api = createApi({
       baseUrl: API_URL,
       storage: tokenStorage,
+      app: PHONE_LINE,
       onSessionExpired: () => {
         setSignedIn(false);
         queryClient.clear();

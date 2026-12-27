@@ -51,6 +51,7 @@ describe('listenRow: how the two of us feel', () => {
 const giochi: GiochiDTO = {
   day: '2026-12-26',
   premium: false,
+  premiumUntil: null,
   firstTime: false,
   playedToday: [],
   hasCasaProject: false,

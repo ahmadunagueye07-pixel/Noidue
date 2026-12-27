@@ -1,7 +1,7 @@
 // « I vostri cuori » : la collection, mois par mois, et la soirée qui revient
 // quand on touche un fil. Pur : les écrans rendent, les règles sont ici.
 import type { ArchiveItem, BulletinDTO, HeartDTO, HeartsDTO } from '../api/types';
-import { addDays, formatItalianDate, MESI } from './dates';
+import { addDays, formatItalianDate, MESI, onDay } from './dates';
 import { heartFinished, threadOf, type Evening, type HeartDay, type Side } from './filo';
 import { MOOD_LABEL } from './moods';
 import { pastEvening } from './reactions';
@@ -15,14 +15,11 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** « Dall'11 al 17 gennaio », « Dal 26 ottobre al 1° novembre ». */
 export function weekRange(week: string): string {
   const end = addDays(week, 6);
-  // « otto » and « undici » begin with a vowel; the first of a month is « il primo ».
-  const on = (preposition: 'dal' | 'al', day: string) => {
-    const d = Number(day.slice(8));
-    if (d === 8 || d === 11) return `${preposition}l'${d}`;
-    return `${preposition} ${d === 1 ? '1°' : d}`;
-  };
+  const number = (day: string) => String(Number(day.slice(8)));
   const month = monthOf(week) === monthOf(end) ? '' : ` ${monthOf(week)}`;
-  return capital(`${on('dal', week)}${month} ${on('al', end)} ${monthOf(end)}`);
+  return capital(
+    `${onDay('dal', number(week))}${month} ${onDay('al', number(end))} ${monthOf(end)}`,
+  );
 }
 
 /** This week's as the evening knows it (`now`), in the place of the one read a while ago. */

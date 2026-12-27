@@ -1,8 +1,11 @@
 // Giochi (maquette 06) : icônes des jeux, fiche d'un jeu, page Premium.
 import type { Icon } from 'phosphor-react-native';
-import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ApiError } from '../api/client';
+import { useRedeemCode } from '../api/hooks';
 import type { GameDTO, GiochiDTO } from '../api/types';
+import { messageFor } from '../lib/errors.it';
 import { partitaLine, type UnderWay } from '../lib/giochi';
 import { colors } from '../theme/colors';
 import {
@@ -23,7 +26,7 @@ import {
   Timer,
 } from './icons';
 import { Sheet } from './sheet';
-import { H1, IconBubble, Lead, Notice, PrimaryButton, TextButton } from './ui';
+import { Field, H1, IconBubble, Lead, Notice, PrimaryButton, TextButton } from './ui';
 
 export const GAME_ICON: Record<string, Icon> = {
   question: Question,
@@ -194,24 +197,129 @@ const PLANS = [
 ] as const;
 
 /**
+ * « Hai un codice? » : one line, then the field. Closed with the sheet, it is
+ * new again at the next opening.
+ */
+function CodeField({
+  busy,
+  onApply,
+  onTyping,
+}: {
+  busy: boolean;
+  /** Why the code was refused, or null. */
+  onApply: (code: string) => Promise<string | null>;
+  onTyping: (typing: boolean) => void;
+}) {
+  const [code, setCode] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (code === null)
+    return (
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setCode('')}
+        style={({ pressed }) => [styles.codeLink, pressed && { opacity: 0.6 }]}
+      >
+        <Text style={styles.codeLinkText}>Hai un codice?</Text>
+      </Pressable>
+    );
+  const apply = async () => {
+    if (busy) return;
+    setError(null);
+    setError(code.trim() ? await onApply(code) : 'Scrivi il codice, poi tocca Applica.');
+  };
+  return (
+    <View style={styles.code}>
+      <View style={styles.codeRow}>
+        <View style={{ flex: 1 }}>
+          <Field
+            label="Codice"
+            value={code}
+            onChangeText={(t) => {
+              setCode(t);
+              setError(null);
+            }}
+            placeholder="ND-BETA-7K2M"
+            maxLength={60}
+            autoFocus
+            autoCapitalize="characters"
+            autoComplete="off"
+            autoCorrect={false}
+            returnKeyType="go"
+            submitBehavior="submit"
+            onSubmitEditing={() => void apply()}
+            onFocus={() => onTyping(true)}
+            onBlur={() => onTyping(false)}
+            style={[styles.codeText, error ? { borderColor: colors.bordeaux } : null]}
+          />
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ busy, disabled: busy }}
+          disabled={busy}
+          onPress={() => void apply()}
+          style={({ pressed }) => [
+            styles.codeApply,
+            pressed && { backgroundColor: 'rgba(110,36,52,.06)' },
+            busy && { opacity: 0.6 },
+          ]}
+        >
+          <Text style={styles.codeApplyText}>{busy ? 'Verifico…' : 'Applica'}</Text>
+        </Pressable>
+      </View>
+      {error ? (
+        <Text accessibilityRole="alert" style={styles.codeError}>
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/**
  * « 1 abbonamento per due » : the offer, as in the mockup. Purchases go
  * through the stores and arrive with the subscription slice (tranche 7);
- * until then the page says so plainly, it never pretends to charge.
+ * until then the page says so plainly, it never pretends to charge. A code
+ * opens Premium already.
  */
-export function PremiumSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function PremiumSheet({
+  open,
+  onClose,
+  onOpened,
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** A code opened Premium for the two, until this day: the offer is over. */
+  onOpened: (until: string) => void;
+}) {
   const [plan, setPlan] = useState<(typeof PLANS)[number]['id']>('mensile');
   const [asked, setAsked] = useState(false);
+  // Here, not in the field: closed while it is being checked, a code still opens Premium.
+  const redeem = useRedeemCode();
+  const field = useRef({ top: 0, typing: false }).current;
   const chosen = PLANS.find((p) => p.id === plan)!;
   const store = Platform.OS === 'ios' ? 'App Store' : 'Google Play';
+  const close = () => {
+    setAsked(false);
+    onClose();
+  };
+  const apply = async (code: string) => {
+    try {
+      const { premiumUntil } = await redeem.mutateAsync(code);
+      Keyboard.dismiss();
+      setAsked(false);
+      onOpened(premiumUntil);
+      return null;
+    } catch (err) {
+      return messageFor(err instanceof ApiError ? err.code : 'UNKNOWN');
+    }
+  };
   return (
     <Sheet
       open={open}
-      onClose={() => {
-        setAsked(false);
-        onClose();
-      }}
+      onClose={close}
       label="Premium"
       title="1 abbonamento per due"
+      keep={() => (field.typing ? field.top : null)}
     >
       {[
         'Tutti i 10 giochi, anche i Torridi',
@@ -245,6 +353,13 @@ export function PremiumSheet({ open, onClose }: { open: boolean; onClose: () => 
           );
         })}
       </View>
+      <View onLayout={(e) => void (field.top = e.nativeEvent.layout.y)}>
+        <CodeField
+          busy={redeem.isPending}
+          onApply={apply}
+          onTyping={(typing) => void (field.typing = typing)}
+        />
+      </View>
       <View style={styles.summary}>
         <View style={styles.sumRow}>
           <Text style={styles.sumLabel}>Oggi</Text>
@@ -261,7 +376,7 @@ export function PremiumSheet({ open, onClose }: { open: boolean; onClose: () => 
         <View style={{ marginTop: 14 }}>
           <Notice
             icon={LockSimple}
-            text="L'abbonamento arriva quando Noidue sarà sugli store. In questa versione di prova i giochi Torridi restano chiusi."
+            text="L'abbonamento arriva quando Noidue sarà sugli store. Per ora i giochi Torridi si aprono con un codice."
           />
         </View>
       ) : null}
@@ -273,13 +388,7 @@ export function PremiumSheet({ open, onClose }: { open: boolean; onClose: () => 
       <Text style={styles.legal}>
         {`Pagamento tramite ${store}. Disdite quando volete, anche durante la prova.`}
       </Text>
-      <TextButton
-        label="Non ora"
-        onPress={() => {
-          setAsked(false);
-          onClose();
-        }}
-      />
+      <TextButton label="Non ora" onPress={close} />
     </Sheet>
   );
 }
@@ -369,6 +478,34 @@ const styles = StyleSheet.create({
     color: colors.bordeaux,
   },
   planPer: { fontFamily: 'Nunito_400Regular', fontSize: 13, color: colors.soft },
+  codeLink: { marginTop: 6, height: 48, alignSelf: 'flex-start', justifyContent: 'center' },
+  codeLinkText: {
+    fontFamily: 'Nunito_800ExtraBold',
+    fontSize: 15,
+    textDecorationLine: 'underline',
+    color: colors.bordeaux,
+  },
+  code: { marginTop: 14 },
+  codeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  codeText: { fontFamily: 'Nunito_800ExtraBold', letterSpacing: 0.64 },
+  codeApply: {
+    height: 48,
+    paddingHorizontal: 18,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: 'rgba(110,36,52,.3)',
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  codeApplyText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.bordeaux },
+  codeError: {
+    marginTop: 8,
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.bordeaux,
+  },
   summary: {
     marginTop: 14,
     padding: 18,

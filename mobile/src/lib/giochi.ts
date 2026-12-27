@@ -1,6 +1,7 @@
 // Giochi (maquette 06) : ce que l'écran affiche selon l'envie choisie, les
 // parties en cours et la sfida della settimana.
 import type { GameDTO, GiochiDTO, SfidaUnit } from '../api/types';
+import { longItalianDate, onDay } from './dates';
 
 export const FILTERS = ['Tutti', 'Dolci', 'Divertenti', 'Profondi', 'Torridi'] as const;
 export type Filter = (typeof FILTERS)[number];
@@ -15,6 +16,10 @@ const utc = (day: string): Date => {
 export function isLocked(g: GameDTO, premium: boolean): boolean {
   return g.premium && !premium;
 }
+
+/** `until`: the last day of Premium, as `YYYY-MM-DD`. */
+export const premiumLine = (until: string): string =>
+  `Premium è aperto per voi due fino ${onDay('al', longItalianDate(until))}.`;
 
 export function gamesFor(v: GiochiDTO, filter: Filter): GameDTO[] {
   return v.games.filter((g) => filter === 'Tutti' || g.tags.includes(filter));

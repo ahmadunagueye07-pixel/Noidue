@@ -7,6 +7,7 @@ import {
   isCalendarDate,
   localDay,
   longItalianDate,
+  onDay,
   parseDateInput,
   shortItalianDate,
   toDateInput,
@@ -20,6 +21,17 @@ describe('dates', () => {
   });
   it('data breve per l’archivio', () => {
     expect(shortItalianDate('2026-12-12')).toBe('12 dic');
+  });
+  it('a day after « al », « dal », « del »: « otto » and « undici » begin with a vowel', () => {
+    expect(onDay('al', longItalianDate('2027-03-27'))).toBe('al 27 marzo 2027');
+    expect(onDay('al', longItalianDate('2027-03-08'))).toBe("all'8 marzo 2027");
+    expect(onDay('dal', longItalianDate('2027-01-11'))).toBe("dall'11 gennaio 2027");
+    expect(onDay('del', shortItalianDate('2026-12-08'))).toBe("dell'8 dic");
+    expect(onDay('del', shortItalianDate('2026-12-18'))).toBe('del 18 dic');
+    // The first of a month is « il primo »; the tenth is not.
+    expect(onDay('al', longItalianDate('2027-03-01'))).toBe('al 1° marzo 2027');
+    expect(onDay('al', longItalianDate('2027-03-10'))).toBe('al 10 marzo 2027');
+    expect(onDay('dal', '1')).toBe('dal 1°');
   });
   it('saluto secondo l’ora', () => {
     expect(greeting(8)).toBe('Buongiorno');

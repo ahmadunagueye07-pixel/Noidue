@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -10,6 +10,7 @@ import { Page } from '../components/page';
 import { sweepSharedCopies } from '../lib/media-files';
 import { LockGate } from '../lock/LockGate';
 import { PushHandlers } from '../push/PushHandlers';
+import { salute, watchHealth } from '../state/salute';
 import { SessionProvider, useSession } from '../state/session';
 import { colors } from '../theme/colors';
 import { fontAssets } from '../theme/type';
@@ -17,6 +18,16 @@ import { fontAssets } from '../theme/type';
 export { BrokenScreen as ErrorBoundary } from '../components/states';
 
 void SplashScreen.preventAutoHideAsync();
+watchHealth();
+
+/**
+ * Apart, so that a change of page does not draw the whole app again. Said while
+ * drawing, not after: a page that breaks as it opens never gets to an effect.
+ */
+function PageName() {
+  salute?.at(useSegments());
+  return null;
+}
 
 function Root() {
   const { ready } = useSession();
@@ -64,6 +75,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SessionProvider>
         <StatusBar style="dark" />
+        <PageName />
         <Root />
       </SessionProvider>
     </SafeAreaProvider>

@@ -46,6 +46,8 @@ interface Deps {
   fetch?: (url: string, init?: RequestInit) => Promise<Response>;
   /** Appelé quand la session est perdue (refresh refusé). */
   onSessionExpired?: () => void;
+  /** « android 15; 1.0.0 » : joint à chaque appel, une erreur du serveur dit alors où chercher. */
+  app?: string | undefined;
 }
 
 const REFRESH_PATH = '/api/mobile/auth/refresh';
@@ -105,6 +107,7 @@ export function createApi(deps: Deps): Api {
     };
     if (body !== undefined) headers['content-type'] = 'application/json';
     if (token) headers.authorization = `Bearer ${token}`;
+    if (deps.app) headers['x-noidue-app'] = deps.app;
     const limit = opts.timeoutMs ?? (method === 'GET' ? READ_MS : WRITE_MS);
     const ctrl = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;

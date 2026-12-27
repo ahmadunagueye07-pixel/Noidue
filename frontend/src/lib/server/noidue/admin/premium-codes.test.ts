@@ -55,7 +55,7 @@ describeDb('redeemCode', () => {
     const c = await makeCouple({ start: '2026-12-20' });
     const code = await oneCode(3);
     const r = await redeemCode(c.users[1]!, code, NOW);
-    expect(r.premiumUntil.toISOString()).toBe('2027-03-27T22:59:59.999Z');
+    expect(r).toEqual({ premiumUntil: '2027-03-27' });
     expect(await premiumUntil(c.id)).toBe('2027-03-27T22:59:59.999Z');
     const couple = await testDb.couple.findUniqueOrThrow({ where: { id: c.id } });
     expect(isPremium(couple, inDays(60))).toBe(true);
@@ -80,7 +80,7 @@ describeDb('redeemCode', () => {
     const august = new Date('2026-08-31T10:00:00Z');
     const c = await makeCouple({ start: '2026-08-20' });
     const { premiumUntil: until } = await redeemCode(c.users[0]!, await oneCode(6, august), august);
-    expect(until.toISOString()).toBe('2027-02-28T22:59:59.999Z');
+    expect([until, await premiumUntil(c.id)]).toEqual(['2027-02-28', '2027-02-28T22:59:59.999Z']);
   });
 
   it('Premium or a trial already there: the months come after, nothing is lost', async () => {
@@ -98,12 +98,36 @@ describeDb('redeemCode', () => {
     expect(await premiumUntil(past.id)).toBe('2027-01-27T22:59:59.999Z');
   });
 
-  it('the two type the same code at the same moment: it counts once', async () => {
+  it('the two type the same code at the same moment: it counts once, both hear the day', async () => {
     const c = await makeCouple({ start: '2026-12-20' });
     const code = await oneCode(1);
-    const answers = await Promise.all(c.users.map((u) => codeOf(redeemCode(u, code, NOW))));
-    expect(answers.sort()).toEqual(['CODE_USED', null]);
+    const answers = await Promise.all(c.users.map((u) => redeemCode(u, code, NOW)));
+    expect(answers.map((a) => a.premiumUntil)).toEqual(['2027-01-27', '2027-01-27']);
     expect(await premiumUntil(c.id)).toBe('2027-01-27T22:59:59.999Z');
+  });
+
+  it('typed again while it still runs, by either of them: the same day, no month more', async () => {
+    const c = await makeCouple({ start: '2026-12-20' });
+    const code = await oneCode(1);
+    await redeemCode(c.users[0]!, code, NOW);
+    for (const u of c.users)
+      expect(await redeemCode(u, code, inDays(20))).toEqual({ premiumUntil: '2027-01-27' });
+    expect(await premiumUntil(c.id)).toBe('2027-01-27T22:59:59.999Z');
+    // Once it is over, or when another code has moved the day: a used code.
+    expect(await codeOf(redeemCode(c.users[1]!, code, inDays(40)))).toBe('CODE_USED');
+    await redeemCode(c.users[0]!, await oneCode(1), NOW);
+    expect(await codeOf(redeemCode(c.users[0]!, code, NOW))).toBe('CODE_USED');
+  });
+
+  it('a code used by others opens nothing', async () => {
+    const [mine, theirs] = [
+      await makeCouple({ start: '2026-12-20' }),
+      await makeCouple({ start: '2026-12-20' }),
+    ];
+    const code = await oneCode(1);
+    await redeemCode(theirs.users[0]!, code, NOW);
+    expect(await codeOf(redeemCode(mine.users[0]!, code, NOW))).toBe('CODE_USED');
+    expect(await premiumUntil(mine.id)).toBe(null);
   });
 
   it('two different codes at the same moment: both count', async () => {

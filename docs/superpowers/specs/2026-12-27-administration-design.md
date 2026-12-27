@@ -137,7 +137,7 @@ code et la route sans identifiant) :
 | L'horloge du soir ne passe plus | Critique | Notifications |
 | Erreur 500 | Attention | Serveur |
 | Le service d'envoi des notifications ne répond pas, ou en abandonne une | Attention | Notifications |
-| L'app s'est fermée d'un coup | Attention | App |
+| L'app s'est arrêtée d'un coup | Attention | App |
 | Notification du soir en retard de plus de 5 minutes | Info | Notifications |
 
 Une même panne = une alerte et un compte, pas cent lignes. « Couples concernés »

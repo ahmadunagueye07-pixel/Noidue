@@ -6,6 +6,7 @@ import {
   isLocked,
   partitaBadge,
   partitaLine,
+  premiumLine,
   sfidaView,
   underWay,
 } from './giochi';
@@ -25,6 +26,7 @@ function giochi(p: Partial<GiochiDTO> = {}): GiochiDTO {
   return {
     day: '2026-12-16',
     premium: false,
+    premiumUntil: null,
     firstTime: false,
     playedToday: [],
     hasCasaProject: false,
@@ -54,6 +56,15 @@ const partita = (gameId: string, state: PartitaState, partnerSealed = false) => 
   gameId,
   state,
   partnerSealed,
+});
+
+describe('Premium opened by a code', () => {
+  it('says for whom, and its last day', () => {
+    expect(premiumLine('2027-03-27')).toBe('Premium è aperto per voi due fino al 27 marzo 2027.');
+    expect(premiumLine('2027-02-08')).toBe(
+      "Premium è aperto per voi due fino all'8 febbraio 2027.",
+    );
+  });
 });
 
 describe('« Stasera vi consigliamo »', () => {

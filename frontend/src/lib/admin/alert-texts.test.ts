@@ -57,6 +57,19 @@ describe('the words of an alert', () => {
     expect(t('crash', { platform: 'ios' })).toContain('iPhone');
   });
 
+  it('a crash: the app closed, or one of its screens broke; the words fit both', () => {
+    const crash = (platform?: 'android' | 'ios') => ({
+      kind: 'crash' as const,
+      detail: platform ? { platform } : {},
+    });
+    expect(alertTitle(crash('android'), 'fr')).toBe("L'app s'est arrêtée d'un coup sur Android");
+    expect(alertTitle(crash('ios'), 'it')).toBe("L'app si è fermata di colpo su iPhone");
+    expect(LANGS.map((lang) => alertTitle(crash(), lang))).toEqual([
+      "L'app s'est arrêtée d'un coup",
+      "L'app si è fermata di colpo",
+    ]);
+  });
+
   it('says where, briefly', () => {
     const w = (kind: AlertKind, detail: AlertDetail, lang: Lang = 'fr') =>
       alertWhere({ kind, detail }, lang);

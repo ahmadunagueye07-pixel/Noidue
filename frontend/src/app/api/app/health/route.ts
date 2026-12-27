@@ -1,5 +1,5 @@
 // POST /api/app/health — l'app dit combien de fois elle s'est ouverte et
-// combien de fois elle s'est fermée d'un coup. Sans compte : un compte joint
+// combien de fois elle s'est arrêtée d'un coup. Sans compte : un compte joint
 // par erreur est ignoré. Des nombres, des versions et un nom technique.
 export const runtime = 'nodejs';
 

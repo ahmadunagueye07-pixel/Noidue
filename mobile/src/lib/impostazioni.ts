@@ -1,7 +1,7 @@
 // Impostazioni et écrans de compte : les textes et les choix, sans React ni
 // module natif (testés sous Node). Italien neutre : on ne connaît pas le genre.
 import type { CoupleState } from '../api/types';
-import { addDays, localDay, longItalianDate } from './dates';
+import { addDays, localDay, longItalianDate, onDay } from './dates';
 import { diPartner } from './italian';
 
 /** The evening times of the mockup (« Domanda della sera »). */
@@ -76,7 +76,9 @@ export function morningSub(time: string | null, notificationsOn: boolean): strin
 
 /** « Dal 7 agosto 2026 »: the day the partner joined, on this phone's calendar. */
 export function togetherSince(startedAt: string | null): string | null {
-  return startedAt ? `Dal ${longItalianDate(localDay(new Date(startedAt)))}` : null;
+  if (!startedAt) return null;
+  const since = onDay('dal', longItalianDate(localDay(new Date(startedAt))));
+  return since.replace('d', 'D');
 }
 
 /** The screen of the one who stays, after the partner left the space. */
@@ -90,7 +92,7 @@ export function closedCopy(closed: NonNullable<CoupleState['closed']>): {
   const again = closed.formerMemberName || 'il tuo partner';
   return {
     title: `${name} ha lasciato lo spazio`,
-    line: `Le vostre risposte restano al sicuro fino al ${until}. Se ${again} torna con il vostro link, ripartite da dove eravate.`,
+    line: `Le vostre risposte restano al sicuro fino ${onDay('al', until)}. Se ${again} torna con il vostro link, ripartite da dove eravate.`,
     share: `Invia il link a ${again}`,
   };
 }

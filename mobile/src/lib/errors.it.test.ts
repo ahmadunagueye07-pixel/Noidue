@@ -68,6 +68,22 @@ describe('messageFor', () => {
     expect(messageFor('VIDEO_TOO_LONG')).toBe('Un video può durare al massimo un minuto.');
   });
 
+  it('« Hai un codice? » : each refusal says what is wrong with the code', () => {
+    const said = ['CODE_UNKNOWN', 'CODE_USED', 'CODE_OFF', 'CODE_EXPIRED'].map(messageFor);
+    expect(said).toEqual([
+      'Questo codice non esiste. Controlla le lettere e riprova.',
+      'Questo codice è già stato usato.',
+      'Questo codice non è più attivo.',
+      'Questo codice è scaduto.',
+    ]);
+  });
+
+  it('Google or Apple does not answer: neither the account nor the network is at fault', () => {
+    expect(messageFor('PROVIDER_UNAVAILABLE')).toBe(
+      'Il servizio di accesso non risponde in questo momento. Riprova tra poco.',
+    );
+  });
+
   it('aucun mot anglais technique', () => {
     for (const text of Object.values(MESSAGES)) {
       for (const word of ['error', 'failed', 'network', 'token']) {

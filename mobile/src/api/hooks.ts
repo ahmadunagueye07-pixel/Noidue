@@ -201,6 +201,18 @@ export function useSfida() {
   });
 }
 
+/** « Hai un codice? » : Premium opens for the two, until the day the server answers. */
+export function useRedeemCode() {
+  const { api } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) =>
+      api.post<{ premiumUntil: string }>('/api/couple/premium-code', { code }),
+    // Read again, the games lose their locks and gain their rules.
+    onSuccess: () => void qc.invalidateQueries({ queryKey: giochiKey }),
+  });
+}
+
 export function usePartita(id: string) {
   const { api, signedIn } = useSession();
   return useQuery({

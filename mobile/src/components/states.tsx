@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { prefs } from '../lib/storage';
+import { salute } from '../state/salute';
 import { SNAPSHOT_PREFIX } from '../state/snapshot';
 import { colors } from '../theme/colors';
 import { ArrowsClockwise, WifiSlash } from './icons';
@@ -35,9 +36,10 @@ export function OfflineState({ onRetry }: { onRetry: () => Promise<unknown> }) {
 }
 
 /** A screen broke: a calm page and a way back, never a white one. */
-export function BrokenScreen({ retry }: ErrorBoundaryProps) {
+export function BrokenScreen({ error, retry }: ErrorBoundaryProps) {
   const insets = useSafeAreaInsets();
   useEffect(() => void SplashScreen.hideAsync().catch(() => undefined), []);
+  useEffect(() => salute?.broke(error), [error]);
   // What the phone kept may be what broke it: start again from the server.
   const again = async () => {
     await prefs.removePrefix(SNAPSHOT_PREFIX).catch(() => undefined);

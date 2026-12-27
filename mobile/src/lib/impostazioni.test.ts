@@ -96,6 +96,7 @@ describe('notifications copy', () => {
 describe('togetherSince', () => {
   it('the day the partner joined, in Italian', () => {
     expect(togetherSince('2026-08-07T09:30:00.000Z')).toBe('Dal 7 agosto 2026');
+    expect(togetherSince('2026-08-08T09:30:00.000Z')).toBe("Dall'8 agosto 2026");
   });
   it('nothing before the partner joined', () => {
     expect(togetherSince(null)).toBeNull();
@@ -110,6 +111,9 @@ describe('closedCopy', () => {
       'Le vostre risposte restano al sicuro fino al 31 dicembre 2026. Se Marco torna con il vostro link, ripartite da dove eravate.',
     );
     expect(c.share).toBe('Invia il link a Marco');
+    expect(
+      closedCopy({ at: '2026-12-12T10:00:00.000Z', formerMemberName: 'Marco' }).line,
+    ).toContain("al sicuro fino all'11 gennaio 2027.");
   });
   it('a missing first name stays gentle', () => {
     expect(closedCopy({ at: '2026-12-01T10:00:00.000Z', formerMemberName: null }).title).toBe(
