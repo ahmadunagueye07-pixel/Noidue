@@ -171,6 +171,16 @@ describeDb('notifyAdmins', () => {
     send.mockResolvedValue({ id: 'm1' });
   });
 
+  it('what an alert carries is text: a mail never runs it', async () => {
+    await owner('owner@example.com', { mail: true });
+    await alert('error', 'WARN', { detail: { route: 'GET /<img src="x">', error: 'A&B' } });
+    await notifyAdmins(NOW);
+    const { html, text } = send.mock.calls[0]![0];
+    expect(html).toContain('GET /&#60;img src=&#34;x&#34;&#62; · A&#38;B');
+    expect(html).not.toContain('<img');
+    expect(text).toContain('GET /<img src="x"> · A&B');
+  });
+
   it('an alert already handled is not told', async () => {
     await owner('owner@example.com', { phones: 1 });
     await alert('database', 'CRIT', { doneAt: NOW, openKey: null });

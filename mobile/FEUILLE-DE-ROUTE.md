@@ -4,8 +4,23 @@
 charges (§16) n'est pas complète, testée et auditée, sans aucun problème restant.
 Les critères de recette du §18 servent de liste de contrôle finale.
 
-## 1. Où on en est (27 décembre 2026)
+## 1. Où on en est (28 décembre 2026)
 
+- **L'administration, tranche 8 (votre accord du 27 décembre) :** faite. Votre
+  espace privé, sur ordinateur et sur téléphone, en français et en italien : les
+  15 états de la maquette 09.
+  - **Y entrer :** dire qui vous êtes, puis un code à 6 chiffres de votre
+    téléphone. Mode d'emploi dans [GUIDE.md](GUIDE.md), § 3.
+  - **Tableau de bord :** les seuils de la bêta du cahier (§18), les couples encore
+    actifs, le rituel du soir, la revue de chaque mois.
+  - **Supervision :** une erreur du serveur ou un arrêt brusque de l'app devient
+    une alerte, et vous êtes prévenu avant que les couples ne la signalent (§14).
+  - **Codes Premium bêta :** un code ouvre Premium aux deux partenaires d'un couple
+    testeur, donc aussi les deux jeux Torridi. Dans l'app : « Hai un codice? ».
+  - **Uniquement des nombres :** aucun écran ne montre une réponse, un prénom, une
+    photo ou un couple.
+  - Audité : ce qui a été trouvé est corrigé. Détail dans
+    [RAPPORT-AUDIT.md](RAPPORT-AUDIT.md), § 10.
 - **« A doppio filo », le cœur tissé à deux (votre accord du 27 décembre) :**
   fait. C'est l'idée propre à Noidue : le rituel du soir laisse une trace que l'on
   ne peut faire qu'à deux.
@@ -85,9 +100,10 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   trouvés, 28 corrigés, chacun avec un test automatique. La revue de sécurité
   n'a trouvé aucune faille. Les tranches 3, 5 et 6 ont aussi été auditées, et
   ce qui a été trouvé est corrigé.
-- **Tests :** 1 231 tests côté serveur et 531 côté application, tous verts, plus
+- **Tests :** 1 649 tests côté serveur et 568 côté application, tous verts, plus
   les parcours rejoués dans un navigateur avec deux téléphones à la fois
-  (accueil, rituel, cœur tissé, jeux, dates, départs, réseau lent ou coupé).
+  (accueil, rituel, cœur tissé, jeux, dates, départs, réseau lent ou coupé) et
+  l'administration sur ordinateur et téléphone.
   Le test à deux partenaires passe : la règle d'or est respectée et les
   réponses s'ouvrent en moins d'une seconde (le cahier exige moins de 5 s).
 - **Vérifications automatiques de GitHub :** au vert. La mise à jour de sécurité
@@ -103,8 +119,8 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   complets sont dans [RAPPORT-AUDIT.md](RAPPORT-AUDIT.md). L'essai de cette version
   sur un vrai téléphone reste à faire.
 - **Écrans des maquettes :** le Chat (7 états) est gardé pour la V2, votre
-  décision du 19 décembre. La V1 compte donc 93 états : 73 sont faits, 2 sont
-  commencés et 18 restent à faire. Le détail est juste en dessous. Les écrans du
+  décision du 19 décembre. La V1 compte donc 93 états : 88 sont faits, 2 sont
+  commencés et 3 restent à faire. Le détail est juste en dessous. Les écrans du
   cœur tissé s'ajoutent aux maquettes et ne sont pas comptés ici.
 
 ### Les écrans, maquette par maquette
@@ -124,8 +140,8 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | 06 Giochi | 16 | 12 | 1 | 3 | l'achat sur la page Premium et les 3 états des codes sconto | 7 |
 | 07 Noi | 9 | 9 | 0 | 0 | — (photo du jour, jardin secret et souvenirs faits en tranche 5) | 5 |
 | 08 Impostazioni | 11 | 10 | 1 | 0 | la carte « 1 abbonamento per due » de l'écran principal | 7 |
-| 09 Admin | 15 | 0 | 0 | 15 | tout | 8 |
-| **Total V1** | **93** | **73** | **2** | **18** | sans les 7 états du Chat (V2) | |
+| 09 Admin | 15 | 15 | 0 | 0 | — (les coupons s'appliqueront avec l'abonnement, tranche 7) | 8 |
+| **Total V1** | **93** | **88** | **2** | **3** | sans les 7 états du Chat (V2) | |
 
 ## 2. Les 27 fonctions du cahier (§11)
 
@@ -173,6 +189,8 @@ appels comme le cahier le permet.
 
 - **Suppression du compte dans l'app**, avec export de ses données avant
   suppression. Apple, Google et le RGPD l'exigent, le cahier aussi (§15, §18).
+  Fait. Il manque la page web que Google demande en plus, pour supprimer son
+  compte sans rouvrir l'app : tranche 9.
 - **Politique de confidentialité en italien**, publiée en ligne avant le
   lancement, ainsi que les conditions d'utilisation.
 - **Aucun écran « In arrivo » :** Apple refuse les apps qui ont l'air
@@ -188,7 +206,8 @@ appels comme le cahier le permet.
 - **Un accès de démonstration pour les vérificateurs :** un compte déjà en
   couple, pour qu'ils puissent tout essayer.
 - **Les questionnaires de confidentialité** des deux stores (App Privacy chez
-  Apple, Sécurité des données chez Google).
+  Apple, Sécurité des données chez Google) : les réponses sont prêtes dans
+  [STORES.md](STORES.md), § 9.
 - **Relevé par l'audit du 21 décembre, fait le 26 :** les 3 correctifs d'Expo
   sont installés, et l'autorisation Android « afficher par-dessus les autres
   apps », héritée du modèle d'Expo, est retirée : l'app ne la demande jamais.
@@ -316,7 +335,7 @@ Giochi et Admin. Le Chat est gardé pour la V2.
     fenêtre officielle du téléphone et sans question avant (règles d'Apple et
     de Google).
 
-**Tranche 8 — Administration** (maquette 09)
+**Tranche 8 — Administration** (maquette 09) — ✅ terminée (sauf ce qui attend l'abonnement, tranche 7)
 - Un espace web réservé au porteur de projet, sur ordinateur et sur téléphone,
   en français et en italien : tableau de bord, abonnements, coupons de réduction
   et supervision (alertes, erreurs, santé du service).
@@ -326,10 +345,21 @@ Giochi et Admin. Le Chat est gardé pour la V2.
 - Les coupons passent par les offres des stores (Apple et Google Play).
 - *Critère de sortie :* les 15 états de la maquette sont conformes, et aucun
   écran ne permet de lire le contenu d'un couple.
+- Fait : tout ce qui précède, plus les codes Premium bêta et leur champ dans
+  l'app, et le compte anonyme des arrêts brusques de l'app.
+- Attend la tranche 7 : les ventes, la conversion, les désabonnements, et
+  l'application des coupons au paiement. D'ici là, ces cases affichent « — » avec
+  la raison, jamais un chiffre inventé.
+- Attend vos comptes : la connexion Google de l'administration (Google Cloud) et
+  les alertes par e-mail (Resend et votre domaine).
+- Écarts assumés avec la maquette : la ligne « Appels audio et vidéo » est retirée
+  (V2), et l'année est à 39,99 €, votre décision du 20 décembre.
 
 **Tranche 9 — Recette finale**
 - Test de charge (zéro erreur 503), ouverture d'Oggi en moins de 2 secondes,
-  suivi des plantages (objectif : plus de 99,5 % de sessions sans plantage).
+  sessions sans plantage (objectif : plus de 99,5 % ; l'app les compte depuis la
+  tranche 8, et l'administration les montre).
+- La page web pour demander la suppression de son compte (règle de Google).
 - Audit complet final : code, sécurité, confidentialité, textes 100 % italiens.
 - *Critère de sortie :* toutes les cases du §18 sont cochées.
 
@@ -432,6 +462,5 @@ prénom. Il faut la connexion Google d'abord.
 - **L'abonnement (tranche 7) :** RevenueCat, que je recommande, ou une connexion
   directe aux stores (§ 6). Et votre statut d'entreprise, qui fixe la commission
   des stores (15 % pour une petite entreprise, à confirmer).
-- **L'administration (tranche 8) :** la construire avant le lancement, ou après.
 
 Où créer chaque compte et où va chaque clé : [STORES.md](STORES.md).

@@ -3,6 +3,8 @@ import { defineConfig } from 'vitest/config';
 import path from 'node:path';
 
 export default defineConfig({
+  // Pages are compiled as Next does it: JSX without importing React.
+  esbuild: { jsx: 'automatic' },
   test: {
     // Phase 3 Wave 0: extend include glob so scripts/*.test.ts (e.g.
     // make-superadmin) is discovered alongside src/. Vitest 2 supports

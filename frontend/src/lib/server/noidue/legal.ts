@@ -5,7 +5,7 @@
 // (mobile/STORES.md).
 import 'server-only';
 
-export const LEGAL_UPDATED = '27 dicembre 2026';
+export const LEGAL_UPDATED = '28 dicembre 2026';
 
 export interface LegalIdentity {
   name: string;
@@ -56,14 +56,15 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
       paragraphs: [],
       list: [
         "Account: il tuo nome, l'indirizzo email e l'identificativo dell'account Apple o Google con cui accedi. Noidue non usa password.",
-        "Spazio di coppia: il collegamento con il tuo partner, il codice d'invito, l'ora della domanda della sera, il fuso orario e, se li indicate, la data del vostro inizio, la vostra città e le date che segnate insieme (per esempio il primo appuntamento).",
+        "Spazio di coppia: il collegamento con il tuo partner, il codice d'invito, l'ora della domanda della sera, il fuso orario, fino a che giorno avete Premium e, se li indicate, la data del vostro inizio, la vostra città e le date che segnate insieme (per esempio il primo appuntamento).",
         "Compleanno: se lo indichi, il giorno e il mese del tuo compleanno, mai l'anno. Lo vede chi è con te nello spazio di coppia, che il giorno prima riceve un promemoria.",
         'Contenuti: le risposte alle domande della sera, la tua metà della frase della settimana, il meteo che scegli ogni giorno, i gesti come «Ti penso», quello che scrivi, scegli o disegni nei giochi, e i progetti di vita, con le loro tappe, date e somme messe da parte.',
         "Foto e video: la tua foto del profilo, se ne scegli una (la vede solo chi è con te nello spazio di coppia), la foto del giorno e i ricordi che aggiungete, con il titolo, il luogo, la data e le due parole che scrivete. Prima dell'invio il telefono ridisegna ogni foto senza i suoi metadati e cancella dal video la posizione GPS: la posizione non arriva mai sul server. L'app apre la fotocamera o la galleria solo quando scegli tu cosa aggiungere.",
         "Giardino segreto: le note che scrivi solo per te. Sono cifrate nel database, il tuo partner non le vede mai e nell'app si aprono solo con Face ID, l'impronta o il codice di Noidue.",
         "Ciclo: le date del ciclo restano solo sul tuo telefono. Se scegli di condividerle, il server conserva soltanto la data dell'ultimo inizio e la durata media, per mostrare al tuo partner il prossimo inizio; le cancella appena smetti di condividerle.",
         'Impostazioni e notifiche: le tue preferenze (avvisi, meteo del mattino, blocco), il codice che permette di inviare notifiche al tuo telefono e le notifiche in attesa di invio.',
-        "Dati tecnici: l'indirizzo IP e i dati tecnici delle richieste, usati per la sicurezza (per esempio contro i tentativi ripetuti) e per correggere gli errori.",
+        "Dati tecnici: l'indirizzo IP e i dati tecnici delle richieste, compresa la versione di Noidue e del sistema del telefono, usati per la sicurezza (per esempio contro i tentativi ripetuti) e per correggere gli errori. Per sapere quante coppie ha toccato un problema usiamo un'impronta cifrata, che si cancella quando il problema è risolto.",
+        "Salute dell'app: quante volte Noidue si apre e se si è fermata di colpo, con la versione dell'app e del sistema, e il nome tecnico della pagina e dell'errore. Il telefono invia questi numeri senza il tuo account, senza il modello del telefono e senza niente di quello che scrivi.",
       ],
     },
     {
@@ -72,6 +73,7 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
       list: [
         'Per farti usare Noidue: creare lo spazio di coppia, mostrare a te e al tuo partner ciò che vi scambiate, inviare la domanda della sera. Base giuridica: il contratto che accetti iscrivendoti (art. 6, par. 1, lett. b del GDPR).',
         'Per proteggere il servizio e prevenire gli abusi. Base giuridica: il nostro legittimo interesse (art. 6, par. 1, lett. f).',
+        "Per sapere se Noidue funziona e quanto viene usata: contiamo le persone, le coppie attive ogni giorno, le serate completate e le volte in cui l'app si ferma. Sono solo numeri, senza nomi e senza contenuti. Base giuridica: il nostro legittimo interesse (art. 6, par. 1, lett. f).",
         'Per le notifiche: arrivano solo se le autorizzi sul telefono, e puoi disattivarle in ogni momento in Impostazioni.',
         'Per la condivisione del ciclo, che riguarda la salute: solo con il tuo consenso esplicito (art. 9, par. 2, lett. a), che dai con il pulsante «Condividi» e puoi revocare in ogni momento.',
       ],
@@ -82,6 +84,7 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
         "Nell'app, le vostre risposte le vedete soltanto voi due: la risposta del partner si apre solo dopo che hai dato la tua. Lo stesso vale per i giochi. E «La frase a metà» si legge solo quando ci sono entrambe le metà.",
         "Le foto e i video, foto del profilo compresa, non sono mai pubblici: l'app li mostra solo a voi due, con link privati che scadono dopo un'ora.",
         'Non leggiamo i vostri contenuti, se non quando serve a risolvere un problema tecnico che ci segnali o quando lo impone la legge. Non li usiamo per statistiche, né per pubblicità.',
+        'Lo spazio da cui seguiamo Noidue mostra solo numeri: da lì non si può leggere una risposta, né vedere una foto.',
       ],
     },
     {
@@ -112,6 +115,7 @@ export function privacySections(id: LegalIdentity): LegalSection[] {
         "Quando elimini un ricordo, una foto del giorno o una nota, o quando cambi o togli la foto del profilo, si cancella subito, file compreso: se l'archivio non risponde, il file si cancella al più tardi la sera stessa.",
         'Se elimini il tuo account, cancelliamo subito il tuo account, la tua foto del profilo, il tuo compleanno e il vostro spazio di coppia, con risposte, giochi, frasi, meteo, progetti, date, foto, video e le note del tuo giardino. Le copie di sicurezza tecniche si sovrascrivono entro 30 giorni.',
         'I registri tecnici si cancellano automaticamente entro 90 giorni.',
+        "I conteggi sono numeri senza nomi (quante coppie, quante serate, quante volte l'app si è fermata) e restano nel tempo.",
       ],
     },
     {
@@ -191,6 +195,7 @@ export function termsSections(id: LegalIdentity): LegalSection[] {
       title: 'Prezzo',
       paragraphs: [
         "Oggi Noidue è gratuita. Se un giorno proporremo un abbonamento, prezzo e condizioni saranno indicati chiaramente prima dell'acquisto, che passerà da App Store o Google Play.",
+        "I codici che diamo durante le prove aprono gratis i giochi Premium, fino al giorno indicato: non si rinnovano da soli e non c'è niente da pagare.",
       ],
     },
     {

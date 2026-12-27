@@ -353,6 +353,66 @@ entière n'a pu être mesurée qu'ici : 6,6 secondes.
 
 ---
 
+## 10. La suite, le 28 décembre : l'administration
+
+**Ce qui a été ajouté** (votre « Oui go, construis l'administration » du 27
+décembre). Un espace web privé, sur ordinateur et sur téléphone, en français et en
+italien : les 15 états de la maquette 09. On y entre en deux étapes ; on y voit si
+les couples reviennent, si quelque chose est cassé, et on y crée les codes Premium
+des couples testeurs. Dans l'app : « Hai un codice? », et un compte anonyme des
+arrêts brusques. Mode d'emploi : [GUIDE.md](GUIDE.md), § 3.
+
+**Ce qui a été retiré :** rien.
+
+**La base de données :** neuf tables de plus, et une colonne facultative. Aucune
+donnée existante n'est changée.
+
+**Le critère de sortie de la feuille de route** : « aucun écran ne permet de lire le
+contenu d'un couple ». Les pages ne reçoivent que des nombres. Un essai automatique
+remplit une base de réponses, de prénoms et de notes, ouvre chaque page, et vérifie
+que rien de tout cela n'y est.
+
+### Problèmes trouvés, tous corrigés
+
+| N° | Ce qui se passait | Preuve |
+|---|---|---|
+| 1 | **Sécurité.** Effacer votre compte dans l'app effaçait aussi votre clé à 6 chiffres : votre compte Google seul aurait alors suffi pour en choisir une autre et entrer | reproduit |
+| 2 | Un code à 6 chiffres juste, mais déjà utilisé, était dit « incorrect ». La page dit maintenant d'attendre le suivant | reproduit |
+| 3 | Deux codes envoyés au même instant : le second lisait « Trop d'essais » à tort | reproduit |
+| 4 | Le jour du changement d'heure, la fin de la journée était calculée quatre heures trop tard | reproduit |
+| 5 | Une réduction de 95 % devenait 90 % sans le dire | reproduit |
+| 6 | Quand les deux partenaires tapaient le même code Premium, le second lisait « déjà utilisé » au lieu de la bonne nouvelle | reproduit |
+| 7 | Une batterie vide, l'app à l'écran, comptait comme un plantage | reproduit |
+| 8 | Des dates italiennes avec le mauvais article (« al 8 marzo » au lieu de « all'8 marzo »), aussi dans trois phrases qui existaient déjà | reproduit |
+| 9 | Avec « Réduire les animations », un interrupteur glissait encore | reproduit |
+
+### Les essais
+
+| Quoi | Résultat |
+|---|---|
+| Tests automatiques : 1 649 côté serveur, 568 côté app | ✅ 2 217 |
+| « Fautes exprès » : 98 erreurs glissées une à une dans le code, pour vérifier que les tests les voient | ✅ 98 vues sur 98 ; 7 ne l'étaient pas au premier passage, les tests ont été renforcés |
+| L'administration dans un navigateur, sur la version construite : la porte, les pages, les formulaires, le clavier seul, la panne, le mouvement réduit, jusqu'à 320 points de large | ✅ 204 sur 204 |
+| L'app dans un navigateur : le code Premium, ses refus, le clavier, les jeux voisins | ✅ 198 sur 198 |
+| Les 15 états comparés à la maquette, sur ordinateur et sur téléphone, dans les deux langues | ✅ |
+| Le calcul des 6 chiffres et le chiffrement des avertissements, sur les exemples officiels de leurs normes | ✅ |
+| La signature d'un avertissement, contre le vrai service de Google | ✅ acceptée ; abîmée exprès, elle est refusée |
+| Relecture de sécurité | 1 faille trouvée (n° 1), corrigée |
+
+La relecture finale a été faite par moi-même : même auteur, donc moins sûre qu'un
+regard neuf.
+
+### Pas encore vérifié
+
+- **Un vrai téléphone.** L'arrivée d'un avertissement, l'installation de la page sur
+  l'écran d'accueil d'un iPhone, et le compte des arrêts brusques n'ont été essayés
+  que par des tests ou dans un navigateur.
+- **Ce qui attend vos comptes** : entrer avec Google (Google Cloud), et l'alerte par
+  e-mail (Resend).
+- **L'italien** de l'administration, à relire comme le reste.
+
+---
+
 ## Annexe — tous les fichiers
 
 Sans mention : fichier modifié.

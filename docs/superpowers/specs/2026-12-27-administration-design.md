@@ -62,7 +62,8 @@ ne permet de lire le contenu d'un couple.
      pas un bouton qui ne mène nulle part.
 2. **Deuxième pas.** Un code à 6 chiffres d'une application d'authentification
    (RFC 6238 : SHA-1, 30 secondes, un pas de tolérance, un code ne sert qu'une
-   fois). Cinq essais par quart d'heure, comptés en base, même en parallèle.
+   fois : un code juste mais déjà utilisé est dit tel quel, pas « incorrect »).
+   Cinq essais par quart d'heure, comptés en base, même en parallèle.
    - *Première fois* (page qui n'est pas dans la maquette, même style) : un QR
      code, un lien qui ouvre directement l'application quand on est sur son
      téléphone, et la clé à copier. Le secret proposé appartient à cette session
@@ -70,6 +71,10 @@ ne permet de lire le contenu d'un couple.
    - *Téléphone perdu* : `NOIDUE_ADMIN_TOTP_RESET` reçoit une date. Les
      vérifications activées avant elle ne valent plus, et la page de première
      fois revient. Seule la personne qui tient l'hébergement peut le faire.
+   - *Compte effacé dans l'app* : tant que l'adresse figure dans
+     `NOIDUE_ADMIN_EMAILS`, tout ce qui est de l'app est effacé, mais l'adresse et
+     sa clé restent. Sinon, le premier pas suffirait pour choisir un autre
+     deuxième pas.
 3. **La session.** Un jeton aléatoire dans un cookie `httpOnly`, `Secure`,
    `SameSite=Lax` ; seule son empreinte est en base. Un nouveau jeton à chaque
    pas. Elle se ferme après **30 minutes sans geste** (la relecture automatique

@@ -37,8 +37,9 @@ sur deux téléphones. Pour la mise en ligne et les stores, voir [STORES.md](STO
   que vous les ayez toutes vues.
 - **Giochi** : dix jeux qui se jouent vraiment à deux, chacun sur son téléphone
   et à son rythme, plus la sfida della settimana. Personne ne gagne contre
-  l'autre. Deux jeux (« Desideri » et « Sfida serale ») demandent l'abonnement,
-  qui viendra à la tranche 7 : ils ne s'ouvrent pas encore.
+  l'autre. Deux jeux (« Desideri » et « Sfida serale ») font partie de Premium :
+  l'abonnement viendra à la tranche 7 ; d'ici là, ils s'ouvrent avec un **code
+  Premium bêta** (§ 3).
 - **Noi** : la météo à deux et la semaine, les projets (étapes, responsable,
   échéance, fonds d'épargne), « Le vostre date » avec un rappel la veille, les
   souvenirs en photos et vidéos, la photo du jour, le jardin secret et le partage
@@ -62,6 +63,8 @@ sur deux téléphones. Pour la mise en ligne et les stores, voir [STORES.md](STO
   l'autre, où le cœur de la semaine bat deux fois ; deux moitiés se rejoignent
   quand vos réponses s'ouvrent. Ils se taisent si le téléphone demande de réduire
   les animations.
+- **Votre administration** : un espace web privé, pour voir si les couples
+  reviennent, si quelque chose est cassé, et créer les codes Premium (§ 3).
 - Le Chat est gardé pour la V2 : la V1 a 4 onglets (Oggi, Domanda, Giochi, Noi).
 
 **Règle d'or, vérifiée par des tests automatiques et dans le navigateur :** la réponse de
@@ -202,6 +205,9 @@ Comment ça marche :
   `NOIDUE_DEV_LOGIN=1`, un déploiement « Preview » (`VERCEL_ENV=preview`) et un
   `NOIDUE_DEV_LOGIN_CODE` d'au moins 12 lettres ou chiffres. Sans le bon code,
   il répond `403 TEST_CODE_INVALID`.
+- L'administration du serveur de test s'ouvre avec un autre code,
+  `NOIDUE_ADMIN_TEST_CODE` (au moins 12 lettres ou chiffres, différent du premier),
+  puis les 6 chiffres (§ 3).
 - L'APK de test est construit avec le profil `preview` et deux variables EAS de
   l'environnement « preview » : `EXPO_PUBLIC_API_URL` (l'adresse du serveur de
   test) et `EXPO_PUBLIC_DEV_LOGIN=1` (affiche « Accesso di prova »).
@@ -251,7 +257,85 @@ Seules les deux personnes de l'espace la voient : jamais la page d'invitation,
 ni un autre couple, ni quelqu'un qui a quitté l'espace. Elle suit la personne si
 elle change d'espace, et part avec son compte.
 
-## 3. Mettre Noidue en ligne et sur les stores
+## 3. Votre administration
+
+C'est une page web privée, pour vous, en français ou en italien, sur ordinateur
+ou sur téléphone. Son adresse est celle du serveur, suivie de `/admin`. Elle ne
+montre que **des nombres** : jamais une réponse, un prénom, une photo ou un couple.
+
+### Y entrer
+
+Il faut deux choses : dire qui vous êtes, puis un **code à 6 chiffres** donné par
+une application d'authentification (Google Authenticator, Authy, 1Password…).
+Installez-en une avant de commencer.
+
+**Sur le serveur de test :**
+
+1. Ouvrez `https://noidue-test-65nq.vercel.app/admin`.
+2. Tapez le **code d'administration** (donné par Claude dans la conversation), puis
+   « Entrer ». Ce n'est pas le codice di prova de l'app : vos testeurs n'entrent
+   pas ici.
+3. La première fois, reliez votre application d'authentification : scannez le
+   carré avec elle, ou touchez « Ouvrir l'application » si vous êtes déjà sur votre
+   téléphone, ou copiez la clé.
+4. Tapez les 6 chiffres qu'elle affiche. Les fois suivantes, il suffit du code
+   d'administration et des 6 chiffres.
+
+**Sur le vrai serveur**, le code d'administration n'existe pas : la première
+étape est « Continuer avec Google », et seules les adresses que vous déclarez
+entrent (voir [STORES.md](STORES.md)).
+
+La page se ferme après 30 minutes sans activité. Cinq codes faux : un quart
+d'heure de pause. Un code ne sert qu'une fois : si vous revenez tout de suite,
+attendez le suivant.
+
+**Téléphone perdu ou changé.** Sur vercel.com → le projet → **Settings →
+Environment Variables**, donnez à `NOIDUE_ADMIN_TOTP_RESET` la date et l'heure
+du moment, écrites comme `2027-01-15T10:30Z` (heure universelle : une heure de
+moins qu'en Italie l'hiver, deux l'été), puis redéployez. L'ancienne clé ne vaut
+plus. Entrez aussitôt et reliez la nouvelle : c'est la première personne entrée
+avec votre compte qui la choisit.
+
+**Effacer votre compte dans l'app** (« Elimina il mio account ») efface tout ce qui
+est de l'app, mais laisse votre clé en place. Sinon, votre compte Google seul
+suffirait pour entrer ici.
+
+### Les trois pages
+
+- **Tableau de bord** : les couples encore actifs, les quatre seuils de la bêta
+  du cahier (§18), les comptes, le rituel du soir, les couples actifs chaque jour
+  et la revue de chaque mois. « Comment c'est compté » dit ce que veut dire
+  chaque mot.
+- **Abonnements** : les codes Premium bêta et les coupons de réduction. Tant que
+  l'abonnement n'existe pas (tranche 7), les ventes affichent « — » avec la
+  raison, jamais un chiffre inventé. Les coupons se préparent déjà ; ils
+  s'appliqueront avec les paiements.
+- **Supervision** : ce qui ne va pas, du plus grave au moins grave, avec la date,
+  le nombre de fois et les appareils. « Marquer comme traitée » range une alerte,
+  avec une note si vous voulez. La page se relit seule chaque minute.
+
+Le bouton « Bêta / Production » change de serveur. Sur le serveur de test, il ne
+change que la vue, sur les mêmes comptes d'essai : le bandeau vert le rappelle.
+
+### Donner Premium à un couple testeur
+
+1. Abonnements → « Créer des codes » : combien, et pour combien de mois.
+2. Copiez un code (`ND-BETA-…`) et envoyez-le à **une** personne du couple.
+3. Dans l'app : Giochi → un jeu avec un cadenas → « Hai un codice? » → le code →
+   « Applica ». Premium s'ouvre pour les deux, et la page Giochi dit jusqu'à quand.
+
+Un code sert à un seul couple. Pour prolonger, donnez-en un autre une fois le
+premier terminé. Vous voyez qu'un code a servi, jamais à qui.
+
+### Recevoir les alertes
+
+Supervision → « Recevoir les alertes » → « Notification sur cet appareil ». À faire
+sur chaque appareil où vous les voulez, puis « Envoyer une alerte de test ». Sur
+iPhone, ajoutez d'abord la page à l'écran d'accueil (Partager → « Sur l'écran
+d'accueil ») et ouvrez-la depuis cette icône. Les e-mails partiront aussi une fois
+Resend branché ([STORES.md](STORES.md)).
+
+## 4. Mettre Noidue en ligne et sur les stores
 
 Tout est expliqué pas à pas dans **[STORES.md](STORES.md)** : les comptes à créer
 (Apple, Google Play, Expo, Google Cloud, Firebase, Vercel, Upstash, domaine),
@@ -264,7 +348,7 @@ ouvre l'app au lieu du site, il faudra ajouter `associatedDomains` (iOS) et
 `intentFilters` (Android) une fois le domaine en ligne. En attendant, la page web
 affiche le code et les liens vers les stores.
 
-## 4. Limites connues de cette tranche
+## 5. Limites connues de cette tranche
 
 L'état des lieux complet et la suite sont dans
 **[FEUILLE-DE-ROUTE.md](FEUILLE-DE-ROUTE.md)**.
@@ -283,13 +367,15 @@ L'état des lieux complet et la suite sont dans
   changé hors ligne n'est pas gardé : l'app le dit.
 - Une moitié de phrase écrite avec un autre alphabet ou des emoji se lit dans
   l'app, mais son image ne montre alors que le cœur.
-- Les deux jeux de l'abonnement restent fermés jusqu'à la tranche 7.
+- Les deux jeux de Premium s'ouvrent avec un code ; l'achat viendra à la tranche 7.
+- Sur le serveur de test, aucune tâche ne tourne toute seule : l'administration se
+  met à jour quand vous l'ouvrez, et les notifications du soir n'y partent pas.
 - Le verrou protège l'ouverture de l'app, pas les notifications (leur texte ne
   contient jamais de réponse). L'aperçu du sélecteur d'apps est remplacé par une
   page crème, au mieux : une feuille laissée ouverte peut y rester visible, et
   Android peut prendre l'aperçu avant que la page crème n'apparaisse.
 
-## 5. Commandes utiles
+## 6. Commandes utiles
 
 | Quoi | Commande |
 |---|---|

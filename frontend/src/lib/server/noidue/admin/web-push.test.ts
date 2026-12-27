@@ -62,7 +62,9 @@ describe('seal: what the push service carries without being able to read it', ()
     const [one, two] = [seal(text, mine), seal(text, mine)];
     expect(mine.read(one)).toBe(text);
     expect(mine.read(two)).toBe(text);
-    expect(one.equals(two)).toBe(false);
+    // Neither the salt, nor the key it came with, nor what it says.
+    for (const [from, to] of [[0, 16], [21, 86], [86]])
+      expect(one.subarray(from, to).equals(two.subarray(from, to))).toBe(false);
     expect(() => other.read(one)).toThrow();
   });
 });

@@ -5,6 +5,12 @@ import { createSalute, phoneLine, phoneOf, screenOf, type Report } from './salut
 const MIN = 60_000;
 const rest = () => new Promise((r) => setTimeout(r, 5));
 
+function held() {
+  let free = () => {};
+  const promise = new Promise<void>((resolve) => (free = resolve));
+  return { promise, free };
+}
+
 /** One phone: what it keeps, its clocks, and a server that counts a report once. */
 function phone() {
   const kept = new Map<string, string>();
@@ -17,6 +23,9 @@ function phone() {
     app: '1.0.0' as string | undefined,
     /** `lost`: the server had it, its answer never came back. */
     net: 'ok' as 'ok' | 'off' | 'lost' | 'refused' | 'busy',
+    /** Held: the storage, or the answer of the server, takes its time. */
+    disk: undefined as Promise<void> | undefined,
+    answer: undefined as Promise<void> | undefined,
     calls: [] as Report[],
     received,
     kept,
@@ -29,7 +38,11 @@ function phone() {
         store: {
           get: async <T>(key: string, fallback: T) =>
             kept.has(key) ? (JSON.parse(kept.get(key)!) as T) : fallback,
-          set: async (key, value) => void kept.set(key, JSON.stringify(value)),
+          set: async (key, value) => {
+            const text = JSON.stringify(value);
+            await p.disk;
+            kept.set(key, text);
+          },
         },
         send: async (report) => {
           const r = JSON.parse(JSON.stringify(report)) as Report;
@@ -39,6 +52,7 @@ function phone() {
           if (p.net === 'refused') throw new ApiError('INVALID_INPUT', 400);
           if (!received.has(r.id)) received.set(r.id, r);
           if (p.net === 'lost') throw new ApiError('OFFLINE', 0, true);
+          await p.answer;
         },
         newId: () => `id-${++ids}`,
         now: () => p.now,
@@ -123,6 +137,19 @@ describe('abrupt stops', () => {
     expect([p.sessions(), p.crashes()]).toEqual([2, [{ app: '1.0.0', os: '15' }]]);
     // Said once: the one after ends well.
     p.start().to('background');
+    await rest();
+    expect(p.crashes()).toHaveLength(1);
+  });
+
+  it('woken in the background after it: still said, once it comes to the front', async () => {
+    const p = phone();
+    p.start().to('active');
+    await rest();
+    p.wait(MIN);
+    const app = p.start();
+    app.to('background');
+    await rest();
+    app.to('active');
     await rest();
     expect(p.crashes()).toHaveLength(1);
   });
@@ -301,6 +328,39 @@ describe('sending', () => {
     expect(p.sessions()).toBe(1);
     expect(p.crashes()).toHaveLength(1);
     expect(new Set(p.calls.map((c) => c.id)).size).toBe(p.calls.length);
+  });
+
+  it('while the server is answering, the same report does not leave again', async () => {
+    const p = phone();
+    const { promise, free } = held();
+    p.answer = promise;
+    const app = p.start();
+    app.to('active');
+    await rest();
+    app.broke(new Error('x'));
+    await rest();
+    expect(p.calls).toHaveLength(1);
+    free();
+    await rest();
+    expect(p.calls).toHaveLength(2);
+    expect([p.sessions(), p.crashes().length]).toEqual([1, 1]);
+  });
+
+  it('leaves once it is written: stopped on the way, it keeps its name', async () => {
+    const p = phone();
+    const { promise, free } = held();
+    p.disk = promise;
+    p.start().to('active');
+    await rest();
+    expect(p.calls).toEqual([]);
+    free();
+    p.answer = held().promise; // the server has it, the app stops before it knows
+    await rest();
+    p.answer = undefined;
+    p.start().to('active');
+    await rest();
+    expect(p.calls[1]).toEqual(p.calls[0]);
+    expect(p.sessions()).toBe(2);
   });
 
   it('never more than the server takes in one report', async () => {

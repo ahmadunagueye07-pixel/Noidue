@@ -171,10 +171,15 @@ describeDb('refreshCounters: what each day was', () => {
     });
     await testDb.adminProfile.create({ data: { userId: admin.id } });
     await testDb.user.create({
-      data: { email: 'deleted+x@noidue.invalid', emailVerifiedAt: NOW, status: 'SUSPENDED' },
+      data: {
+        email: 'deleted+x@noidue.invalid',
+        emailVerifiedAt: NOW,
+        status: 'SUSPENDED',
+        createdAt: NOW,
+      },
     });
     // A sign-up on the web that was never confirmed.
-    await testDb.user.create({ data: { email: 'nessuno@example.com' } });
+    await testDb.user.create({ data: { email: 'nessuno@example.com', createdAt: NOW } });
     // The owner who also uses the app, still without a partner.
     const both = await testDb.user.create({
       data: {
@@ -201,16 +206,18 @@ describeDb('the past stays as it was', () => {
   });
 
   it('a couple that erases its account does not rewrite the days before', async () => {
-    const c = await makeCouple({ start: day(-10), days: { [day(-1)]: [2, 2], [TODAY]: [2, 2] } });
+    const days: Record<string, [number, number]> = { [day(-1)]: [2, 2], [TODAY]: [2, 2] };
+    const c = await makeCouple({ start: day(-1), days });
+    await makeCouple({ start: day(-1), days });
     await refreshCounters(NOW);
     await testDb.couple.delete({ where: { id: c.id } });
-    await testDb.user.deleteMany();
+    await testDb.user.deleteMany({ where: { id: { in: c.users } } });
     await refreshCounters(later(10));
-    expect(await value('newCouples', day(-10))).toBe(1);
-    expect([await value('active', day(-1)), await value('active')]).toEqual([1, 1]);
+    expect(await value('newCouples', day(-1))).toBe(2);
+    expect([await value('active', day(-1)), await value('active')]).toEqual([2, 2]);
     // But there is one couple less from now on.
-    expect([await value('couples', day(-1)), await value('couples')]).toEqual([1, 0]);
-    expect(await value('users')).toBe(0);
+    expect([await value('couples', day(-1)), await value('couples')]).toEqual([2, 1]);
+    expect([await value('users', day(-1)), await value('users')]).toEqual([4, 2]);
   });
 
   it('an answer written offline counts on its evening, for three days', async () => {

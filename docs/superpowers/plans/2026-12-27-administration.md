@@ -198,8 +198,8 @@ scaduto, hors ligne.
 
 ### T8 — Audit et livraison
 
-- [ ] Relecture du code (xhigh), revue de sécurité, corrections
-- [ ] Suites complètes, format, lint, types, construction
+- [x] Relecture du code (xhigh), revue de sécurité, corrections
+- [x] Suites complètes, format, lint, types, construction
 - [ ] Serveur d'essai : variables, migration, mise à jour, essais en ligne
 - [ ] Deux versions Android ; page de confidentialité ; `GUIDE.md`,
       `STORES.md`, `FEUILLE-DE-ROUTE.md`, `RAPPORT-AUDIT.md`

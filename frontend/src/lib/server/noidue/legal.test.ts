@@ -100,6 +100,28 @@ describe('Informativa sulla privacy', () => {
     expect(text(termsSections(id))).toContain('Le risposte, le vostre frasi, quello che scrivete');
   });
 
+  it('tells what is counted, and what the app says of itself: numbers, nobody in them', () => {
+    for (const part of [
+      "Salute dell'app",
+      'senza il tuo account',
+      'senza il modello del telefono',
+      'il nome tecnico della pagina e dell',
+      'contiamo le persone, le coppie attive ogni giorno',
+      'mostra solo numeri',
+      'I conteggi sono numeri senza nomi',
+      'si cancella quando il problema è risolto',
+    ])
+      expect(all).toContain(part);
+    // Still true of what the couples write: none of it is ever counted.
+    expect(all).toContain('Non li usiamo per statistiche, né per pubblicità.');
+  });
+
+  it('tells what a Premium code leaves behind, and that it costs nothing', () => {
+    expect(all).toContain('fino a che giorno avete Premium');
+    const terms = text(termsSections(id));
+    expect(terms).toContain("non si rinnovano da soli e non c'è niente da pagare");
+  });
+
   it('covers the rights, the export and the deletion in the app', () => {
     for (const part of [
       'Scarica i vostri ricordi',

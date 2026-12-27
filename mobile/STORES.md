@@ -61,13 +61,28 @@ question du soir toutes les 5 minutes et envoie les notifications chaque minute.
 | `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN` | les deux valeurs « REST » | upstash.com → votre base Redis |
 | `NOIDUE_IOS_URL` et `NOIDUE_ANDROID_URL` | liens des fiches dans les stores | après la publication |
 | `NOIDUE_DATA_KEY` | clé aléatoire (32 octets en base64) | Claude peut la générer ; **ne plus jamais la changer** ensuite |
+| `NOIDUE_STORAGE_ENDPOINT`, `NOIDUE_STORAGE_REGION`, `NOIDUE_STORAGE_BUCKET`, `NOIDUE_STORAGE_ACCESS_KEY_ID`, `NOIDUE_STORAGE_SECRET_ACCESS_KEY` | l'adresse, la région, le nom et les deux clés d'un espace de fichiers **privé** | Neon → **Storage**, sur la branche de la vraie base ; sans elles, l'app marche mais sans photos ni souvenirs |
 | `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | identifiant d'équipe, identifiant de clé, contenu du fichier `.p8` | Apple Developer → **Keys → +** → cochez « Sign in with Apple » (App ID `app.noidue`) → téléchargez le `.p8` (une seule fois possible) |
 | `LEGAL_NAME`, `LEGAL_EMAIL`, `LEGAL_ADDRESS` | votre nom ou votre société, l'e-mail de contact « vie privée », l'adresse postale | vous ; affichés dans les pages légales |
 
-Ne mettez **jamais** `NOIDUE_DEV_LOGIN` ni `NOIDUE_DEV_LOGIN_CODE` dans les
-variables **Production** : c'est l'accès de test. Le serveur le refuse de toute
-façon en production. Il n'a sa place que sur le serveur de test (variables
-« Preview », voir [GUIDE.md](GUIDE.md)).
+**Pour votre administration** (`https://noidue.app/admin`, voir
+[GUIDE.md](GUIDE.md) § 3) :
+
+| Variable | Valeur | D'où elle vient |
+|---|---|---|
+| `NOIDUE_ADMIN_EMAILS` | votre adresse Google (plusieurs : séparées par des virgules) | vous ; aucune autre adresse n'entre |
+| `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` | l'identifiant **Web** et son code secret | étape 5 |
+| `NOIDUE_START_DAY` | le premier jour de la bêta, ex. `2027-01-18` | vous ; l'administration compte « jour X sur 14 » depuis ce jour |
+| `RESEND_API_KEY` et `EMAIL_FROM` | facultatif : pour recevoir les alertes aussi par e-mail | resend.com, avec votre domaine |
+
+Elle a aussi besoin de `NOIDUE_DATA_KEY` et de `APP_URL`, déjà dans le premier
+tableau. Entrez dès que ces réglages sont en place, pour choisir votre clé à 6
+chiffres : c'est la première personne entrée avec votre compte qui la choisit.
+
+Ne mettez **jamais** `NOIDUE_DEV_LOGIN`, `NOIDUE_DEV_LOGIN_CODE` ni
+`NOIDUE_ADMIN_TEST_CODE` dans les variables **Production** : ce sont les accès de
+test. Le serveur les refuse de toute façon en production. Ils n'ont leur place que
+sur le serveur de test (variables « Preview », voir [GUIDE.md](GUIDE.md)).
 
 Les clés Apple servent à la suppression de compte : Apple exige qu'on révoque
 l'accès « Se connecter avec Apple » quand quelqu'un supprime son compte.
@@ -108,6 +123,11 @@ Sur console.cloud.google.com, créez un projet **Noidue**, puis :
 
 - Un identifiant ressemble à `123456-abcdef.apps.googleusercontent.com`.
   Ce n'est pas un secret.
+- **Pour entrer dans votre administration** : dans le client **Application Web**,
+  ajoutez aux « URI de redirection autorisés »
+  `https://noidue.app/api/console/google/callback`. Son identifiant va aussi dans
+  `GOOGLE_CLIENT_ID`, et son **code secret** dans `GOOGLE_CLIENT_SECRET` (Vercel).
+  Le code secret, lui, ne se partage pas.
 - **L'empreinte SHA-1** s'affiche après le premier build Android, sur expo.dev →
   projet Noidue → **Credentials → Android**.
 - Quand l'app est sur le Play Store, Google la signe avec sa propre clé. Créez
@@ -226,6 +246,55 @@ les deux stores demandent l'adresse de la première. Avant la soumission :
   en 30 jours et les journaux techniques en 90 jours : dans les paramètres du
   projet Neon, gardez la fenêtre de restauration à 30 jours au plus, et la
   conservation des journaux (Vercel, suivi des erreurs) à 90 jours au plus.
+
+**La page pour supprimer son compte sans l'app.** Google demande aussi une adresse
+web où l'on peut demander la suppression de son compte sans rouvrir l'app
+([sa règle](https://support.google.com/googleplay/android-developer/answer/13327111)).
+Elle n'existe pas encore : à faire avant la soumission (tranche 9). Dans l'app,
+c'est fait : Impostazioni → « Elimina il mio account ».
+
+**Les questionnaires de confidentialité.** Les réponses, d'après ce que l'app
+envoie vraiment aujourd'hui. À revoir avec l'abonnement (tranche 7) : l'achat
+s'ajoutera (« Purchase history » des deux côtés). Le juriste peut les relire en même
+temps que la page de confidentialité.
+
+*Google Play → Sécurité des données
+([la page d'aide](https://support.google.com/googleplay/android-developer/answer/10787469)).*
+Données collectées : oui. Partagées : non (nos hébergeurs travaillent pour nous, et
+Google ne compte pas cela comme un partage). Chiffrées pendant l'envoi : oui.
+Suppression possible : oui.
+
+| À cocher | Ce que c'est dans Noidue | Obligatoire ? | Pourquoi |
+|---|---|---|---|
+| Name | le prénom | oui | compte, fonctionnement |
+| Email address | l'adresse du compte Google ou Apple | oui | compte |
+| User IDs | l'identifiant du compte | oui | compte |
+| Other info | l'anniversaire (jour et mois) | au choix | fonctionnement |
+| Health info | le cycle, seulement si la personne le partage | au choix | fonctionnement |
+| Photos, Videos | photo de profil, photo du jour, souvenirs | au choix | fonctionnement |
+| Other user-generated content | réponses, météo, jeux, projets, dates, ville, notes du jardin | oui | fonctionnement |
+| App interactions | combien de fois l'app s'ouvre | oui | statistiques, sans compte |
+| Crash logs | les arrêts brusques : versions, nom technique de l'erreur | oui | statistiques, sans compte |
+| Device or other IDs | le code qui envoie les notifications à ce téléphone | au choix | fonctionnement |
+
+*App Store → App Privacy
+([les définitions d'Apple](https://developer.apple.com/app-store/app-privacy-details/)).*
+Suivi publicitaire (« tracking ») : non.
+
+| À cocher | Ce que c'est dans Noidue | Lié à la personne ? | Pourquoi |
+|---|---|---|---|
+| Name, Email Address | le prénom, l'adresse du compte | oui | App Functionality |
+| Health | le cycle, seulement si la personne le partage | oui | App Functionality |
+| Photos or Videos | photo de profil, photo du jour, souvenirs | oui | App Functionality |
+| Gameplay Content | les réponses et les dessins des jeux | oui | App Functionality |
+| Other User Content | réponses du soir, météo, projets, dates, ville, notes du jardin | oui | App Functionality |
+| User ID | l'identifiant du compte | oui | App Functionality |
+| Device ID | le code qui envoie les notifications à ce téléphone | oui | App Functionality |
+| Product Interaction | combien de fois l'app s'ouvre | non | Analytics |
+| Crash Data | les arrêts brusques : versions, nom technique de l'erreur | non | Analytics |
+
+À ne pas cocher : la position (l'app ne la demande jamais, et l'efface des photos et
+des vidéos), les contacts, la publicité.
 
 Rien ne part sur les stores tant que la V1 du cahier des charges n'est pas
 terminée, testée et auditée. L'état des lieux, les tranches restantes et ce que
