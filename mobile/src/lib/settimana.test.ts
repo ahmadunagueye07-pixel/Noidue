@@ -8,7 +8,9 @@ import {
   heartSaid,
   heldBack,
   homeHeartWidth,
+  homeSpacing,
   isWoven,
+  questionSize,
   readyHeart,
   shownKeys,
   thisWeek,
@@ -243,6 +245,23 @@ describe("la taille du cœur sur l'accueil", () => {
     expect(homeHeartWidth(320, 480)).toBe(84);
     expect(homeHeartWidth(412, 880)).toBe(181);
     expect(homeHeartWidth(820, 1180)).toBe(210);
+  });
+});
+
+describe("l'aria intorno alla sera, sull'accueil", () => {
+  it('leaves less of it on a small phone: the button stays on the first screen', () => {
+    expect(homeSpacing(390, 763)).toEqual({ top: 16, gap: 18, tight: false });
+    expect(homeSpacing(360, 740)).toEqual({ top: 8, gap: 14, tight: false });
+    expect(homeSpacing(360, 640)).toEqual({ top: 8, gap: 11, tight: true });
+    // A larger text setting makes a tall phone narrow.
+    expect(homeSpacing(320, 711)).toEqual({ top: 8, gap: 11, tight: true });
+  });
+
+  it('writes a long question smaller, and one size less on a small phone', () => {
+    const size = (letters: number, tight: boolean) =>
+      questionSize('a'.repeat(letters), tight).fontSize;
+    expect([58, 59, 84, 85].map((n) => size(n, false))).toEqual([29, 26, 26, 23]);
+    expect([58, 59, 84, 85].map((n) => size(n, true))).toEqual([26, 23, 23, 21]);
   });
 });
 

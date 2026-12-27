@@ -135,6 +135,28 @@ export function homeHeartWidth(width: number, height: number): number {
   return Math.round(Math.max(84, Math.min(room, width * 0.44, 210)));
 }
 
+/** The air around the evening on Oggi, less of it on a small phone: same reason. */
+export function homeSpacing(
+  width: number,
+  height: number,
+): { top: number; gap: number; tight: boolean } {
+  if (width < 350 || height < 680) return { top: 8, gap: 11, tight: true };
+  return height < 760 ? { top: 8, gap: 14, tight: false } : { top: 16, gap: 18, tight: false };
+}
+
+const QUESTION_SIZES = [
+  { fontSize: 29, lineHeight: 34 },
+  { fontSize: 26, lineHeight: 31 },
+  { fontSize: 23, lineHeight: 28 },
+  { fontSize: 21, lineHeight: 25 },
+] as const;
+
+/** Smaller for a long question, and once more where the room is `tight`. */
+export function questionSize(text: string, tight: boolean) {
+  const long = text.length > 84 ? 2 : text.length > 58 ? 1 : 0;
+  return QUESTION_SIZES[tight ? long + 1 : long]!;
+}
+
 // ── Lu à voix haute ────────────────────────────────────────────────────────
 
 const DAYS = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];

@@ -13,7 +13,7 @@ import {
   type RitualView,
 } from '../lib/rituale';
 import { eNome } from '../lib/italian';
-import { homeHeartWidth } from '../lib/settimana';
+import { homeHeartWidth, homeSpacing, questionSize } from '../lib/settimana';
 import type { WeekHeart } from '../state/fili';
 import { colors } from '../theme/colors';
 import { FaceImage, useProfilePhoto, type Who } from './avatar';
@@ -30,6 +30,9 @@ function useRoom(): number {
   const insets = useSafeAreaInsets();
   return useWindowDimensions().height - insets.top - insets.bottom;
 }
+
+/** The air of Oggi on this phone. */
+export const useHomeSpacing = () => homeSpacing(useWindowDimensions().width, useRoom());
 
 const HERO_RADIUS = 28;
 
@@ -155,13 +158,6 @@ function StepArch({
   );
 }
 
-/** Smaller for a long question: the button below stays on a small screen. */
-function titleSize(text: string): { fontSize: number; lineHeight: number } {
-  if (text.length > 84) return { fontSize: 23, lineHeight: 28 };
-  if (text.length > 58) return { fontSize: 26, lineHeight: 31 };
-  return { fontSize: 29, lineHeight: 34 };
-}
-
 export function RitualHero({
   view,
   heart,
@@ -192,8 +188,7 @@ export function RitualHero({
     gioco: PuzzlePiece,
   };
   const { cta } = view;
-  // On a small phone the card is a little tighter: its button stays on the first screen.
-  const gap = useRoom() < 720 ? 14 : 18;
+  const { gap, tight } = useHomeSpacing();
   return (
     <View style={[styles.hero, { marginTop: gap }]}>
       <HeartsEmbers radius={HERO_RADIUS} />
@@ -203,7 +198,7 @@ export function RitualHero({
         accessibilityRole="header"
         style={[
           styles.heroTitle,
-          titleSize(view.title),
+          questionSize(view.title, tight),
           view.question && { fontFamily: 'CormorantGaramond_500Medium_Italic' },
           view.meta ? { marginTop: 4 } : null,
         ]}

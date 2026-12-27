@@ -34,7 +34,7 @@ import {
   SweetSheet,
 } from '../../components/oggi';
 import { JourneyCard, JourneySheet } from '../../components/percorso';
-import { RitualHero } from '../../components/rituale';
+import { RitualHero, useHomeSpacing } from '../../components/rituale';
 import { Row, RowCard } from '../../components/rows';
 import { OggiSkeleton } from '../../components/skeleton';
 import { OfflineState } from '../../components/states';
@@ -58,6 +58,7 @@ import { colors } from '../../theme/colors';
 export default function Oggi() {
   const insets = useSafeAreaInsets();
   const small = useWindowDimensions().width < 350;
+  const { top } = useHomeSpacing();
   const { me, queue } = useSession();
   const qc = useQueryClient();
   const today = useToday();
@@ -241,7 +242,7 @@ export default function Oggi() {
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
       <HeartsDrift />
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 16 }]}
+        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + top }]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
