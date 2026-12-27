@@ -64,6 +64,7 @@ const WORDS = new Map<string, (t: Texts) => string>([
   ['CODE_USED', (t) => t.errors.codeUsed],
   ['WRONG_STAGE', (t) => t.errors.wrongStage],
   ['LOCKED', (t) => t.signIn.locked],
+  ['SPENT_CODE', (t) => t.twoSteps.spent],
   ['NO_CHANNEL', (t) => t.notify.noChannel],
   ['NOT_SENT', (t) => t.notify.notSent],
   ['MAIL_NOT_READY', (t) => t.notify.mailOff],

@@ -387,6 +387,7 @@ const fr = {
     text: "Saisissez le code à 6 chiffres de votre application d'authentification.",
     label: 'Code à 6 chiffres',
     wrong: 'Code incorrect. Vérifiez votre application et réessayez.',
+    spent: 'Ce code a déjà servi. Attendez que votre application affiche le suivant.',
     verify: 'Vérifier',
     done: 'Connexion réussie.',
     firstText:
@@ -773,6 +774,7 @@ const it: Texts = {
     text: 'Inserisci il codice a 6 cifre della tua app di autenticazione.',
     label: 'Codice a 6 cifre',
     wrong: "Codice errato. Controlla l'app e riprova.",
+    spent: "Questo codice è già stato usato. Aspetta che l'app mostri il prossimo.",
     verify: 'Verifica',
     done: 'Accesso effettuato.',
     firstText:

@@ -1,9 +1,12 @@
-import { PrismaClient } from '@prisma/client';
-import { expect, it, vi } from 'vitest';
+import { PrismaClient, type User } from '@prisma/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
+import { OWNER, signedInOwner } from '@/test-utils/noidue-console';
+import { admit, proposedSecret, readSession } from './admin/session';
 import { createCouple, getCoupleState, joinCouple } from './couple';
 import { deleteAccount, exportData, leaveCouple, purgeClosedCouples } from './account';
 import { shareCycle } from './cycle';
+import { signInMobile } from './mobile-auth';
 import { addProject, addStep } from './projects';
 import { buildToday, sealAnswer } from './ritual';
 
@@ -345,7 +348,7 @@ describeDb('deleting the account', () => {
     expect(await testDb.couple.count()).toBe(0);
   });
 
-  it('the owner who erases their account leaves the administration too', async () => {
+  it('off the list of the owners, the administration goes with the account', async () => {
     const g = await makeUser('Giulia');
     const now = new Date();
     await testDb.adminAction.create({ data: { actorId: g, action: 'console.sign_in' } });
@@ -361,5 +364,91 @@ describeDb('deleting the account', () => {
     expect(await testDb.adminProfile.count()).toBe(0);
     expect(await testDb.adminSession.count()).toBe(0);
     expect(await testDb.adminDevice.count()).toBe(0);
+  });
+});
+
+describeDb('the owner of the administration erases their app account', () => {
+  beforeEach(() => {
+    vi.stubEnv('NOIDUE_ADMIN_EMAILS', OWNER);
+    vi.stubEnv('NOIDUE_DATA_KEY', Buffer.alloc(32, 7).toString('base64'));
+    vi.stubEnv('NOIDUE_ADMIN_TOTP_RESET', '');
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('the key stays: whoever holds only the address does not get to choose another', async () => {
+    const { token, userId } = await signedInOwner();
+    await deleteAccount(userId);
+    expect(await readSession(token)).toBeNull(); // signed out everywhere
+    const back = (await admit(OWNER))!;
+    expect(await proposedSecret(back)).toBeNull();
+    expect(await readSession(back)).toMatchObject({ userId, step: 'code' });
+  });
+
+  it('of the app nothing is left: the row is the one of somebody who never came', async () => {
+    const { userId } = await signedInOwner();
+    await testDb.user.update({
+      where: { id: userId },
+      data: {
+        firstName: 'Giulia',
+        name: 'Giulia Rossi',
+        avatarUrl: 'https://example.com/giulia.png',
+        photoId: 'photo-1',
+        birthday: '03-07',
+        pushToken: 'ExponentPushToken[giulia]',
+        notificationsEnabled: false,
+        lockEnabled: false,
+        morningMoodTime: '08:00',
+        cycleLastStart: '2026-12-01',
+        cycleLength: 28,
+        passwordHash: 'hash',
+        withdrawalPinHash: 'hash',
+      },
+    });
+    await signInMobile({ sub: 'google-1', email: OWNER, emailVerified: true }, 'google');
+    const { inviteCode } = await createCouple(userId);
+    const m = await makeUser('Marco');
+    await joinCouple(m, inviteCode);
+    await testDb.clientWrite.create({ data: { userId, clientId: uuid(), refId: '2026-12-15' } });
+    await testDb.verificationCode.create({
+      data: { userId, code: 'ABCD2345', type: 'EMAIL_VERIFY', expiresAt: new Date() },
+    });
+    await testDb.notification.create({
+      data: { userId, type: 'x', title: 'Giulia', body: 'x', dedupeKey: 'x' },
+    });
+    await testDb.notificationPreferences.create({ data: { userId } });
+
+    await deleteAccount(userId);
+    // Only what says who it is, and when, sets the two apart.
+    const unnamed = (u: User) => ({
+      ...u,
+      ...{ id: '', email: '', tokenVersion: 0 },
+      ...{ emailVerifiedAt: null, createdAt: null, updatedAt: null },
+    });
+    const left = await testDb.user.findUniqueOrThrow({ where: { id: userId } });
+    const never = await testDb.user.create({ data: { email: 'mai@example.com' } });
+    expect(left.email).toBe(OWNER);
+    expect(unnamed(left)).toEqual(unnamed(never));
+    expect(await testDb.oAuthAccount.count()).toBe(0);
+    expect(await testDb.couple.count()).toBe(0);
+    expect(await testDb.clientWrite.count()).toBe(0);
+    expect(await testDb.verificationCode.count()).toBe(0);
+    expect(await testDb.notification.count()).toBe(0);
+    expect(await testDb.notificationPreferences.count()).toBe(0);
+    // The partner is told, as for anybody.
+    const told = await testDb.pushJob.findFirstOrThrow({ where: { kind: 'space_closed' } });
+    expect(told.userId).toBe(m);
+  });
+
+  it('back in the app with the same address, everything begins again', async () => {
+    const { userId } = await signedInOwner();
+    const giulia = { sub: 'google-1', email: OWNER, emailVerified: true, name: 'Giulia' };
+    await signInMobile(giulia, 'google');
+    await createCouple(userId);
+    await deleteAccount(userId);
+    const session = await signInMobile(giulia, 'google');
+    expect(session.user).toEqual({ id: userId, firstName: 'Giulia' });
+    expect(await getCoupleState(userId)).toBeNull();
+    await createCouple(userId);
+    expect(await getCoupleState(userId)).toMatchObject({ status: 'WAITING' });
   });
 });

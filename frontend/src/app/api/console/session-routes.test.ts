@@ -127,6 +127,14 @@ describeDb('POST /api/console/session/verify', () => {
     expect((await enterIn({ lang: 'de' })).res.status).toBe(400);
   });
 
+  it('a code that has served already is not called a wrong one', async () => {
+    const first = (await admit(OWNER))!;
+    const code = totpAt((await proposedSecret(first))!, stepOf(new Date()));
+    expect((await send(first, code)).status).toBe(200);
+    const again = await send((await admit(OWNER))!, code);
+    expect([again.status, await errorOf(again)]).toEqual([403, 'SPENT_CODE']);
+  });
+
   it('a wrong code, too many codes, no session: three different answers', async () => {
     const first = (await admit(OWNER))!;
     const wrong = await send(first, 'abcdef');

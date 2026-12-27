@@ -3,7 +3,7 @@
 // chiffres). Le navigateur garde un jeton ; la base n'en garde que l'empreinte.
 import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
-import type { AdminProfile } from '@prisma/client';
+import { Prisma, type AdminProfile } from '@prisma/client';
 import { decrypt, encrypt } from '@/lib/server/crypto';
 import { prisma } from '@/lib/server/prisma';
 import { isAdminEmail } from './entry';
@@ -30,7 +30,8 @@ export interface AdminSessionView {
 
 export type CodeResult =
   | { ok: true; token: string; firstKey: boolean }
-  | { ok: false; reason: 'WRONG' | 'LOCKED' | 'SIGNED_OUT' };
+  /** SPENT: a right code, which has served already. */
+  | { ok: false; reason: 'WRONG' | 'SPENT' | 'LOCKED' | 'SIGNED_OUT' };
 
 const fingerprint = (token: string) => createHash('sha256').update(token).digest('hex');
 const newToken = () => randomBytes(32).toString('base64url');
@@ -141,16 +142,14 @@ export async function proposedSecret(token: string, now = new Date()): Promise<s
 /** Counts a try before looking at the code: tries sent together all count. */
 async function takeTry(userId: string, now: Date): Promise<boolean> {
   const since = new Date(now.getTime() - TRY_WINDOW_MS);
-  const first = await prisma.adminProfile.updateMany({
-    where: { userId, OR: [{ triesSince: null }, { triesSince: { lte: since } }] },
-    data: { tries: 1, triesSince: now },
-  });
-  if (first.count > 0) return true;
-  const next = await prisma.adminProfile.updateMany({
-    where: { userId, triesSince: { gt: since }, tries: { lt: MAX_TRIES } },
-    data: { tries: { increment: 1 } },
-  });
-  return next.count > 0;
+  const first = Prisma.sql`("triesSince" IS NULL OR "triesSince" <= ${since})`;
+  // A single statement: a right code sent at the same moment empties the count.
+  const taken = await prisma.$executeRaw`
+    UPDATE "AdminProfile" SET
+      "tries" = CASE WHEN ${first} THEN 1 ELSE "tries" + 1 END,
+      "triesSince" = CASE WHEN ${first} THEN ${now} ELSE "triesSince" END
+    WHERE "userId" = ${userId} AND (${first} OR "tries" < ${MAX_TRIES})`;
+  return taken > 0;
 }
 
 /** The second step. The token changes: the one of the first step is spent. */
@@ -184,7 +183,7 @@ export async function verifyCode(
           where: { ...seen, OR: [{ totpLastStep: null }, { totpLastStep: { lt: step } }] },
           data: calm,
         });
-    if (kept.count === 0) return { ok: false, reason: firstKey ? 'SIGNED_OUT' : 'WRONG' };
+    if (kept.count === 0) return { ok: false, reason: firstKey ? 'SIGNED_OUT' : 'SPENT' };
     if (firstKey) await tx.adminSession.deleteMany({ where: { userId, id: { not: id } } });
     const opened = await tx.adminSession.updateMany({
       where: { id, verifiedAt: null },

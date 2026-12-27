@@ -161,9 +161,14 @@ describeDb('the code of the following times', () => {
       verifyCode(b, code(secret, t), t),
     ]);
     expect(results.filter((r) => r.ok)).toHaveLength(1);
-    // Nor does the one just before it.
+    // Said for what it is: signed out and back in at once, the authenticator
+    // app still shows the same one. Nor does the one just before it serve.
+    expect(results).toContainEqual({ ok: false, reason: 'SPENT' });
     const c = await firstStep(t);
-    expect((await verifyCode(c, code(secret, t, -1), t)).ok).toBe(false);
+    expect(await verifyCode(c, code(secret, t, -1), t)).toEqual({ ok: false, reason: 'SPENT' });
+    // The next one does.
+    const soon = later(0.5, t);
+    expect((await verifyCode(c, code(secret, soon), soon)).ok).toBe(true);
   });
 
   it('five wrong codes lock the door for a quarter of an hour, even to the right one', async () => {

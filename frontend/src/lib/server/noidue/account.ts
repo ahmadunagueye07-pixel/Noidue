@@ -5,9 +5,10 @@
 // reste archivé 30 jours et ne se rouvre que pour lui (même lien). Supprimer
 // son compte efface le compte et les données du couple, tout de suite.
 import 'server-only';
-import { Prisma } from '@prisma/client';
+import { Prisma, type User } from '@prisma/client';
 import { createLogger } from '@/lib/server/logger';
 import { prisma } from '@/lib/server/prisma';
+import { isAdminEmail } from './admin/entry';
 import { revokeAppleToken } from './apple-revoke';
 import { getQuestion } from './content';
 import { CLOSED_KEEP_MS, clearCycleShare, CoupleError, withSerializableRetry } from './couple';
@@ -114,6 +115,49 @@ export async function purgeClosedCouples(now = new Date()): Promise<number> {
   });
 }
 
+/** Who the row is for, and since when: all that may outlive a person in it. */
+type Outlives =
+  | 'id'
+  | 'email'
+  | 'emailVerifiedAt'
+  | 'tokenVersion'
+  | 'role'
+  | 'status'
+  | 'createdAt'
+  | 'updatedAt';
+
+/** The rest, as before the person came. A new column has to choose its side. */
+const FORGOTTEN: Omit<User, Outlives> = {
+  passwordHash: null,
+  withdrawalPinHash: null,
+  name: null,
+  avatarUrl: null,
+  firstName: null,
+  pushToken: null,
+  lockEnabled: true,
+  notificationsEnabled: true,
+  morningMoodTime: null,
+  cycleLastStart: null,
+  cycleLength: null,
+  appleRefreshToken: null,
+  photoId: null,
+  birthday: null,
+};
+
+/** Where the row must stay: the person leaves it, and is signed out everywhere. */
+const emptied = (userId: string, data: Prisma.UserUpdateInput = {}) => [
+  prisma.oAuthAccount.deleteMany({ where: { userId } }),
+  prisma.verificationCode.deleteMany({ where: { userId } }),
+  prisma.notification.deleteMany({ where: { userId } }),
+  prisma.notificationPreferences.deleteMany({ where: { userId } }),
+  prisma.clientWrite.deleteMany({ where: { userId } }),
+  prisma.adminSession.deleteMany({ where: { userId } }),
+  prisma.user.update({
+    where: { id: userId },
+    data: { ...FORGOTTEN, tokenVersion: { increment: 1 }, ...data },
+  }),
+];
+
 /**
  * « Elimina il mio account »: the user, their space (answers, weather,
  * projects), any space they had left and their profile photo. The partner is
@@ -122,7 +166,12 @@ export async function purgeClosedCouples(now = new Date()): Promise<number> {
 export async function deleteAccount(userId: string, now = new Date()): Promise<void> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { firstName: true, appleRefreshToken: true },
+    select: {
+      email: true,
+      firstName: true,
+      appleRefreshToken: true,
+      adminProfile: { select: { totpSecret: true } },
+    },
   });
   if (!user) return;
   if (user.appleRefreshToken && !(await revokeAppleToken(user.appleRefreshToken)))
@@ -153,6 +202,13 @@ export async function deleteAccount(userId: string, now = new Date()): Promise<v
     }),
   );
 
+  // The administration asks for two things: this address, then a key. Erased
+  // with the account, the key would be chosen again by whoever has the address.
+  if (user.adminProfile?.totpSecret && isAdminEmail(user.email)) {
+    await prisma.$transaction(emptied(userId));
+    return;
+  }
+
   try {
     await prisma.user.delete({ where: { id: userId } });
   } catch (err) {
@@ -162,30 +218,10 @@ export async function deleteAccount(userId: string, now = new Date()): Promise<v
     // Staff accounts keep their audit trail (AdminAction, owned
     // organisations, withdrawals): the person is removed, the row stays.
     await prisma.$transaction([
-      prisma.oAuthAccount.deleteMany({ where: { userId } }),
       // The way into the administration goes with the person.
-      prisma.adminSession.deleteMany({ where: { userId } }),
       prisma.adminDevice.deleteMany({ where: { userId } }),
       prisma.adminProfile.deleteMany({ where: { userId } }),
-      prisma.user.update({
-        where: { id: userId },
-        data: {
-          email: `deleted+${userId}@noidue.invalid`,
-          passwordHash: null,
-          name: null,
-          avatarUrl: null,
-          firstName: null,
-          photoId: null,
-          birthday: null,
-          pushToken: null,
-          appleRefreshToken: null,
-          morningMoodTime: null,
-          cycleLastStart: null,
-          cycleLength: null,
-          status: 'SUSPENDED',
-          tokenVersion: { increment: 1 },
-        },
-      }),
+      ...emptied(userId, { email: `deleted+${userId}@noidue.invalid`, status: 'SUSPENDED' }),
     ]);
   }
 }

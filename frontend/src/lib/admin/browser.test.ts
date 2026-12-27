@@ -86,6 +86,12 @@ it('every refusal of the server has its words', () => {
   expect(errorText('CODE_USED', 'fr')).toBe(t.errors.codeUsed);
   expect(errorText('WRONG_STAGE', 'fr')).toBe(t.errors.wrongStage);
   expect(errorText('LOCKED', 'fr')).toBe(t.signIn.locked);
+  expect(errorText('SPENT_CODE', 'fr')).toBe(
+    'Ce code a déjà servi. Attendez que votre application affiche le suivant.',
+  );
+  expect(errorText('SPENT_CODE', 'it')).toBe(
+    "Questo codice è già stato usato. Aspetta che l'app mostri il prossimo.",
+  );
   expect(errorText('NO_CHANNEL', 'fr')).toBe(t.notify.noChannel);
   expect(errorText('NOT_SENT', 'fr')).toBe(t.notify.notSent);
   expect(errorText('MAIL_NOT_READY', 'it')).toBe(T.it.notify.mailOff);

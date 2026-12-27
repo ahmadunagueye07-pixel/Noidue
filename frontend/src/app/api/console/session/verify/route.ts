@@ -5,10 +5,18 @@ export const runtime = 'nodejs';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { audit, keepLang, openRoute, tokenOf, withSession } from '@/lib/server/noidue/admin/route';
-import { readSession, verifyCode } from '@/lib/server/noidue/admin/session';
+import { readSession, verifyCode, type CodeResult } from '@/lib/server/noidue/admin/session';
 import { apiError, readBody } from '@/lib/server/noidue/http';
 
 const Body = z.object({ code: z.string().max(20), lang: z.enum(['fr', 'it']).optional() });
+
+type Refusal = Extract<CodeResult, { ok: false }>['reason'];
+const REFUSALS: Record<Refusal, [code: string, status: number]> = {
+  WRONG: ['WRONG_CODE', 403],
+  SPENT: ['SPENT_CODE', 403],
+  LOCKED: ['LOCKED', 429],
+  SIGNED_OUT: ['SIGNED_OUT', 401],
+};
 
 export const POST = openRoute(async (req) => {
   const body = await readBody(req, Body);
@@ -18,10 +26,7 @@ export const POST = openRoute(async (req) => {
   if (!session) return apiError('SIGNED_OUT', 401);
   // Authenticator apps show « 123 456 ».
   const result = await verifyCode(token, body.code.replace(/\s/g, ''));
-  if (!result.ok) {
-    if (result.reason === 'WRONG') return apiError('WRONG_CODE', 403);
-    return apiError(result.reason, result.reason === 'LOCKED' ? 429 : 401);
-  }
+  if (!result.ok) return apiError(...REFUSALS[result.reason]);
   await audit(req, session.userId, result.firstKey ? 'console.first_key' : 'console.sign_in');
   const res = withSession(NextResponse.json({ ok: true }), result.token);
   return body.lang ? keepLang(res, body.lang, session.userId) : res;

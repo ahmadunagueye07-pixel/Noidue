@@ -36,9 +36,9 @@ export function TwoSteps({ first }: { first: FirstKey | null }) {
     }
     if (answer.error === 'SIGNED_OUT') return leave();
     setWaiting(false);
-    if (answer.error !== 'WRONG_CODE') return setError(errorText(answer.error, lang));
-    setCode('');
-    setError(s.wrong);
+    const wrong = answer.error === 'WRONG_CODE';
+    if (wrong || answer.error === 'SPENT_CODE') setCode('');
+    setError(wrong ? s.wrong : errorText(answer.error, lang));
   }
 
   async function other() {
