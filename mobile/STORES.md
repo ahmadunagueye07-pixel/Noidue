@@ -16,8 +16,8 @@ Le code est déjà prêt à les recevoir : il reste à remplir les cases, dans l
 
 | Service | À quoi il sert | Prix | Délai |
 |---|---|---|---|
-| **Apple Developer Program** | Publier sur l'App Store, connexion Apple, notifications iPhone | 99 $ par an | 1 à 2 jours (vérification d'identité) |
-| **Google Play Console** | Publier sur le Play Store | 25 $ une seule fois | quelques jours (vérification d'identité) |
+| **Apple Developer Program** | Publier sur l'App Store, connexion Apple, notifications iPhone | 99 $ par an | incertain : Apple ne s'engage sur aucun délai, et certains attendent des semaines |
+| **Google Play Console** | Publier sur le Play Store | 25 $ une seule fois | environ 3 jours ouvrés (vérification d'identité, selon Google) |
 | **Expo (EAS)** | Construire l'app dans le cloud et l'envoyer aux stores | gratuit pour commencer | immédiat |
 | **Google Cloud** | Le bouton « Continua con Google » | gratuit | immédiat |
 | **Firebase** | Les notifications sur Android | gratuit | immédiat |
@@ -26,8 +26,8 @@ Le code est déjà prêt à les recevoir : il reste à remplir les cases, dans l
 | **Upstash** | Limiter les abus (essais de codes d'invitation) | gratuit pour commencer | immédiat |
 | **Domaine `noidue.app`** | Adresse du serveur, pages légales, liens d'invitation | environ 15 $ par an | immédiat |
 
-**À lancer tout de suite :** Apple et Google Play, car leur vérification prend
-plusieurs jours.
+**À lancer tout de suite :** Apple et Google Play, car leur vérification prend du
+temps.
 
 **Pourquoi Vercel Pro :** le plan gratuit est réservé aux projets non commerciaux
 et refuse les tâches qui tournent plus d'une fois par jour. Or Noidue prépare la
@@ -194,9 +194,10 @@ npx eas-cli@latest build --platform android --profile production
 
 - Le premier fichier (`.aab`) s'envoie **à la main** dans la Play Console :
   **Tester → Tests internes → Créer une version**.
-- Pour un compte personnel récent, Google exige aujourd'hui un **test fermé
-  avec au moins 12 testeurs pendant 14 jours** avant d'autoriser la
-  publication. Commencez tôt.
+- Pour un compte personnel créé après le 13 novembre 2023, Google exige un **test
+  fermé avec au moins 12 testeurs pendant 14 jours de suite** avant d'autoriser
+  la publication ([sa règle](https://support.google.com/googleplay/android-developer/answer/14151465)).
+  Commencez tôt.
 - Pour essayer sur un téléphone Android sans passer par le store, utilisez
   `--profile preview` : vous obtenez un fichier `.apk` à installer directement.
   Ce profil lit les variables EAS de l'environnement « preview »

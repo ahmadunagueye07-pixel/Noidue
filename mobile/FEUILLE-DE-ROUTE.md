@@ -4,8 +4,22 @@
 charges (§16) n'est pas complète, testée et auditée, sans aucun problème restant.
 Les critères de recette du §18 servent de liste de contrôle finale.
 
-## 1. Où on en est (26 décembre 2026)
+## 1. Où on en est (27 décembre 2026)
 
+- **« A doppio filo », le cœur tissé à deux (votre accord du 27 décembre) :**
+  fait. C'est l'idée propre à Noidue : le rituel du soir laisse une trace que l'on
+  ne peut faire qu'à deux.
+  - **Chaque soir :** un fil par personne, à la couleur de sa météo. Répondre le
+    fait traverser le cœur ; quand les deux ont répondu, les fils se croisent. Le
+    cœur vit sur l'accueil, à la place des sept petites fenêtres.
+  - **Le mercredi, « La frase a metà » :** une moitié de phrase chacun, sans voir
+    l'autre. Réunies, elles font l'ourlet doré du cœur.
+  - **Le dimanche :** le cœur est fini, « Il bollettino della domenica » raconte la
+    semaine, et la collection « I vostri cuori » le garde, avec une image et une
+    affiche des 52 derniers.
+  - Ni points, ni série perdue : un soir manqué laisse un fil pâle.
+  - Audité : 6 problèmes trouvés, 6 corrigés ; aucune faille exploitable. Détail
+    dans [RAPPORT-AUDIT.md](RAPPORT-AUDIT.md), § 9.
 - **Audit de l'app existante, corrections et améliorations (votre demande du 26
   décembre) :** fait. Rien n'a été reconstruit : même architecture, même
   identité visuelle, aucune technologie en plus.
@@ -71,9 +85,9 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   trouvés, 28 corrigés, chacun avec un test automatique. La revue de sécurité
   n'a trouvé aucune faille. Les tranches 3, 5 et 6 ont aussi été auditées, et
   ce qui a été trouvé est corrigé.
-- **Tests :** 1 121 tests côté serveur et 429 côté application, tous verts, plus
+- **Tests :** 1 231 tests côté serveur et 531 côté application, tous verts, plus
   les parcours rejoués dans un navigateur avec deux téléphones à la fois
-  (accueil, rituel, jeux, dates, départs, réseau lent ou coupé).
+  (accueil, rituel, cœur tissé, jeux, dates, départs, réseau lent ou coupé).
   Le test à deux partenaires passe : la règle d'or est respectée et les
   réponses s'ouvrent en moins d'une seconde (le cahier exige moins de 5 s).
 - **Vérifications automatiques de GitHub :** au vert. La mise à jour de sécurité
@@ -82,16 +96,16 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   construction (EAS) sont prêts. Le guide des comptes est dans [STORES.md](STORES.md).
 - **Essai sur téléphone :** un serveur de test en ligne et deux apps Android de
   test à installer sur le même téléphone (voir [GUIDE.md](GUIDE.md)) : « Noidue »,
-  et « Noidue 2 » pour jouer le partenaire. Version du 26 décembre : photos de
-  profil, « Le vostre date », tout l'audit et les animations de cœur. Même
-  signature qu'avant : elles remplacent les anciennes sans les désinstaller. Les
-  142 essais en ligne passent (101 pour la vie à deux, 41 pour les photos de
-  profil), et le code de l'app ne contient aucun secret. Les résultats complets
-  sont dans [RAPPORT-AUDIT.md](RAPPORT-AUDIT.md). L'installation sur un vrai
-  téléphone reste à faire.
+  et « Noidue 2 » pour jouer le partenaire. Version du 27 décembre : tout ce qui
+  précède, avec le cœur tissé à deux. Même signature qu'avant : elles remplacent
+  les anciennes sans les désinstaller. Les 172 essais en ligne passent (101 pour la
+  vie à deux, 41 pour les photos de profil, 30 pour le cœur tissé). Les résultats
+  complets sont dans [RAPPORT-AUDIT.md](RAPPORT-AUDIT.md). L'essai de cette version
+  sur un vrai téléphone reste à faire.
 - **Écrans des maquettes :** le Chat (7 états) est gardé pour la V2, votre
   décision du 19 décembre. La V1 compte donc 93 états : 73 sont faits, 2 sont
-  commencés et 18 restent à faire. Le détail est juste en dessous.
+  commencés et 18 restent à faire. Le détail est juste en dessous. Les écrans du
+  cœur tissé s'ajoutent aux maquettes et ne sont pas comptés ici.
 
 ### Les écrans, maquette par maquette
 
@@ -149,6 +163,7 @@ pour l'administration. Le Chat (7 états) est gardé pour la V2 : la V1 en compt
 | +1 | Stabilité : zéro erreur 503 | 🟡 tests OK, test de charge à faire | 9 |
 | +2 | 360 questions en italien natif | 🟡 360 écrites (répartition du §12), relecture native à faire : `docs/domande-da-rivedere.md` | 3 |
 | +3 | Prix en euros, sous celui de Paired | ⬜ prix décidés (7,99 €/mois, 39,99 €/an), à mettre en place | 7 |
+| +4 | « A doppio filo », le cœur tissé à deux (hors cahier) | ✅ le cœur, la phrase du mercredi, le bulletin, la collection et l'affiche | — |
 
 **Bilan :** 22 fonctions faites, 2 commencées, 2 à faire pour la V1, et 4
 gardées pour la V2 : le chat, les vocaux et le coach par votre décision, les
@@ -178,8 +193,9 @@ appels comme le cahier le permet.
   sont installés, et l'autorisation Android « afficher par-dessus les autres
   apps », héritée du modèle d'Expo, est retirée : l'app ne la demande jamais.
 - **Avant la bêta, sur de vrais téléphones :** le clavier Android sous chaque
-  champ, le dessin au doigt, les vibrations et la fluidité des cœurs. L'aperçu
-  du navigateur ne permet pas de les juger.
+  champ, le dessin au doigt, les vibrations, la fluidité des cœurs et du cœur
+  tissé, et l'enregistrement d'une image. L'aperçu du navigateur ne permet pas de
+  les juger.
 
 ## 4. Les tranches restantes, dans l'ordre
 
@@ -361,6 +377,12 @@ Giochi et Admin. Le Chat est gardé pour la V2.
   - un seul rendez-vous par soir, et une vie privée protégée.
 - **On ne copie rien de Paired :** ni ses écrans, ni ses textes, ni ses
   questions, ni ses illustrations, ni ses noms de packs.
+- **« A doppio filo » (votre accord du 27 décembre 2026).** Le cœur tissé
+  remplace les sept petites fenêtres de l'accueil, et rien d'autre : la flamme, les
+  trois étapes, les jeux et Noi restent. Les deux moitiés de cœur qui se
+  rejoignent restent aussi. Une image ne montre que des prénoms, des dates et des
+  couleurs ; la phrase a la sienne, seulement quand on la demande. Les phrases se
+  gardent avec leur cœur, sans liste à part.
 - **Gardé pour après la V1 :** une ligne « Perché questa domanda » sous les
   questions (du contenu à écrire et à faire relire), puis, après le lancement,
   une question facultative « Come ci hai conosciuto? ».
@@ -375,15 +397,40 @@ Giochi et Admin. Le Chat est gardé pour la V2.
 
 ## 7. Ce dont j'ai besoin de vous, et quand
 
-- **Maintenant (rien de bloquant) :**
-  - trouvez une personne de langue maternelle italienne pour relire les
-    questions, les jeux et les textes de l'app ;
-  - si possible, trouvez un juriste pour valider la politique de confidentialité.
-- **Avant la tranche 7 :**
-  - les comptes Apple Developer et Google Play (voir [STORES.md](STORES.md)).
-    Leur vérification prend plusieurs jours, vous pouvez donc les lancer dès
-    maintenant ;
-  - votre choix pour les abonnements ;
-  - votre statut d'entreprise, qui fixe la commission des stores (15 % pour
-    une petite entreprise, à confirmer).
-- **Avant la bêta :** tout le reste de [STORES.md](STORES.md).
+Ce qui prendra le plus de temps maintenant, ce sont les vérifications des stores,
+pas le code. Tout le premier tableau peut commencer aujourd'hui.
+
+### À lancer tout de suite
+
+| Quoi | Prix | Délai | Ce que ça débloque |
+|---|---|---|---|
+| **Le compte Google Play Console** | 25 $, une seule fois | environ 3 jours ouvrés pour vérifier votre identité, selon Google | le test fermé, le Play Store, et la construction de l'abonnement (tranche 7) |
+| **12 personnes avec un téléphone Android**, qui gardent l'app 14 jours de suite | — | 14 jours sans interruption | l'accord de Google pour publier. C'est sa règle pour un compte personnel. Idéalement, de vrais couples italiens |
+| **Le compte Apple Developer** | 99 $ par an | incertain : Apple ne s'engage sur aucun délai, et certains attendent des semaines | l'app sur iPhone (TestFlight, puis l'App Store) et la connexion Apple |
+| **Une personne de langue maternelle italienne** | à voir avec elle | — | la relecture : les 360 questions, les jeux, les écrans, les débuts de phrases, le bulletin et le nom « A doppio filo » |
+
+Les 14 jours ne commencent qu'une fois l'app sur la piste de test fermé de Google :
+il faut d'abord le compte vérifié, puis tout le tableau suivant.
+
+### Avant d'inviter de vrais couples
+
+| Quoi | Prix | À quoi ça sert |
+|---|---|---|
+| Un projet **Google Cloud** et **Firebase** | gratuits | la connexion « Continua con Google », et les notifications sur Android |
+| Le domaine **noidue.app** | environ 15 $ par an | l'adresse du serveur, les pages légales, les liens d'invitation |
+| **Vercel Pro** | 20 $ par mois | le vrai serveur : la question du soir et les notifications partent toutes seules |
+| **Upstash** | gratuit pour commencer | bloquer les essais abusifs de codes d'invitation |
+| **Vos coordonnées légales** : nom ou société, e-mail de contact, adresse postale | — | elles s'affichent dans la politique de confidentialité et les conditions |
+| **Un juriste**, si possible | à voir | valider ces deux textes |
+
+Ne commencez pas avec la version de test : sa connexion ouvre un compte par
+prénom. Il faut la connexion Google d'abord.
+
+### Vos décisions
+
+- **L'abonnement (tranche 7) :** RevenueCat, que je recommande, ou une connexion
+  directe aux stores (§ 6). Et votre statut d'entreprise, qui fixe la commission
+  des stores (15 % pour une petite entreprise, à confirmer).
+- **L'administration (tranche 8) :** la construire avant le lancement, ou après.
+
+Où créer chaque compte et où va chaque clé : [STORES.md](STORES.md).

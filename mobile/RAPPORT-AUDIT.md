@@ -296,6 +296,61 @@ accessible d'ici, et l'installation sur un vrai téléphone.
 
 ---
 
+## 9. La suite, le 27 décembre : « A doppio filo », le cœur tissé à deux
+
+**Ce qui a été ajouté** (votre « Oui go » du 27 décembre). Chaque soir, un fil par
+personne, à la couleur de sa météo ; répondre le fait traverser le cœur de la
+semaine. Le dimanche, le cœur est fini et « Il bollettino della domenica » raconte
+la semaine. « I vostri cuori » les garde tous, avec une image par semaine et une
+affiche des 52 derniers. Le mercredi, « La frase a metà » : une moitié de phrase
+chacun, sans voir l'autre, et l'ourlet du cœur devient doré.
+
+**Ce qui a été retiré :** les sept petites fenêtres de l'accueil, que le cœur
+remplace. Rien d'autre.
+
+**La base de données :** une table de plus, pour les moitiés de phrase. Aucune
+donnée existante n'est changée. Les cœurs ne sont pas enregistrés : ils se
+calculent à partir de vos humeurs et de vos soirées, donc vos semaines passées en
+ont déjà un.
+
+### Problèmes trouvés, tous corrigés
+
+| N° | Ce qui se passait | Preuve |
+|---|---|---|
+| 1 | La page d'une semaine passée était ouverte quand le partenaire répondait : de retour sur l'accueil, son fil avait déjà traversé, sans se montrer | reproduit |
+| 2 | Le dimanche, le cœur qui arrivait dans la collection était celui d'avant les dernières réponses | reproduit |
+| 3 | La page de la phrase, ouverte par une notification après plusieurs jours sans l'app, restait grise sans fin. Elle mène maintenant à la connexion, ou à l'espace fermé | reproduit |
+| 4 | Le dimanche à minuit, page ouverte, un fil disparaissait un instant puis retraversait | reproduit |
+| 5 | Sur un petit téléphone, une question longue ou un prénom long poussait le bouton du rituel sous la barre du bas | reproduit |
+| 6 | Sur iPhone, enregistrer une image (un souvenir aussi) aurait fermé l'app : il manquait la phrase d'autorisation demandée par Apple | lu |
+
+### Les essais
+
+| Quoi | Résultat |
+|---|---|
+| Tests automatiques : 1 231 côté serveur, 531 côté app | ✅ 1 762 |
+| À l'écran, dans un navigateur : deux téléphones simulés, cinq largeurs, mercredi, dimanche, minuit, réseau coupé ou lent, serveur en panne, mouvement réduit | ✅ 1 534 sur 1 534 |
+| Erreurs mises exprès dans le code du cœur, pour voir si les tests les repèrent | ✅ 44 sur 44 |
+| Les deux partenaires qui font la même chose au même instant | ✅ 2 228 demandes, aucune erreur |
+| Vingt couples qui scellent leurs deux moitiés à la même seconde | ✅ toujours un début et une fin |
+| Serveur de test en ligne : vie à deux, photos de profil, cœur tissé | ✅ 172 sur 172 |
+| La règle d'or : la réponse et la moitié de phrase de l'autre, avant que la mienne soit scellée | ✅ rien ne sort, ni sur le cœur, ni dans l'export, ni dans une image |
+| Relecture de sécurité | ✅ aucune faille exploitable trouvée |
+
+Les images sont dessinées par le serveur. En ligne : 0,3 seconde pour une semaine,
+0,7 pour une phrase, 0,8 pour l'affiche d'un premier cœur. L'affiche d'une année
+entière n'a pu être mesurée qu'ici : 6,6 secondes.
+
+### Pas encore vérifié
+
+- **Un vrai téléphone.** Le dessin du cœur, sa fluidité et le menu de partage ont
+  été vérifiés dans un navigateur et en lisant le code des composants, jamais sur
+  un appareil Android ou iPhone.
+- **L'italien.** Le nom « A doppio filo », les 53 débuts de phrases et le bulletin
+  du dimanche sont à relire par une personne de langue maternelle italienne.
+
+---
+
 ## Annexe — tous les fichiers
 
 Sans mention : fichier modifié.

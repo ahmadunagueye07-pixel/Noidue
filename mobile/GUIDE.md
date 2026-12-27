@@ -13,11 +13,24 @@ sur deux téléphones. Pour la mise en ligne et les stores, voir [STORES.md](STO
   « Entra nello spazio con Giulia » ; un compte déjà connecté confirme toujours
   avant d'entrer. Invitation expirée, espace complet ou déjà en couple : un
   écran calme pour chaque cas.
-- **Oggi** : le rituel du soir, en premier et en grand, avec un seul bouton
-  pour la prochaine chose à faire ; « Le vostre serate » (la semaine, la flamme,
-  le parcours) ; puis trois lignes, une par pilier : **Ascoltarsi** (la météo de
-  vous deux), **Giocare** (la partie qui vous attend ou la sfida), **Costruire**
-  (la date la plus proche ou vos projets).
+- **Oggi** : le **cœur de la semaine** que vous tissez à deux, et le rituel du
+  soir, avec un seul bouton pour la prochaine chose à faire ; dessous, votre
+  parcours et la flamme ; puis trois lignes, une par pilier : **Ascoltarsi** (la
+  météo de vous deux), **Giocare** (la partie qui vous attend ou la sfida),
+  **Costruire** (la date la plus proche ou vos projets).
+- **« A doppio filo », le cœur tissé à deux** : chaque soir, chaque personne a un
+  fil, à la couleur de sa météo. Répondre à la question le fait traverser le
+  cœur ; quand les deux ont répondu, les fils se croisent et les réponses
+  s'ouvrent. Le dimanche soir, le cœur est fini : « Il bollettino della domenica »
+  raconte la semaine comme une météo, et le lundi un nouveau cœur commence.
+  Toucher un fil ramène sa soirée. Un soir manqué laisse un fil pâle, sans
+  reproche.
+- **« La frase a metà »** : du mercredi soir au dimanche, chaque personne écrit une
+  moitié de phrase sans voir l'autre. Réunies, elles font l'ourlet doré du cœur.
+- **« I vostri cuori »** (dans Noi) : tous vos cœurs, semaine après semaine, une
+  image pour chacun et une affiche A4 des 52 derniers. Il n'y a que des prénoms,
+  des dates et des couleurs, jamais une réponse du soir ; la phrase a sa propre
+  image, seulement si vous la demandez.
 - **Domanda** : la question du soir, la réponse **scellée**, l'invitation à
   découvrir quand les deux ont répondu, les réactions, une question douce pour
   continuer, puis l'archive par thème. 360 questions : aucune ne revient avant
@@ -41,12 +54,14 @@ sur deux téléphones. Pour la mise en ligne et les stores, voir [STORES.md](STO
   de pause ; 10 : on se reconnecte. « Codice dimenticato? » : on se reconnecte,
   puis on choisit un nouveau code. Le désactiver demande le code.
 - **Notifications** : la question du soir, « X a répondu », rappel, humeur,
-  « Ti penso », « tocca a te » dans un jeu, une date le lendemain. Toucher une
+  « Ti penso », « tocca a te » dans un jeu ou pour la phrase à moitié, une date le
+  lendemain. Toucher une
   notification ouvre le bon écran. L'app n'en dépend pas : ouverte, elle montre
   seule, en une quinzaine de secondes, ce que l'autre vient de faire.
 - **Les cœurs** : « Ti penso » part du bouton et arrive sur le téléphone de
-  l'autre ; deux moitiés se rejoignent quand vos réponses s'ouvrent. Ils se
-  taisent si le téléphone demande de réduire les animations.
+  l'autre, où le cœur de la semaine bat deux fois ; deux moitiés se rejoignent
+  quand vos réponses s'ouvrent. Ils se taisent si le téléphone demande de réduire
+  les animations.
 - Le Chat est gardé pour la V2 : la V1 a 4 onglets (Oggi, Domanda, Giochi, Noi).
 
 **Règle d'or, vérifiée par des tests automatiques et dans le navigateur :** la réponse de
@@ -150,7 +165,32 @@ versions de test). Deux minutes plus tard, elle arrive dans les deux apps. Il y
 a une question par jour ; l'heure choisie reste pour les jours suivants, et le même
 menu remet une heure du soir (20:00 à 21:30).
 
-Comment c'est fait : le profil EAS `preview-second` est le profil `preview` plus
+### Voir le cœur se tisser
+
+Avec les deux apps reliées :
+
+1. Choisissez une humeur dans chacune : les deux fils attendent au bord du cœur,
+   à la couleur de chaque humeur.
+2. Avancez la question (« La domanda tra 2 minuti ») et répondez dans Noidue :
+   votre fil traverse.
+3. Répondez dans Noidue 2, puis revenez dans Noidue : au bout de quelques
+   secondes, l'autre fil traverse et l'app vous invite à ouvrir les réponses.
+4. Touchez le cœur : c'est la page de la semaine. Touchez un fil : sa soirée
+   revient. Pour celle de ce soir, « Apri la domanda » mène à la question.
+5. **Du mercredi, à l'heure de la question, au dimanche :** une fois que vous avez
+   répondu à la question du soir, « La frase a metà » apparaît dans Oggi et à la
+   fin de la soirée. Écrivez une moitié dans chaque app.
+6. **Le dimanche,** quand les deux ont répondu : le cœur est fini, avec son
+   bulletin, « Tenetelo » pour le ranger dans la collection, son image et l'affiche.
+
+Vos soirées déjà faites ont leur cœur aussi : Noi → « I vostri cuori ».
+
+Pour garder une image sur Android, « Condividi l'immagine » ouvre le menu de
+partage du téléphone : choisissez Google Photos, Drive, WhatsApp ou l'impression.
+
+### Comment les versions de test sont faites
+
+**Noidue 2 :** le profil EAS `preview-second` est le profil `preview` plus
 `NOIDUE_SECOND_COPY=1`, que lit `app.config.ts` (nom « Noidue 2 », identifiant
 `app.noidue.test2`). Même code, même serveur de test. Avec le profil
 `production`, cette variable arrête le build : jamais sur les stores. Un lien
@@ -234,11 +274,15 @@ L'état des lieux complet et la suite sont dans
   téléphone : la connexion Google y est absente et Apple n'y est pas acceptée
   par le serveur. Il faut une version de test installable (EAS, voir STORES.md)
   et le serveur en ligne.
-- Les textes italiens (interface, 360 questions, jeux, défis) doivent être relus
-  par une personne de langue maternelle italienne.
+- Les textes italiens (interface, 360 questions, jeux, défis, débuts de phrases,
+  bulletin du dimanche, et le nom « A doppio filo ») doivent être relus par une
+  personne de langue maternelle italienne.
 - Hors ligne : une réponse ou une humeur est gardée sur le téléphone puis envoyée
   au retour du réseau. Il faut quand même être en ligne pour lire celle de
-  l'autre. Un réglage changé hors ligne n'est pas gardé : l'app le dit.
+  l'autre, pour sceller sa moitié de phrase et pour faire une image. Un réglage
+  changé hors ligne n'est pas gardé : l'app le dit.
+- Une moitié de phrase écrite avec un autre alphabet ou des emoji se lit dans
+  l'app, mais son image ne montre alors que le cœur.
 - Les deux jeux de l'abonnement restent fermés jusqu'à la tranche 7.
 - Le verrou protège l'ouverture de l'app, pas les notifications (leur texte ne
   contient jamais de réponse). L'aperçu du sélecteur d'apps est remplacé par une

@@ -60,7 +60,7 @@
 - [x] Tests purs : le même cœur vu des deux téléphones ; humeur changée à l'instant → couleur changée ; réponse en attente du réseau → mon fil passé ; nouveaux textes de `ritualView`.
 - [x] `Pane`, `WeekWindows`, `EveningsStrip`, `weekWindows` retirés ; la flamme sur la ligne du percorso.
 - [x] Le fil qui arrive pendant l'absence traverse à l'ouverture, une seule fois (préférence `fili:<lundi>`).
-- [ ] Vérifier dans le navigateur à 320, 360, 390 et 820 points, mouvement normal et réduit. Montrer une vraie capture au porteur.
+- [x] Vérifier dans le navigateur à 320, 360, 390 et 820 points, mouvement normal et réduit. Montrer une vraie capture au porteur.
 
 ### Task 4: App — le cœur dans Domanda
 
