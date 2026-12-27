@@ -2,7 +2,7 @@
 // quand on touche un fil. Pur : les écrans rendent, les règles sont ici.
 import type { ArchiveItem, BulletinDTO, HeartDTO, HeartsDTO } from '../api/types';
 import { addDays, formatItalianDate, MESI } from './dates';
-import { threadOf, type HeartDay, type Side } from './filo';
+import { heartFinished, threadOf, type HeartDay, type Side } from './filo';
 import { MOOD_LABEL } from './moods';
 import { pastEvening } from './reactions';
 import { daySaid } from './settimana';
@@ -45,6 +45,11 @@ export function collectionLine(c: Pick<HeartsDTO, 'first' | 'total' | 'today'>):
   return c.total > 1
     ? `Uno per settimana, da ${withYear(c.first, c.today)}.`
     : 'Il primo si tesse questa settimana.';
+}
+
+/** A poster as soon as a heart is finished: of all of them, only this week's may not be. */
+export function hasPoster(c: Pick<HeartsDTO, 'today' | 'items'>): boolean {
+  return c.items.slice(0, 2).some((h) => heartFinished(h.days, c.today));
 }
 
 /** An evening brought back by its thread. */

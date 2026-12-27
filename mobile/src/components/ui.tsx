@@ -83,10 +83,13 @@ export function PrimaryButton({
 }
 
 /** Bouton blanc à filet doré (« Ho già un codice »). */
-export function OutlineButton({ label, onPress, style }: ButtonProps) {
+export function OutlineButton({ label, onPress, icon: I, busy, busyLabel, style }: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={busy ? (busyLabel ?? 'Un attimo…') : label}
+      accessibilityState={{ disabled: !!busy, busy: !!busy }}
+      disabled={busy}
       onPress={onPress}
       style={({ pressed }) => [
         s.outline,
@@ -94,7 +97,12 @@ export function OutlineButton({ label, onPress, style }: ButtonProps) {
         style,
       ]}
     >
-      <Text style={s.outlineText}>{label}</Text>
+      {busy ? (
+        <ActivityIndicator color={colors.bordeaux} />
+      ) : I ? (
+        <I size={20} color={colors.bordeaux} />
+      ) : null}
+      <Text style={s.outlineText}>{busy ? (busyLabel ?? 'Un attimo…') : label}</Text>
     </Pressable>
   );
 }
@@ -391,8 +399,10 @@ export const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(201,168,106,.6)',
     backgroundColor: colors.white,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 10,
   },
   outlineText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 16, color: colors.bordeaux },
   textBtn: {

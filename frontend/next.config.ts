@@ -44,6 +44,11 @@ const config: NextConfig = {
   // into .next/standalone — required by the Docker runtime image (frontend/Dockerfile).
   // Has no impact on `next dev` / `next start` workflows.
   output: 'standalone',
+  // Lues au moment de dessiner une image (heart-image.ts) : elles partent avec
+  // la route, et leur licence avec elles.
+  outputFileTracingIncludes: {
+    '/api/couple/hearts/image': ['./assets/fonts/*'],
+  },
   async headers() {
     return [
       {

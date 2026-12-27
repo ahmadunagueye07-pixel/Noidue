@@ -5,6 +5,7 @@ import {
   collectionLine,
   dayButtons,
   eveningView,
+  hasPoster,
   isLatest,
   monthsOf,
   weekRange,
@@ -34,6 +35,22 @@ describe('una settimana, scritta', () => {
 });
 
 describe('i vostri cuori', () => {
+  it('fill a poster as soon as one of them is finished', () => {
+    const answered = (h: HeartDTO): HeartDTO => ({
+      ...h,
+      days: h.days.map((d) => ({
+        ...d,
+        left: { mood: null, crossed: true },
+        right: { mood: null, crossed: true },
+      })),
+    });
+    const now = heart('2026-12-21');
+    expect(hasPoster({ today: '2026-12-27', items: [now] })).toBe(false);
+    expect(hasPoster({ today: '2026-12-27', items: [answered(now)] })).toBe(true);
+    expect(hasPoster({ today: '2026-12-27', items: [now, heart('2026-12-07')] })).toBe(true);
+    expect(hasPoster({ today: '2026-12-27', items: [] })).toBe(false);
+  });
+
   it('month by month, in the month where most of the week is', () => {
     const weeks = ['2027-01-04', '2026-12-28', '2026-12-21', '2026-11-30', '2026-11-23'];
     expect(

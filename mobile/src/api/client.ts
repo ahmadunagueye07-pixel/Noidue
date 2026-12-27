@@ -33,6 +33,8 @@ export interface Api {
   patch<T>(path: string, body?: unknown, opts?: CallOptions): Promise<T>;
   put<T>(path: string, body?: unknown, opts?: CallOptions): Promise<T>;
   del<T>(path: string, body?: unknown, opts?: CallOptions): Promise<T>;
+  /** An image, as the server gives it. */
+  bytes(path: string, opts?: CallOptions): Promise<ArrayBuffer>;
   /** Connexion (Apple, Google, test) : enregistre les jetons reçus. */
   signIn(path: string, body: unknown): Promise<MobileSession>;
   signOut(): Promise<void>;
@@ -52,12 +54,20 @@ const REFRESH_PATH = '/api/mobile/auth/refresh';
 // React Native, and in Expo's fetch built on it): the limit is ours to set.
 const READ_MS = 10_000;
 const WRITE_MS = 20_000;
+/** For what takes the server long: everything a couple wrote, erasing it, drawing an image. */
+export const LONG_MS = 60_000;
 
 /** An answer read to its end: the limit covers the body too. */
 interface Reply {
   status: number;
   ok: boolean;
   text: string;
+  /** In place of the text, when an image was asked for and given. */
+  bytes?: ArrayBuffer;
+}
+
+interface Sending extends CallOptions {
+  image?: boolean;
 }
 
 export function createApi(deps: Deps): Api {
@@ -87,10 +97,10 @@ export function createApi(deps: Deps): Api {
     path: string,
     body: unknown,
     token: string | null,
-    opts: CallOptions = {},
+    opts: Sending = {},
   ): Promise<Reply> {
     const headers: Record<string, string> = {
-      accept: 'application/json',
+      accept: opts.image ? 'image/png, application/json' : 'application/json',
       'x-csrf-token': 'mobile',
     };
     if (body !== undefined) headers['content-type'] = 'application/json';
@@ -107,7 +117,9 @@ export function createApi(deps: Deps): Api {
             signal: ctrl.signal,
             ...(body === undefined ? {} : { body: JSON.stringify(body) }),
           });
-          return { status: res.status, ok: res.ok, text: await res.text() };
+          const { status, ok } = res;
+          if (opts.image && ok) return { status, ok, text: '', bytes: await res.arrayBuffer() };
+          return { status, ok, text: await res.text() };
         })(),
         // Beside the abort, not after it: the wait ends even if the phone
         // does not close the connection.
@@ -190,12 +202,12 @@ export function createApi(deps: Deps): Api {
     return running;
   }
 
-  async function request<T>(
+  async function send(
     method: string,
     path: string,
     body?: unknown,
-    opts?: CallOptions,
-  ): Promise<T> {
+    opts?: Sending,
+  ): Promise<Reply> {
     let mine: number;
     let tokens: Tokens | null;
     do {
@@ -203,14 +215,17 @@ export function createApi(deps: Deps): Api {
       tokens = await deps.storage.get();
     } while (mine !== session);
     const res = await raw(method, path, body, tokens?.accessToken ?? null, opts);
-    if (res.status !== 401) return parse<T>(res);
+    if (res.status !== 401) return res;
     if (!tokens) return expire(mine);
     const fresh = await refresh(tokens, mine);
     if (!fresh) return expire(mine);
     const retry = await raw(method, path, body, fresh.accessToken, opts);
     if (retry.status === 401) return expire(mine);
-    return parse<T>(retry);
+    return retry;
   }
+
+  const request = async <T>(...call: Parameters<typeof send>): Promise<T> =>
+    parse<T>(await send(...call));
 
   return {
     get: (p, o) => request('GET', p, undefined, o),
@@ -218,6 +233,10 @@ export function createApi(deps: Deps): Api {
     patch: (p, b, o) => request('PATCH', p, b, o),
     put: (p, b, o) => request('PUT', p, b, o),
     del: (p, b, o) => request('DELETE', p, b, o),
+    async bytes(p, o) {
+      const res = await send('GET', p, undefined, { ...o, image: true });
+      return res.bytes ?? parse(res);
+    },
     async signIn(path, body) {
       const s = parse<MobileSession>(await raw('POST', path, body, null));
       await change(() =>

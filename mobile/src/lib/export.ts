@@ -5,6 +5,7 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
+import { saveInBrowser } from './condividi';
 
 const isExport = (name: string) => /^noidue-.*\.json$/.test(name);
 
@@ -22,10 +23,7 @@ export function clearExports(): void {
 export async function saveAndShare(json: string, name: string): Promise<'shared' | 'downloaded'> {
   if (Platform.OS === 'web') {
     const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    a.click();
+    saveInBrowser(url, name);
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
     return 'downloaded';
   }

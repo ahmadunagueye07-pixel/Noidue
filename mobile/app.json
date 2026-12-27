@@ -13,7 +13,8 @@
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryAddUsageDescription": "Noidue aggiunge alle tue foto solo le immagini che scegli di salvare."
       }
     },
     "android": {

@@ -6,6 +6,7 @@ import { exportFileName } from '../lib/impostazioni';
 import { prefs } from '../lib/storage';
 import { wipeSpaceData } from '../state/account-data';
 import { useSession } from '../state/session';
+import { LONG_MS } from './client';
 import { coupleKey } from './couple-hooks';
 import { eraseAccount, leaveSpace } from './goodbye';
 import { todayKey } from './hooks';
@@ -13,9 +14,6 @@ import { settle } from './settle';
 import type { CoupleState, Profile } from './types';
 
 export const profileKey = ['profile'] as const;
-
-/** Everything a couple wrote, or erasing it: longer than any other call. */
-const LONG_MS = 60_000;
 
 export function useProfile() {
   const { api, signedIn } = useSession();

@@ -18,12 +18,13 @@ import { ApiError } from '../../api/client';
 import { useHearts } from '../../api/heart-hooks';
 import type { HeartDTO } from '../../api/types';
 import { MiniCuore } from '../../components/filo';
-import { CaretLeft } from '../../components/icons';
+import { CaretLeft, ImageSquare } from '../../components/icons';
 import { useReducedMotion } from '../../components/motion';
+import { Row, RowCard } from '../../components/rows';
 import { CuoriSkeleton } from '../../components/skeleton';
 import { OfflineState } from '../../components/states';
 import { Notice } from '../../components/ui';
-import { collectionLine, monthsOf, weekRange } from '../../lib/collezione';
+import { collectionLine, hasPoster, monthsOf, weekRange } from '../../lib/collezione';
 import { messageFor } from '../../lib/errors.it';
 import { heartFinished, weaveOf } from '../../lib/filo';
 import { useShownError } from '../../state/live';
@@ -62,6 +63,16 @@ export default function Cuori() {
         I vostri cuori
       </Text>
       {head ? <Text style={styles.sub}>{collectionLine(head)}</Text> : null}
+      {head && hasPoster(head) ? (
+        <RowCard style={{ marginTop: 16 }}>
+          <Row
+            icon={ImageSquare}
+            title="Il vostro poster"
+            line="Tutti i vostri cuori su un foglio, da stampare o condividere."
+            onPress={() => router.push('/cuori/poster')}
+          />
+        </RowCard>
+      ) : null}
       {err && (head || err !== 'OFFLINE') ? (
         <View style={{ marginTop: 14 }}>
           <Notice text={messageFor(err)} action="Riprova" onAction={() => void again()} />

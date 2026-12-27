@@ -40,6 +40,32 @@ describe('createApi', () => {
     expect(h['x-csrf-token']).toBe('mobile');
   });
 
+  it('gives an image as it is, byte for byte, under the same session', async () => {
+    const image = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0xff, 0x00, 0xc3, 0x28]);
+    const storage = memoryStorage(OLD);
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/refresh')) return json(200, { accessToken: 'new', refreshToken: 'r2' });
+      const auth = (init?.headers as Record<string, string>).authorization;
+      return auth === 'Bearer new' ? new Response(image) : json(401, { error: 'UNAUTHORIZED' });
+    });
+    const api = createApi({ baseUrl: 'https://x', storage, fetch });
+    expect(new Uint8Array(await api.bytes('/image'))).toEqual(image);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      'https://x/image',
+      'https://x/api/mobile/auth/refresh',
+      'https://x/image',
+    ]);
+  });
+
+  it('an image that cannot be given says why', async () => {
+    const api = createApi({
+      baseUrl: 'https://x',
+      storage: memoryStorage(OLD),
+      fetch: async () => json(404, { error: 'NOT_FOUND' }),
+    });
+    await expect(api.bytes('/image')).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
+  });
+
   it('DELETE peut porter un corps JSON (« Elimina il mio account »)', async () => {
     const fetch = vi.fn(async () => new Response(null, { status: 204 }));
     const api = createApi({ baseUrl: 'https://x', storage: memoryStorage(OLD), fetch });
@@ -199,6 +225,20 @@ describe('a lost answer never keeps a screen waiting', () => {
       fetch: async () => half,
     });
     expect(await after(10_100, api.get('/a'))).toMatchObject({ code: 'OFFLINE', timedOut: true });
+  });
+
+  it('gives up on an image that never ends too', async () => {
+    vi.useFakeTimers();
+    const half = { ok: true, status: 200, arrayBuffer: never } as unknown as Response;
+    const api = createApi({
+      baseUrl: 'https://x',
+      storage: memoryStorage(OLD),
+      fetch: async () => half,
+    });
+    expect(await after(60_100, api.bytes('/image', { timeoutMs: 60_000 }))).toMatchObject({
+      code: 'OFFLINE',
+      timedOut: true,
+    });
   });
 
   it('leaves a write more time, and lets one call choose its own limit', async () => {

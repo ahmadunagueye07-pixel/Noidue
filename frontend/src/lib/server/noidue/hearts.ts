@@ -7,7 +7,8 @@ import { bulletinOf } from './bulletin';
 import { isMood } from './content';
 import { CoupleError, loadCoupleContext, type CoupleContext } from './couple';
 import { addDays, coupleDay, isCalendarDate, weekStart } from './day';
-import { heartFinished, type Evening, type HeartDay } from './filo';
+import { heartFinished, weaveOf, YEAR_OF_HEARTS, type Evening, type HeartDay } from './filo';
+import type { Names, PosterPicture, WeekPicture } from './heart-image';
 import { RitualError } from './ritual-error';
 import { readEvenings } from './ritual';
 import type { HeartDTO, HeartDetailDTO, HeartsDTO } from './types';
@@ -54,6 +55,15 @@ async function heartsOf(ctx: CoupleContext, weeks: string[]): Promise<HeartDTO[]
   }));
 }
 
+/** The weeks where at least one thread went through, oldest first. */
+async function wovenWeeks(coupleId: string): Promise<string[]> {
+  const records = await prisma.dayRecord.findMany({
+    where: { coupleId, answeredUserIds: { isEmpty: false } },
+    select: { day: true },
+  });
+  return [...new Set(records.map((r) => weekStart(r.day)))].sort();
+}
+
 export async function listHearts(
   userId: string,
   opts: { cursor?: string; limit?: number } = {},
@@ -61,11 +71,8 @@ export async function listHearts(
 ): Promise<HeartsDTO> {
   const ctx = await loadCoupleContext(userId);
   const today = coupleDay(now, ctx.couple.timezone);
-  const records = await prisma.dayRecord.findMany({
-    where: { coupleId: ctx.couple.id, answeredUserIds: { isEmpty: false } },
-    select: { day: true },
-  });
-  const weeks = [...new Set([today, ...records.map((r) => r.day)].map(weekStart))].sort().reverse();
+  const woven = await wovenWeeks(ctx.couple.id);
+  const weeks = [...new Set([...woven, weekStart(today)])].sort().reverse();
   const { cursor, limit = PAGE } = opts;
   const rest = cursor ? weeks.filter((w) => w < cursor) : weeks;
   const page = rest.slice(0, limit);
@@ -78,17 +85,23 @@ export async function listHearts(
   };
 }
 
-export async function heartOfWeek(
-  userId: string,
-  week: string,
-  now = new Date(),
-): Promise<HeartDetailDTO> {
+/** The couple of a week that is theirs: a Monday, already come, not before the two of them. */
+async function coupleInWeek(userId: string, week: string, now: Date) {
   const ctx = await loadCoupleContext(userId);
   const today = coupleDay(now, ctx.couple.timezone);
   const first = ctx.couple.startedAt ?? today;
   if (!isCalendarDate(week) || weekStart(week) !== week || week > today)
     throw new RitualError('INVALID_DAY');
   if (week < weekStart(first)) throw new CoupleError('NOT_FOUND');
+  return { ctx, today, first };
+}
+
+export async function heartOfWeek(
+  userId: string,
+  week: string,
+  now = new Date(),
+): Promise<HeartDetailDTO> {
+  const { ctx, today, first } = await coupleInWeek(userId, week, now);
   const end = addDays(week, 6);
   const questions = await prisma.dailyQuestion.findMany({
     where: { coupleId: ctx.couple.id, day: { gte: week, lte: end, lt: today } },
@@ -107,5 +120,42 @@ export async function heartOfWeek(
     first,
     evenings,
     bulletin: heartFinished(days, today) ? bulletinOf(days, week, today) : null,
+  };
+}
+
+/** The partner on the left of the heart first. */
+async function namesOf(coupleId: string): Promise<Names> {
+  const members = await prisma.coupleMember.findMany({
+    where: { coupleId },
+    orderBy: { joinedAt: 'asc' },
+    select: { user: { select: { firstName: true } } },
+  });
+  return [members[0]?.user.firstName ?? null, members[1]?.user.firstName ?? null];
+}
+
+/** What the image of a week is drawn from. */
+export async function weekPicture(
+  userId: string,
+  week: string,
+  now = new Date(),
+): Promise<WeekPicture> {
+  const { ctx, today, first } = await coupleInWeek(userId, week, now);
+  const [[heart], names] = await Promise.all([heartsOf(ctx, [week]), namesOf(ctx.couple.id)]);
+  return { names, week, weave: weaveOf(heart!.days, today, first) };
+}
+
+/** What the poster is drawn from: the finished hearts of the last year. */
+export async function posterPicture(userId: string, now = new Date()): Promise<PosterPicture> {
+  const ctx = await loadCoupleContext(userId);
+  const today = coupleDay(now, ctx.couple.timezone);
+  const first = ctx.couple.startedAt ?? today;
+  // One more than a year: the last one may still be on the loom.
+  const weeks = (await wovenWeeks(ctx.couple.id)).slice(-YEAR_OF_HEARTS - 1);
+  const [hearts, names] = await Promise.all([heartsOf(ctx, weeks), namesOf(ctx.couple.id)]);
+  const finished = hearts.filter((h) => heartFinished(h.days, today)).slice(-YEAR_OF_HEARTS);
+  if (!finished.length) throw new CoupleError('NOT_FOUND');
+  return {
+    names,
+    hearts: finished.map(({ week, days }) => ({ week, weave: weaveOf(days, today, first) })),
   };
 }

@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { describeDb, makeUser } from '@/test-utils/noidue-db';
+import { describeDb, makeUser, testDb } from '@/test-utils/noidue-db';
 import { asUser } from '@/test-utils/noidue-auth';
+import { readPng } from '@/test-utils/png';
 import { POST as postCouple } from './route';
 import { POST as postJoin } from './join/route';
 import { GET as getToday } from './today/route';
 import { POST as postAnswer } from './answers/route';
 import { GET as getHearts } from './hearts/route';
 import { GET as getHeart } from './hearts/[week]/route';
+import { GET as getImage } from './hearts/image/route';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -26,6 +28,9 @@ const one = (id: string | null, week: string) =>
   getHeart(asUser(id, 'GET', `/api/couple/hearts/${week}`), {
     params: Promise.resolve({ week }),
   });
+
+const image = (id: string | null, query = '') =>
+  getImage(asUser(id, 'GET', `/api/couple/hearts/image${query}`));
 
 describeDb('hearts routes', () => {
   it('needs a session, and two people', async () => {
@@ -68,5 +73,35 @@ describeDb('hearts routes', () => {
       nextCursor: null,
       total: 1,
     });
+  });
+
+  it('draws the heart of a week, for the two of them only', async () => {
+    const [g, m] = await pair();
+    expect((await image(null, '?week=2026-12-07')).status).toBe(401);
+    for (const id of [g, m]) {
+      const res = await image(id, '?week=2026-12-07');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toBe('image/png');
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      const { width, height } = readPng(new Uint8Array(await res.arrayBuffer()));
+      expect([width, height]).toEqual([1080, 1350]);
+    }
+    expect((await image(g, '?week=2026-12-08')).status).toBe(400);
+    expect((await image(g, '?week=')).status).toBe(400);
+    expect((await image(g, '?week=2026-11-30')).status).toBe(404);
+  });
+
+  it('draws the poster once there is a finished heart', async () => {
+    const [g] = await pair();
+    expect((await image(g)).status).toBe(404);
+    const { coupleId } = await testDb.coupleMember.findUniqueOrThrow({ where: { userId: g } });
+    await testDb.dayRecord.create({
+      data: { coupleId, day: '2026-12-12', presentUserIds: [g], answeredUserIds: [g] },
+    });
+    vi.setSystemTime(new Date('2026-12-14T19:47:00Z'));
+    const res = await image(g);
+    expect(res.status).toBe(200);
+    const { width, height } = readPng(new Uint8Array(await res.arrayBuffer()));
+    expect([width, height]).toEqual([2480, 3508]);
   });
 });

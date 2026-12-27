@@ -81,6 +81,9 @@ export function heartFinished(days: readonly HeartDay[], today: string): boolean
   );
 }
 
+/** The hearts of a year, one a week: as many as the poster has places. */
+export const YEAR_OF_HEARTS = 52;
+
 /** The thread goes all the way across the heart. */
 export function isThrough(t: Thread | undefined): boolean {
   return t?.state === 'passed' || t?.state === 'missed';

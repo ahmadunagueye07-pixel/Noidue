@@ -4,7 +4,7 @@ import { createCouple, joinCouple } from './couple';
 import type { Mood } from './content';
 import { addDays } from './day';
 import { markDay } from './day-record';
-import { heartOfWeek, listHearts } from './hearts';
+import { heartOfWeek, listHearts, posterPicture, weekPicture } from './hearts';
 
 // Thursday 12 November 2026, 20:47 in Rome: the two of them begin mid-week.
 const START = new Date('2026-11-12T19:47:00Z');
@@ -154,5 +154,75 @@ describeDb('hearts', () => {
     for (const bad of ['2026-11-17', '2026-11-23', '2026-02-30', 'ieri', ''])
       await expect(heartOfWeek(c.g, bad, now), bad).rejects.toMatchObject({ code: 'INVALID_DAY' });
     await expect(heartOfWeek(c.g, '2026-11-02', now)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describeDb('what the images are drawn from', () => {
+  const thread = (w: { left: { state: string }[]; right: { state: string }[] }) => ({
+    left: w.left.map((t) => t.state).join(' '),
+    right: w.right.map((t) => t.state).join(' '),
+  });
+
+  it('is one week, the same from both phones, with nothing of what was written', async () => {
+    const c = await couple();
+    await mood(c, c.g, '2026-11-13', 'SERENO');
+    await answer(c, c.g, '2026-11-13', 'SEGRETO');
+    await answer(c, c.m, '2026-11-14', 'SEGRETO');
+    const seen = await weekPicture(c.g, '2026-11-09', at('2026-11-20'));
+    expect(await weekPicture(c.m, '2026-11-09', at('2026-11-20'))).toEqual(seen);
+    expect(seen).toMatchObject({ names: ['Giulia', 'Marco'], week: '2026-11-09' });
+    expect(thread(seen.weave)).toEqual({
+      left: 'before before before missed passed missed missed',
+      right: 'before before before missed missed passed missed',
+    });
+    expect(seen.weave.left[4]!.color).toBe('#ddb765');
+    expect(JSON.stringify(seen)).not.toContain('SEGRETO');
+  });
+
+  it('refuses a week that is not one of theirs', async () => {
+    const c = await couple();
+    const ask = (week: string) => weekPicture(c.g, week, at('2026-11-20'));
+    await expect(ask('2026-11-10')).rejects.toMatchObject({ code: 'INVALID_DAY' });
+    await expect(ask('2026-11-23')).rejects.toMatchObject({ code: 'INVALID_DAY' });
+    await expect(ask('2026-11-02')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('is every finished heart, oldest first, without the weeks that have none', async () => {
+    const c = await couple();
+    await answer(c, c.m, '2026-11-14');
+    await answer(c, c.g, '2026-11-25');
+    await answer(c, c.g, '2026-12-01');
+    const weeks = async (now: string) =>
+      (await posterPicture(c.m, at(now))).hearts.map((h) => h.week);
+    expect(await weeks('2026-12-02')).toEqual(['2026-11-09', '2026-11-23']);
+    // The one under way joins them as soon as it is finished.
+    await answer(c, c.g, '2026-12-06');
+    expect(await weeks('2026-12-06')).toEqual(['2026-11-09', '2026-11-23']);
+    await answer(c, c.m, '2026-12-06');
+    expect(await weeks('2026-12-06')).toEqual(['2026-11-09', '2026-11-23', '2026-11-30']);
+    expect((await posterPicture(c.g, at('2026-12-06'))).names).toEqual(['Giulia', 'Marco']);
+  });
+
+  it('is the last year of hearts, never more', async () => {
+    const c = await couple();
+    const weeks = Array.from({ length: 54 }, (_, i) => addDays('2026-11-16', i * 7));
+    await testDb.dayRecord.createMany({
+      data: weeks.map((day) => ({
+        coupleId: c.id,
+        day,
+        presentUserIds: [c.g],
+        answeredUserIds: [c.g],
+      })),
+    });
+    const { hearts } = await posterPicture(c.g, at('2027-11-24'));
+    expect(hearts.map((h) => h.week)).toEqual(weeks.slice(1, 53));
+  });
+
+  it('is nothing before the first finished heart', async () => {
+    const c = await couple();
+    await answer(c, c.g, '2026-11-13');
+    await expect(posterPicture(c.g, at('2026-11-14'))).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 });

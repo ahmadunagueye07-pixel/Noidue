@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
-import { useHeart } from '../../api/heart-hooks';
+import { useHeart, useShareHeart } from '../../api/heart-hooks';
 import { useToday } from '../../api/hooks';
 import {
   BulletinCard,
@@ -15,11 +15,12 @@ import {
   WeekDays,
 } from '../../components/cuori-settimana';
 import { beatHeart } from '../../components/filo';
-import { CaretLeft, Heart } from '../../components/icons';
+import { CaretLeft, Heart, ShareNetwork } from '../../components/icons';
+import { useToast } from '../../components/inizio';
 import { Row, RowCard } from '../../components/rows';
 import { Bone, Pulse } from '../../components/skeleton';
 import { OfflineState } from '../../components/states';
-import { Notice, PrimaryButton } from '../../components/ui';
+import { Notice, OutlineButton, PrimaryButton } from '../../components/ui';
 import { dayButtons, eveningView, isLatest, weekRange } from '../../lib/collezione';
 import { formatItalianDate, isCalendarDate } from '../../lib/dates';
 import { messageFor } from '../../lib/errors.it';
@@ -48,6 +49,8 @@ export default function CuoreDellaSettimana() {
   const live = useWeekHeart();
   const detail = useHeart(week);
   const ready = useReadyHeart();
+  const share = useShareHeart(week);
+  const toast = useToast();
   const shown = useShownError(detail);
   useFreshOnFocus();
   const [day, setDay] = useState<string | null>(null);
@@ -176,16 +179,30 @@ export default function CuoreDellaSettimana() {
                 <Pulse style={{ marginTop: 14 }}>
                   <Bone h={190} />
                 </Pulse>
-              ) : isLatest(week, today) ? (
-                <PrimaryButton
-                  label="Tenetelo"
-                  onPress={() => {
-                    tick();
-                    router.dismissTo({ pathname: '/cuori', params: { nuovo: week } });
-                  }}
-                  style={{ marginTop: 18 }}
-                />
-              ) : null
+              ) : (
+                <View style={{ marginTop: 18, gap: 12 }}>
+                  {isLatest(week, today) ? (
+                    <PrimaryButton
+                      label="Tenetelo"
+                      onPress={() => {
+                        tick();
+                        router.dismissTo({ pathname: '/cuori', params: { nuovo: week } });
+                      }}
+                    />
+                  ) : null}
+                  <OutlineButton
+                    label="Condividi l'immagine"
+                    icon={ShareNetwork}
+                    busy={share.isPending}
+                    onPress={() =>
+                      share.mutate(undefined, {
+                        onError: (e) =>
+                          toast.show(messageFor(e instanceof ApiError ? e.code : 'UNKNOWN')),
+                      })
+                    }
+                  />
+                </View>
+              )
             ) : (
               <RowCard style={{ marginTop: 18 }}>
                 <Row
@@ -203,29 +220,31 @@ export default function CuoreDellaSettimana() {
   }
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.cream }}
-      contentContainerStyle={{
-        paddingTop: insets.top + 8,
-        paddingHorizontal: 20,
-        paddingBottom: insets.bottom + 28,
-      }}
-      showsVerticalScrollIndicator={false}
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Indietro"
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/oggi'))}
-        style={styles.back}
+    <View style={{ flex: 1, backgroundColor: colors.cream }}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: insets.top + 8,
+          paddingHorizontal: 20,
+          paddingBottom: insets.bottom + 28,
+        }}
+        showsVerticalScrollIndicator={false}
       >
-        <CaretLeft size={22} color={colors.bordeaux} />
-      </Pressable>
-      <Text accessibilityRole="header" style={styles.title}>
-        Il cuore della settimana
-      </Text>
-      <Text style={styles.range}>{weekRange(week)}</Text>
-      {body}
-    </ScrollView>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Indietro"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/oggi'))}
+          style={styles.back}
+        >
+          <CaretLeft size={22} color={colors.bordeaux} />
+        </Pressable>
+        <Text accessibilityRole="header" style={styles.title}>
+          Il cuore della settimana
+        </Text>
+        <Text style={styles.range}>{weekRange(week)}</Text>
+        {body}
+      </ScrollView>
+      {toast.node}
+    </View>
   );
 }
 

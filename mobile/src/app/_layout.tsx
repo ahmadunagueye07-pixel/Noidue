@@ -49,6 +49,7 @@ function Root() {
             <Stack.Screen name="impostazioni" options={{ animation: slide }} />
             <Stack.Screen name="cuori/index" options={{ animation: slide }} />
             <Stack.Screen name="cuori/[week]" options={{ animation: slide }} />
+            <Stack.Screen name="cuori/poster" options={{ animation: slide }} />
             <Stack.Screen name="ricordi/index" options={{ animation: slide }} />
             <Stack.Screen name="ricordi/[id]" options={{ animation: slide }} />
           </Stack>
