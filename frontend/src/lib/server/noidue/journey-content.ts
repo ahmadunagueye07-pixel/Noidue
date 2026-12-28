@@ -194,7 +194,7 @@ const THEMES: Record<JourneyTheme, { title: string; weeks: readonly JourneyStep[
       ],
       [
         { t: 'La promessa piccola', d: 'Una promessa di ogni giorno, accanto a quelle solenni.' },
-        { t: 'Il menu', d: 'Un piatto che non può mancare, uno di cui fare a meno.' },
+        { t: 'Il menù', d: 'Un piatto che non può mancare, uno di cui fare a meno.' },
         { t: 'Il primo ballo', d: 'Scegliete tre canzoni possibili e provatene una, stasera.' },
         { t: 'Le famiglie', d: 'Come farle sentire a casa, quel giorno?' },
         { t: 'Una cosa in meno', d: 'Togliete dalla lista una cosa che non vi somiglia.' },

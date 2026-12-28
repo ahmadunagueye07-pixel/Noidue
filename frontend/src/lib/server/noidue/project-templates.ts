@@ -14,7 +14,7 @@ export const STEP_TEMPLATES: Record<ProjectType, readonly string[]> = {
     'Fiori',
     'Anelli e viaggio di nozze',
   ],
-  VIAGGIO: ['Date', 'Voli', 'Alloggio', 'Itinerario', 'Valigie'],
+  VIAGGIO: ['Le date', 'Voli', 'Alloggio', 'Itinerario', 'Valigie'],
   CASA: ['Budget', 'Zona', 'Mutuo', 'Visite', 'Offerta', 'Trasloco'],
   BEBE: ['Parlarne con calma', 'Visita dal medico', 'La stanza', 'Congedi', 'Il nome'],
   STUDI: [],

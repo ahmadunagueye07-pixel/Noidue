@@ -33,7 +33,10 @@ export type PushKind =
 
 /** Italian copy, to be proofread by a native speaker. `{nome}` = sender's first name. */
 export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
-  ritual: { title: 'La domanda di stasera è qui', body: 'Rispondete insieme, a occhi chiusi.' },
+  ritual: {
+    title: 'La domanda di stasera è qui',
+    body: 'Una risposta a testa, in segreto. Poi si aprono insieme.',
+  },
   partner_answered: {
     title: '{nome} ha risposto',
     body: 'La sua risposta è sigillata. Tocca a te.',
@@ -53,7 +56,7 @@ export const PUSH_COPY: Record<PushKind, { title: string; body: string }> = {
   },
   partner_mood: {
     title: '{nome} ha aggiornato il meteo di noi',
-    body: 'Guarda il vostro cielo di stasera.',
+    body: 'Guarda il vostro cielo di oggi.',
   },
   ti_penso: { title: '{nome} ti pensa', body: '♥' },
   project_step: { title: '{nome} ha completato una tappa', body: 'Un passo in più verso {verso}.' },
