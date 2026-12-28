@@ -208,6 +208,9 @@ Comment ça marche :
 - L'administration du serveur de test s'ouvre avec un autre code,
   `NOIDUE_ADMIN_TEST_CODE` (au moins 12 lettres ou chiffres, différent du premier),
   puis les 6 chiffres (§ 3).
+- `APP_URL` porte l'adresse du serveur de test. Sans elle, les liens d'invitation
+  mèneraient à « localhost ». `VERCEL_PREVIEW_FEEDBACK_ENABLED=0` retire la barre
+  d'outils que Vercel ajoute aux versions d'essai.
 - L'APK de test est construit avec le profil `preview` et deux variables EAS de
   l'environnement « preview » : `EXPO_PUBLIC_API_URL` (l'adresse du serveur de
   test) et `EXPO_PUBLIC_DEV_LOGIN=1` (affiche « Accesso di prova »).

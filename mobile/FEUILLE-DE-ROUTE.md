@@ -112,12 +112,13 @@ Les critères de recette du §18 servent de liste de contrôle finale.
   construction (EAS) sont prêts. Le guide des comptes est dans [STORES.md](STORES.md).
 - **Essai sur téléphone :** un serveur de test en ligne et deux apps Android de
   test à installer sur le même téléphone (voir [GUIDE.md](GUIDE.md)) : « Noidue »,
-  et « Noidue 2 » pour jouer le partenaire. Version du 27 décembre : tout ce qui
-  précède, avec le cœur tissé à deux. Même signature qu'avant : elles remplacent
-  les anciennes sans les désinstaller. Les 172 essais en ligne passent (101 pour la
-  vie à deux, 41 pour les photos de profil, 30 pour le cœur tissé). Les résultats
-  complets sont dans [RAPPORT-AUDIT.md](RAPPORT-AUDIT.md). L'essai de cette version
-  sur un vrai téléphone reste à faire.
+  et « Noidue 2 » pour jouer le partenaire. Version du 28 décembre : tout ce qui
+  précède, avec « Hai un codice? » dans Premium. Même signature qu'avant : elles
+  remplacent les anciennes sans les désinstaller. Les 304 essais en ligne passent
+  (101 pour la vie à deux, 41 pour les photos de profil, 18 pour le cœur tissé, 144
+  pour l'administration). Les résultats complets sont dans
+  [RAPPORT-AUDIT.md](RAPPORT-AUDIT.md). L'essai de cette version sur un vrai
+  téléphone reste à faire.
 - **Écrans des maquettes :** le Chat (7 états) est gardé pour la V2, votre
   décision du 19 décembre. La V1 compte donc 93 états : 88 sont faits, 2 sont
   commencés et 3 restent à faire. Le détail est juste en dessous. Les écrans du

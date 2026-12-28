@@ -385,6 +385,7 @@ que rien de tout cela n'y est.
 | 7 | Une batterie vide, l'app à l'écran, comptait comme un plantage | reproduit |
 | 8 | Des dates italiennes avec le mauvais article (« al 8 marzo » au lieu de « all'8 marzo »), aussi dans trois phrases qui existaient déjà | reproduit |
 | 9 | Avec « Réduire les animations », un interrupteur glissait encore | reproduit |
+| 10 | Sur le serveur de test seulement : le lien d'invitation à partager menait à « localhost », une adresse qui ne marche sur aucun téléphone. Il manquait un réglage | lu dans les réglages, corrigé, contrôlé en ligne |
 
 ### Les essais
 
@@ -398,6 +399,10 @@ que rien de tout cela n'y est.
 | Le calcul des 6 chiffres et le chiffrement des avertissements, sur les exemples officiels de leurs normes | ✅ |
 | La signature d'un avertissement, contre le vrai service de Google | ✅ acceptée ; abîmée exprès, elle est refusée |
 | Relecture de sécurité | 1 faille trouvée (n° 1), corrigée |
+| L'administration sur le serveur de test en ligne : la porte et ses refus, une première entrée, toutes les pages, un code Premium tapé par les deux au même instant, un coupon, un arrêt brusque qui devient une alerte à l'heure de Rome, et 30 mots, prénoms et identifiants d'un couple cherchés dans les pages (aucun trouvé) | ✅ 144 sur 144 |
+| L'app sur le serveur de test, après cette mise à jour : vie à deux, photos de profil, cœur tissé (sans ses essais du dimanche, qui passaient le 27) | ✅ 160 sur 160 |
+| Clés secrètes cherchées dans la nouvelle app, et dans tout ce qui a été envoyé sur GitHub | ✅ aucune |
+| Les deux apps Android du 28 décembre : journaux de construction, contrôles d'Expo, signature | ✅ aucune erreur, 20 sur 20, même signature que les précédentes |
 
 La relecture finale a été faite par moi-même : même auteur, donc moins sûre qu'un
 regard neuf.
