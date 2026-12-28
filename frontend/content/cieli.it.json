@@ -1,0 +1,65 @@
+{
+  "daRivedere": true,
+  "cieli": {
+    "FELICE|FELICE": {
+      "testo": "Sole pieno, per voi due",
+      "icona": "sun"
+    },
+    "FELICE|PIOVOSO": {
+      "testo": "Sole e pioggia leggera: arcobaleno in vista",
+      "icona": "rainbow"
+    },
+    "FELICE|SERENO": {
+      "testo": "Sereno e luminoso: bella serata in vista",
+      "icona": "sun"
+    },
+    "FELICE|STANCO": {
+      "testo": "Tanto sole e una nuvola stanca",
+      "icona": "cloud-sun"
+    },
+    "FELICE|TEMPESTOSO": {
+      "testo": "Un temporale in pieno sole: passerà",
+      "icona": "cloud-lightning"
+    },
+    "PIOVOSO|PIOVOSO": {
+      "testo": "Pioggia per voi due: tè caldo e poche parole",
+      "icona": "cloud-rain"
+    },
+    "PIOVOSO|SERENO": {
+      "testo": "Piove col sole: arriva l'arcobaleno",
+      "icona": "rainbow"
+    },
+    "PIOVOSO|STANCO": {
+      "testo": "Nuvole e pioggia: coperta e divano",
+      "icona": "cloud-rain"
+    },
+    "PIOVOSO|TEMPESTOSO": {
+      "testo": "Pioggia e tuoni: statevi accanto",
+      "icona": "cloud-lightning"
+    },
+    "SERENO|SERENO": {
+      "testo": "Sereno, per voi due",
+      "icona": "sun"
+    },
+    "SERENO|STANCO": {
+      "testo": "Sereno, con qualche nuvola dolce",
+      "icona": "cloud-sun"
+    },
+    "SERENO|TEMPESTOSO": {
+      "testo": "Un temporale e un po' di sereno",
+      "icona": "cloud-lightning"
+    },
+    "STANCO|STANCO": {
+      "testo": "Nuvoloso: stasera si va piano, mano nella mano",
+      "icona": "cloud"
+    },
+    "STANCO|TEMPESTOSO": {
+      "testo": "Cielo pesante: stasera, tanta gentilezza",
+      "icona": "cloud-lightning"
+    },
+    "TEMPESTOSO|TEMPESTOSO": {
+      "testo": "Tempesta in due: prima un abbraccio, poi le parole",
+      "icona": "cloud-lightning"
+    }
+  }
+}

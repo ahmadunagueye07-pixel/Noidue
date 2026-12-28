@@ -59,7 +59,7 @@ export default function Home() {
   ];
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12 font-sans text-gray-900">
+    <main lang="en" className="mx-auto max-w-3xl px-6 py-12 font-sans text-gray-900">
       <header>
         <h1 className="text-3xl font-bold tracking-tight">izi kit</h1>
         <p className="mt-2 text-gray-600">

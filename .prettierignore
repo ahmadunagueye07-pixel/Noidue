@@ -6,3 +6,6 @@ coverage
 pnpm-lock.yaml
 *.md
 backend/src/generated
+mobile/.expo
+mobile/ios
+mobile/android

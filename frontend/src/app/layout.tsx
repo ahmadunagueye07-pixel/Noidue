@@ -10,10 +10,13 @@ const inter = Inter({
   display: 'swap',
 });
 
-// Replace these with your app name + description per fork.
+const site = process.env.APP_URL ?? '';
+
 export const metadata: Metadata = {
-  title: 'izi kit',
-  description: 'Headless Next.js 16 starter — auth, payments, admin, webhooks, cron.',
+  title: 'Noidue',
+  description: 'Noi due, una storia.',
+  // Pictures of a shared link need a full address (WhatsApp).
+  ...(URL.canParse(site) ? { metadataBase: new URL(site) } : {}),
 };
 
 export default function RootLayout({
@@ -22,7 +25,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="it" className={inter.variable}>
       <body className={inter.className}>
         <ToastProvider>
           <AuthProvider>{children}</AuthProvider>
