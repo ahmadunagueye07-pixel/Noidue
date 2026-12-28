@@ -451,12 +451,26 @@ part avant la fin ne compte plus : d'où les 15.
 | Un projet **Google Cloud** et **Firebase** | gratuits | la connexion « Continua con Google », et les notifications sur Android |
 | Le domaine **noidue.app** | environ 15 $ par an | l'adresse du serveur, les pages légales, les liens d'invitation |
 | **Vercel Pro** | 20 $ par mois | le vrai serveur : la question du soir et les notifications partent toutes seules |
-| **Upstash** | gratuit pour commencer | bloquer les essais abusifs de codes d'invitation |
 | **Vos coordonnées légales** : nom ou société, e-mail de contact, adresse postale | — | elles s'affichent dans la politique de confidentialité et les conditions |
 | **Un juriste**, si possible | à voir | valider ces deux textes |
 
 Ne commencez pas avec la version de test : sa connexion ouvre un compte par
 prénom. Il faut la connexion Google d'abord.
+
+### Plus tard, quand il y aura du trafic
+
+| Quoi | Prix | À quoi ça sert |
+|---|---|---|
+| **Upstash** (Redis) | gratuit pour commencer | compter ensemble les essais de codes d'invitation quand le serveur tourne en plusieurs copies |
+
+**Décidé le 28 décembre 2026 :** Noidue démarre sans. Vérifié ce jour-là sur la
+version construite, en mode « vrai serveur » et en deux copies : une soirée à deux
+se déroule entièrement, et la tâche du soir ne fait aucun doublon.
+
+**Avant de le brancher,** le serveur a besoin d'une petite correction : aujourd'hui,
+une panne d'Upstash ou un quota gratuit dépassé arrêterait la question du soir, les
+notifications et le renouvellement des sessions. Les deux variables `UPSTASH_…`
+restent donc vides jusque-là.
 
 ### Vos décisions
 

@@ -23,7 +23,7 @@ Le code est déjà prêt à les recevoir : il reste à remplir les cases, dans l
 | **Firebase** | Les notifications sur Android | gratuit | immédiat |
 | **Vercel** | Héberger le serveur de Noidue | **Pro : 20 $ par mois** | immédiat |
 | **Neon** | La base de données (déjà créée) | gratuit pour commencer | — |
-| **Upstash** | Limiter les abus (essais de codes d'invitation) | gratuit pour commencer | immédiat |
+| **Upstash** | Limiter les abus (essais de codes d'invitation) | gratuit pour commencer | **plus tard**, quand il y aura du trafic |
 | **Domaine `noidue.app`** | Adresse du serveur, pages légales, liens d'invitation | environ 15 $ par an | immédiat |
 
 **À lancer tout de suite :** Apple et Google Play, car leur vérification prend du
@@ -58,7 +58,7 @@ question du soir toutes les 5 minutes et envoie les notifications chaque minute.
 | `APP_URL` | `https://noidue.app` | votre domaine |
 | `APPLE_BUNDLE_ID` | `app.noidue` | toujours cette valeur |
 | `GOOGLE_MOBILE_CLIENT_IDS` | `identifiant-web,identifiant-ios` | étape 5 |
-| `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN` | les deux valeurs « REST » | upstash.com → votre base Redis |
+| `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN` | **à laisser vides pour l'instant** : Noidue marche sans | plus tard : [feuille de route, § 7](FEUILLE-DE-ROUTE.md) |
 | `NOIDUE_IOS_URL` et `NOIDUE_ANDROID_URL` | liens des fiches dans les stores | après la publication |
 | `NOIDUE_DATA_KEY` | clé aléatoire (32 octets en base64) | Claude peut la générer ; **ne plus jamais la changer** ensuite |
 | `NOIDUE_STORAGE_ENDPOINT`, `NOIDUE_STORAGE_REGION`, `NOIDUE_STORAGE_BUCKET`, `NOIDUE_STORAGE_ACCESS_KEY_ID`, `NOIDUE_STORAGE_SECRET_ACCESS_KEY` | l'adresse, la région, le nom et les deux clés d'un espace de fichiers **privé** | Neon → **Storage**, sur la branche de la vraie base ; sans elles, l'app marche mais sans photos ni souvenirs |
