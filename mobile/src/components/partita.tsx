@@ -11,8 +11,10 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../theme/colors';
-import { Dot } from './domanda';
+import { colors, TOUCH } from '../theme/colors';
+import { type } from '../theme/type';
+import { Avatar } from './avatar';
+import { PageFooter, RoundButton } from './header';
 import { ChatCircle, CheckCircle, X } from './icons';
 import { useReducedMotion } from './motion';
 import { Bone, Pulse } from './skeleton';
@@ -47,18 +49,11 @@ export function GameFrame({
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.cream }} behavior="padding">
       <View style={[st.top, { paddingTop: insets.top + 8 }]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Chiudi"
-          onPress={onClose}
-          style={st.close}
-        >
-          <X size={22} color={colors.soft} />
-        </Pressable>
+        <RoundButton icon={X} label="Chiudi" onPress={onClose} />
         <Text style={st.topLabel} numberOfLines={1}>
           {label}
         </Text>
-        <View style={{ width: 48 }} />
+        <View style={{ width: TOUCH }} />
       </View>
       <View style={st.track}>
         <View style={[st.fill, { width: `${Math.round(Math.min(1, progress) * 100)}%` }]} />
@@ -73,11 +68,7 @@ export function GameFrame({
       >
         {children}
       </ScrollView>
-      {footer ? (
-        <View style={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: insets.bottom + 16 }}>
-          {footer}
-        </View>
-      ) : null}
+      {footer ? <PageFooter>{footer}</PageFooter> : null}
     </KeyboardAvoidingView>
   );
 }
@@ -161,7 +152,7 @@ export function AnswerBox({
   return (
     <View style={st.answer}>
       <View style={st.answerHead}>
-        <Dot letter={who} me={me} />
+        <Avatar name={who} who={me ? 'me' : 'partner'} />
         <Text style={st.answerName}>{title ?? who}</Text>
       </View>
       {children}
@@ -210,70 +201,26 @@ export function MatchStrip({ same, text }: { same: boolean; text: string }) {
 }
 
 export const partitaText = StyleSheet.create({
-  h1: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 34,
-    lineHeight: 38,
-    color: colors.bordeaux,
-  },
-  question: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 30,
-    lineHeight: 35,
-    color: colors.bordeaux,
-  },
-  over: {
-    marginBottom: 6,
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 12,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.bordeaux,
-  },
-  lead: {
-    marginTop: 10,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 16,
-    lineHeight: 24,
-    color: colors.ink,
-  },
-  hint: {
-    marginTop: 16,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.soft,
-  },
-  said: {
-    marginTop: 10,
-    fontFamily: 'CormorantGaramond_500Medium_Italic',
-    fontSize: 22,
-    lineHeight: 28,
-    color: colors.ink,
-  },
-  small: { fontFamily: 'Nunito_400Regular', fontSize: 15, lineHeight: 22, color: colors.ink },
-  strong: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, lineHeight: 20, color: colors.ink },
+  h1: { ...type.hero, color: colors.bordeaux },
+  question: { ...type.page, color: colors.bordeaux },
+  over: { ...type.label, marginBottom: 6, color: colors.bordeaux },
+  lead: { ...type.body, marginTop: 10, color: colors.ink },
+  hint: { ...type.text, marginTop: 16, color: colors.soft },
+  said: { ...type.quote, marginTop: 10, color: colors.ink },
+  small: { ...type.body, color: colors.ink },
+  strong: { ...type.textBold, color: colors.ink },
 });
 
 const st = StyleSheet.create({
   top: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  topLabel: {
-    flex: 1,
-    textAlign: 'center',
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 12,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    color: colors.soft,
-  },
+  topLabel: { ...type.label, flex: 1, textAlign: 'center', color: colors.soft },
   track: {
-    marginTop: 6,
+    marginTop: 12,
     marginHorizontal: 20,
     height: 3,
     borderRadius: 2,
@@ -306,14 +253,8 @@ const st = StyleSheet.create({
     justifyContent: 'center',
   },
   markOn: { borderColor: colors.terracottaText, backgroundColor: colors.terracottaText },
-  markText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.bordeaux },
-  optText: {
-    flex: 1,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 16,
-    lineHeight: 22,
-    color: colors.ink,
-  },
+  markText: { ...type.textBold, color: colors.bordeaux },
+  optText: { ...type.bodyBold, flex: 1, color: colors.ink },
   answer: {
     marginTop: 14,
     padding: 16,
@@ -323,7 +264,7 @@ const st = StyleSheet.create({
     borderColor: 'rgba(201,168,106,.35)',
   },
   answerHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  answerName: { flex: 1, fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.ink },
+  answerName: { ...type.textBold, flex: 1, color: colors.ink },
   row: {
     minHeight: 64,
     paddingVertical: 12,
@@ -333,19 +274,8 @@ const st = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(201,168,106,.3)',
   },
-  rowQuestion: {
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.soft,
-  },
-  rowAnswer: {
-    marginTop: 2,
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 15,
-    lineHeight: 21,
-    color: colors.ink,
-  },
+  rowQuestion: { ...type.text, color: colors.soft },
+  rowAnswer: { ...type.textBold, marginTop: 2, color: colors.ink },
   match: {
     marginTop: 14,
     padding: 14,
@@ -354,5 +284,5 @@ const st = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  matchText: { flex: 1, fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.ink },
+  matchText: { ...type.textBold, flex: 1, color: colors.ink },
 });

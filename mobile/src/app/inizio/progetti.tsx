@@ -16,7 +16,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Icon } from 'phosphor-react-native';
 import { ApiError } from '../../api/client';
 import { settle } from '../../api/settle';
@@ -25,14 +24,14 @@ import {
   AirplaneTilt,
   BabyCarriage,
   Champagne,
-  ChatCircle,
-  Check,
   GraduationCap,
   HouseLine,
   Plant,
   Sparkle,
   WifiSlash,
 } from '../../components/icons';
+import { Chip } from '../../components/form';
+import { PageFooter } from '../../components/header';
 import { StepHeader } from '../../components/inizio';
 import { Field, H1, Knob, Lead, Notice, PrimaryButton, TextButton } from '../../components/ui';
 import { messageFor } from '../../lib/errors.it';
@@ -52,6 +51,7 @@ import {
 import { useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
+import { type } from '../../theme/type';
 
 const ICONS: Record<ProjectType, Icon> = {
   MATRIMONIO: Champagne,
@@ -113,7 +113,6 @@ export default function Progetti() {
 // ── Le formulaire (premier passage) ────────────────────────────────────────
 
 function ProjectsForm({ header }: { header: ReactNode }) {
-  const insets = useSafeAreaInsets();
   const { api } = useSession();
   const qc = useQueryClient();
   const [drafts, setDrafts] = useState<Drafts>(emptyDrafts);
@@ -149,10 +148,8 @@ function ProjectsForm({ header }: { header: ReactNode }) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={{ paddingHorizontal: 4 }}>
-          <H1>I vostri progetti di vita</H1>
-          <Lead style={{ marginTop: 8 }}>Raccontateci dove state andando, insieme.</Lead>
-        </View>
+        <H1>I vostri progetti di vita</H1>
+        <Lead style={{ marginTop: 8 }}>Raccontateci dove state andando, insieme.</Lead>
         <View style={{ marginTop: 22, gap: 10 }}>
           {PROJECTS.map((p) => {
             const v = drafts[p.type];
@@ -210,7 +207,7 @@ function ProjectsForm({ header }: { header: ReactNode }) {
         </View>
         <Text style={styles.note}>Potete cambiarli quando volete, in Noi.</Text>
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 24 }]}>
+      <PageFooter>
         {err ? (
           <View style={{ marginBottom: 10 }}>
             <Notice icon={err === 'OFFLINE' ? WifiSlash : undefined} text={messageFor(err)} />
@@ -229,7 +226,7 @@ function ProjectsForm({ header }: { header: ReactNode }) {
           onPress={() => router.push('/inizio/privacy')}
           style={{ marginTop: 2 }}
         />
-      </View>
+      </PageFooter>
     </KeyboardAvoidingView>
   );
 }
@@ -245,7 +242,6 @@ function ProjectsList({
   couple: CoupleState;
   confirm: boolean;
 }) {
-  const insets = useSafeAreaInsets();
   const { api } = useSession();
   const qc = useQueryClient();
   const projects = couple.projects;
@@ -288,21 +284,21 @@ function ProjectsList({
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
       {header}
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View style={{ paddingHorizontal: 4 }}>
-          <H1>I vostri progetti</H1>
-          <Lead style={{ marginTop: 8 }}>
-            {confirm
-              ? `${partner} li ha già scritti. Ci sei anche tu?`
-              : 'Li trovate in Noi, con tappe e conti alla rovescia.'}
-          </Lead>
-        </View>
+        <H1>I vostri progetti</H1>
+        <Lead style={{ marginTop: 8 }}>
+          {confirm
+            ? `${partner} li ha già scritti. Ci sei anche tu?`
+            : 'Li trovate in Noi, con tappe e conti alla rovescia.'}
+        </Lead>
         <View style={{ marginTop: 20, gap: 10 }}>
           {projects.map((p) => (
             <ProjectRow
               key={p.id}
               project={p}
               talk={!!talk[p.id]}
-              {...(confirm ? { onToggle: () => setTalk((t) => ({ ...t, [p.id]: !t[p.id] })) } : {})}
+              {...(confirm
+                ? { onTalk: (on: boolean) => setTalk((t) => ({ ...t, [p.id]: on })) }
+                : {})}
             />
           ))}
         </View>
@@ -312,7 +308,7 @@ function ProjectsList({
             : 'Potete cambiarli quando volete, in Noi.'}
         </Text>
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 24 }]}>
+      <PageFooter>
         {err ? (
           <View style={{ marginBottom: 10 }}>
             <Notice icon={err === 'OFFLINE' ? WifiSlash : undefined} text={messageFor(err)} />
@@ -323,7 +319,7 @@ function ProjectsList({
           busy={save.isPending}
           onPress={() => (confirm ? save.mutate() : router.push('/inizio/privacy'))}
         />
-      </View>
+      </PageFooter>
     </View>
   );
 }
@@ -331,49 +327,41 @@ function ProjectsList({
 function ProjectRow({
   project: p,
   talk,
-  onToggle,
+  onTalk,
 }: {
   project: LifeProjectDTO;
   talk: boolean;
-  onToggle?: () => void;
+  onTalk?: (talk: boolean) => void;
 }) {
   const I = ICONS[p.type];
   const when = projectWhen(p);
-  const doubt = !!onToggle && talk;
   return (
-    <View style={[styles.row, doubt && styles.rowTalk]}>
-      <View style={styles.rowIcon}>
-        <I size={22} color={colors.bordeaux} />
+    <View style={styles.row}>
+      <View style={styles.rowHead}>
+        <View style={styles.rowIcon}>
+          <I size={22} color={colors.bordeaux} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.rowTitle}>{p.title}</Text>
+          {when ? <Text style={styles.rowWhen}>{when}</Text> : null}
+        </View>
       </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.rowTitle} numberOfLines={2}>
-          {p.title}
-        </Text>
-        {when ? (
-          <Text style={styles.rowWhen} numberOfLines={1}>
-            {when}
-          </Text>
-        ) : null}
-      </View>
-      {onToggle ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${p.title}: ${doubt ? 'Ne parliamo' : 'Ci sto'}`}
-          accessibilityHint={doubt ? 'Tocca per dire «Ci sto».' : 'Tocca per dire «Ne parliamo».'}
-          onPress={onToggle}
-          style={styles.chipHit}
-        >
-          <View style={[styles.chip, doubt ? styles.chipTalk : styles.chipOk]}>
-            {doubt ? (
-              <ChatCircle size={15} color={colors.bordeaux} />
-            ) : (
-              <Check size={15} color={colors.cream} />
-            )}
-            <Text style={[styles.chipText, { color: doubt ? colors.bordeaux : colors.cream }]}>
-              {doubt ? 'Ne parliamo' : 'Ci sto'}
-            </Text>
-          </View>
-        </Pressable>
+      {/* Both answers in sight: the second one is not a no. */}
+      {onTalk ? (
+        <View style={styles.choice}>
+          <Chip
+            label="Ci sto"
+            a11y={`${p.title}: ci sto`}
+            on={!talk}
+            onPress={() => onTalk(false)}
+          />
+          <Chip
+            label="Ne parliamo"
+            a11y={`${p.title}: ne parliamo`}
+            on={talk}
+            onPress={() => onTalk(true)}
+          />
+        </View>
       ) : null}
     </View>
   );
@@ -381,7 +369,7 @@ function ProjectRow({
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
-  scroll: { paddingTop: 20, paddingHorizontal: 20, paddingBottom: 22 },
+  scroll: { paddingTop: 20, paddingHorizontal: 24, paddingBottom: 22 },
   card: { borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
   cardOn: { backgroundColor: 'rgba(196,102,59,.08)', borderColor: colors.terracotta },
   cardOff: {
@@ -408,23 +396,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardName: { flex: 1, fontFamily: 'Nunito_700Bold', fontSize: 16, color: colors.ink },
+  cardName: { ...type.bodyBold, flex: 1, color: colors.ink },
   fields: { paddingTop: 2, paddingHorizontal: 14, paddingBottom: 16, gap: 12 },
-  note: {
-    marginTop: 18,
-    textAlign: 'center',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors.soft,
-  },
+  note: { ...type.text, marginTop: 18, textAlign: 'center', color: colors.soft },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    paddingLeft: 12,
-    paddingRight: 10,
+    padding: 12,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: 'rgba(201,168,106,.4)',
@@ -434,7 +410,8 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 4 },
   },
-  rowTalk: { borderColor: 'rgba(110,36,52,.35)' },
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  choice: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   rowIcon: {
     width: 44,
     height: 44,
@@ -443,48 +420,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowTitle: { fontFamily: 'Nunito_700Bold', fontSize: 16, lineHeight: 21, color: colors.ink },
-  rowWhen: {
-    marginTop: 2,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    color: colors.soft,
-  },
-  chipHit: { height: 48, justifyContent: 'center' },
-  chip: {
-    height: 36,
-    paddingHorizontal: 12,
-    borderRadius: 18,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  chipOk: { backgroundColor: colors.terracottaText, borderColor: colors.terracottaText },
-  chipTalk: { backgroundColor: colors.white, borderColor: 'rgba(201,168,106,.6)' },
-  chipText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13 },
-  talk: {
-    marginTop: 16,
-    marginHorizontal: 4,
-    textAlign: 'center',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors.soft,
-  },
-  footer: {
-    paddingTop: 10,
-    paddingHorizontal: 24,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(201,168,106,.3)',
-    backgroundColor: colors.cream,
-  },
-  hint: {
-    paddingBottom: 10,
-    textAlign: 'center',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.soft,
-  },
+  rowTitle: { ...type.bodyBold, color: colors.ink },
+  rowWhen: { ...type.small, marginTop: 2, color: colors.soft },
+  talk: { ...type.text, marginTop: 16, textAlign: 'center', color: colors.soft },
+  hint: { ...type.small, paddingBottom: 10, textAlign: 'center', color: colors.soft },
 });

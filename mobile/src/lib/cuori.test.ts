@@ -4,6 +4,7 @@ import {
   EMBERS,
   HEART,
   LEFT_HALF,
+  PAGE_MARGIN,
   RIGHT_HALF,
   SEAM,
   chain,
@@ -68,6 +69,19 @@ describe.each([
   it('does not start all at the same height', () => {
     const at = hearts.map((h) => h.at).sort((a, b) => a - b);
     for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeGreaterThan(0.05);
+  });
+});
+
+describe('the drift behind a page', () => {
+  it('keeps to the two margins, whole: never behind a word, never half under a card', () => {
+    for (const h of DRIFT) {
+      expect([0, 1]).toContain(h.x);
+      expect(h.size / 2 + h.sway).toBeLessThanOrEqual(PAGE_MARGIN / 2);
+    }
+  });
+
+  it('is on both sides', () => {
+    expect(DRIFT.filter((h) => h.x === 0)).toHaveLength(DRIFT.length / 2);
   });
 });
 

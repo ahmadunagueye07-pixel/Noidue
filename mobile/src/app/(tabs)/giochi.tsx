@@ -6,9 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
-  ActivityIndicator,
   Animated,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -29,16 +27,20 @@ import {
   TINT,
   UnderWayList,
 } from '../../components/giochi';
+import { Chip } from '../../components/form';
+import { SectionHead } from '../../components/header';
 import { CheckCircle, LockSimple, PuzzlePiece, Trophy, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
+import { Press } from '../../components/press';
 import { GiochiSkeleton } from '../../components/skeleton';
 import { OfflineState } from '../../components/states';
-import { Notice } from '../../components/ui';
+import { Notice, OutlineButton, PrimaryButton } from '../../components/ui';
 import { WaitingPartner } from '../../components/waiting';
 import {
   FILTERS,
   gameMeta,
   gamesFor,
+  gridTitle,
   heroFor,
   isLocked,
   partitaBadge,
@@ -53,12 +55,13 @@ import { prefs } from '../../lib/storage';
 import { useFreshOnFocus, usePull, useShownError } from '../../state/live';
 import { useCouple } from '../../state/session';
 import { colors } from '../../theme/colors';
+import { type } from '../../theme/type';
 
 const codeOf = (e: unknown) => (e instanceof ApiError ? e.code : e ? 'UNKNOWN' : null);
 
 export default function Giochi() {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const qc = useQueryClient();
   const couple = useCouple().data;
   const giochi = useGiochi({ watching: useIsFocused() });
@@ -161,7 +164,9 @@ export default function Giochi() {
     const sf = sfidaView(v);
     const list = gamesFor(v, filter);
     // Two columns exactly as wide as the cards above (the app is 640 wide at most).
-    const col = (Math.min(width, 640) - 40 - 12) / 2;
+    const half = (Math.min(width, 640) - 40 - 12) / 2;
+    // Two by two, unless larger text would cut a name in two (« complimento », 100).
+    const col = 100 * fontScale <= half - 30 ? half : '100%';
     body = (
       <Animated.View style={{ opacity: fade }}>
         {hero ? (
@@ -171,16 +176,14 @@ export default function Giochi() {
             <Text style={styles.heroLine}>{hero.line}</Text>
             <View style={styles.heroRow}>
               <View style={styles.heroDur}>
-                <Text style={styles.heroDurText}>{`${hero.game.min} min`}</Text>
+                <Text style={styles.heroDurText}>{gameMeta(hero.game)}</Text>
               </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${hero.cta}: ${hero.game.name}`}
+              <PrimaryButton
+                label={hero.cta}
+                a11y={`${hero.cta}: ${hero.game.name}`}
                 onPress={() => void open(hero.game)}
-                style={({ pressed }) => [styles.heroCta, pressed && { opacity: 0.88 }]}
-              >
-                <Text style={styles.heroCtaText}>{hero.cta}</Text>
-              </Pressable>
+                style={styles.heroCta}
+              />
             </View>
           </View>
         ) : null}
@@ -209,10 +212,9 @@ export default function Giochi() {
           </View>
           <Text style={styles.sfidaLine}>{sf.line}</Text>
           {sf.mark ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ busy: sfida.isPending }}
-              disabled={sfida.isPending}
+            <OutlineButton
+              label={sf.mark}
+              busy={sfida.isPending}
               onPress={() => {
                 const from = lastTouch();
                 sfida.mutate(undefined, {
@@ -224,14 +226,8 @@ export default function Giochi() {
                   onError: (e) => toast.show(messageFor(codeOf(e) ?? 'UNKNOWN')),
                 });
               }}
-              style={({ pressed }) => [styles.outline, pressed && { opacity: 0.8 }]}
-            >
-              {sfida.isPending ? (
-                <ActivityIndicator color={colors.bordeaux} />
-              ) : (
-                <Text style={styles.outlineText}>{sf.mark}</Text>
-              )}
-            </Pressable>
+              style={{ marginTop: 16 }}
+            />
           ) : sf.won ? (
             <View style={styles.won}>
               <CheckCircle size={20} color={colors.sage} />
@@ -240,6 +236,7 @@ export default function Giochi() {
           ) : null}
         </View>
 
+        <SectionHead title={gridTitle(filter)} />
         <View style={styles.grid}>
           {list.map((g) => {
             const p = underWay(v, g.id);
@@ -252,31 +249,41 @@ export default function Giochi() {
             const mine = !!p && p.state !== 'WAIT';
             const I = GAME_ICON[g.icon] ?? PuzzlePiece;
             return (
-              <Pressable
+              <Press
                 key={g.id}
                 accessibilityRole="button"
                 accessibilityLabel={`${g.name}, ${g.min} minuti${locked ? ', Premium' : ''}${badge ? `, ${badge}` : ''}`}
                 onPress={() => void open(g)}
-                style={({ pressed }) => [styles.card, { width: col }, pressed && styles.pressed]}
+                style={[styles.card, { width: col }, locked && styles.cardLocked]}
               >
-                <View style={{ opacity: locked ? 0.55 : 1 }}>
-                  <View style={[styles.bubble, { backgroundColor: TINT[g.tint] }]}>
+                <View style={styles.cardTop}>
+                  <View
+                    style={[
+                      styles.bubble,
+                      { backgroundColor: locked ? 'rgba(201,168,106,.2)' : TINT[g.tint] },
+                    ]}
+                  >
                     <I size={20} color={colors.bordeaux} />
                   </View>
+                  {locked ? (
+                    <View style={styles.premium}>
+                      <LockSimple size={13} color={colors.bordeaux} weight="bold" />
+                      <Text style={styles.premiumText}>Premium</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <View>
                   <Text style={styles.cardName}>{g.name}</Text>
                   <Text style={styles.cardMeta}>{gameMeta(g)}</Text>
+                  {badge ? (
+                    <View style={[styles.badge, mine && styles.badgeMine]}>
+                      <Text style={[styles.badgeText, mine && { color: colors.cream }]}>
+                        {badge}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
-                {locked ? (
-                  <View style={styles.premium}>
-                    <LockSimple size={12} color={colors.gold} weight="bold" />
-                    <Text style={styles.premiumText}>Premium</Text>
-                  </View>
-                ) : badge ? (
-                  <View style={[styles.badge, mine && styles.badgeMine]}>
-                    <Text style={[styles.badgeText, mine && { color: colors.cream }]}>{badge}</Text>
-                  </View>
-                ) : null}
-              </Pressable>
+              </Press>
             );
           })}
         </View>
@@ -331,24 +338,11 @@ export default function Giochi() {
               horizontal
               showsHorizontalScrollIndicator={false}
               style={styles.filters}
-              contentContainerStyle={{ gap: 8, paddingRight: 20 }}
+              contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
             >
-              {FILTERS.map((f) => {
-                const on = f === filter;
-                return (
-                  <Pressable
-                    key={f}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    onPress={() => pickFilter(f)}
-                    style={[styles.chip, on ? styles.chipOn : styles.chipOff]}
-                  >
-                    <Text style={[styles.chipText, { color: on ? colors.cream : colors.bordeaux }]}>
-                      {f}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              {FILTERS.map((f) => (
+                <Chip key={f} label={f} on={f === filter} onPress={() => pickFilter(f)} />
+              ))}
             </ScrollView>
           </>
         ) : null}
@@ -390,25 +384,10 @@ const CARD = {
 
 const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 20, paddingBottom: 28 },
-  title: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 36,
-    lineHeight: 40,
-    color: colors.bordeaux,
-  },
-  lead: { marginTop: 4, fontFamily: 'Nunito_400Regular', fontSize: 16, color: colors.soft },
-  filters: { marginTop: 18, marginRight: -20, flexGrow: 0 },
-  chip: {
-    height: 44,
-    paddingHorizontal: 18,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
-  chipOn: { backgroundColor: colors.terracottaText, borderColor: colors.terracottaText },
-  chipOff: { backgroundColor: colors.white, borderColor: 'rgba(201,168,106,.6)' },
-  chipText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15 },
+  title: { ...type.page, color: colors.bordeaux },
+  lead: { ...type.body, marginTop: 4, color: colors.soft },
+  // Edge to edge: what goes past the page is cut by the phone, not by a margin.
+  filters: { marginTop: 18, marginHorizontal: -20, flexGrow: 0 },
   hero: {
     marginTop: 18,
     padding: 22,
@@ -419,77 +398,30 @@ const styles = StyleSheet.create({
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 8 },
   },
-  heroLabel: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.rose,
-  },
-  heroName: {
-    marginTop: 8,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 34,
-    lineHeight: 38,
-    color: colors.cream,
-  },
-  heroLine: { marginTop: 4, fontFamily: 'Nunito_400Regular', fontSize: 15, color: colors.cream },
+  heroLabel: { ...type.label, color: colors.rose },
+  heroName: { ...type.hero, marginTop: 8, color: colors.cream },
+  heroLine: { ...type.body, marginTop: 4, color: colors.cream },
   heroRow: { marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 12 },
   heroDur: {
-    height: 36,
+    minHeight: 36,
     paddingHorizontal: 14,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: 'rgba(233,195,192,.6)',
     justifyContent: 'center',
   },
-  heroDurText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: colors.cream },
-  heroCta: {
-    flex: 1,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.terracottaText,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroCtaText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 17, color: colors.cream },
+  heroDurText: { ...type.label, color: colors.cream },
+  heroCta: { flex: 1, shadowColor: '#000', shadowOpacity: 0.18 },
   sfida: { ...CARD, marginTop: 14, padding: 18 },
   sfidaHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  sfidaLabel: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.bordeaux,
-  },
-  sfidaUntil: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: colors.soft },
+  sfidaLabel: { ...type.label, color: colors.bordeaux },
+  sfidaUntil: { ...type.meta, color: colors.soft },
   sfidaTitleRow: { marginTop: 12, flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  sfidaTitle: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 24,
-    lineHeight: 28,
-    color: colors.bordeaux,
-  },
-  sfidaText: {
-    marginTop: 2,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.soft,
-  },
+  sfidaTitle: { ...type.card, color: colors.bordeaux },
+  sfidaText: { ...type.text, marginTop: 2, color: colors.soft },
   segs: { marginTop: 16, flexDirection: 'row', gap: 6 },
   seg: { flex: 1, height: 6, borderRadius: 3 },
-  sfidaLine: { marginTop: 10, fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.ink },
-  outline: {
-    marginTop: 14,
-    height: 50,
-    borderRadius: 25,
-    borderWidth: 1,
-    borderColor: 'rgba(110,36,52,.35)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  outlineText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.bordeaux },
+  sfidaLine: { ...type.smallStrong, marginTop: 10, color: colors.ink },
   won: {
     marginTop: 14,
     flexDirection: 'row',
@@ -499,57 +431,37 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: 'rgba(126,143,110,.14)',
   },
-  wonText: { flex: 1, fontFamily: 'Nunito_700Bold', fontSize: 14, color: colors.ink },
-  grid: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  card: { ...CARD, minHeight: 132, padding: 16, justifyContent: 'space-between' },
-  pressed: { backgroundColor: 'rgba(196,102,59,.08)' },
+  wonText: { ...type.textStrong, flex: 1, color: colors.ink },
+  grid: { marginTop: 6, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  card: { ...CARD, minHeight: 136, padding: 14, gap: 14, justifyContent: 'space-between' },
+  // Closed, never faded: its name is what makes you want it.
+  cardLocked: { backgroundColor: colors.creamWarm, shadowOpacity: 0 },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 4,
+  },
   bubble: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardName: {
-    marginTop: 14,
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 15,
-    lineHeight: 20,
-    color: colors.ink,
-  },
-  cardMeta: { marginTop: 2, fontFamily: 'Nunito_400Regular', fontSize: 13, color: colors.soft },
-  premium: {
-    position: 'absolute',
-    top: 14,
-    right: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    height: 24,
-    paddingHorizontal: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.gold,
-    backgroundColor: colors.white,
-  },
-  premiumText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 11, color: colors.bordeaux },
+  cardName: { ...type.bodyBold, color: colors.ink },
+  cardMeta: { ...type.small, marginTop: 2, color: colors.soft },
+  premium: { flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: -4 },
+  premiumText: { ...type.label, color: colors.bordeaux },
   badge: {
     marginTop: 10,
     alignSelf: 'flex-start',
-    height: 24,
+    paddingVertical: 4,
     paddingHorizontal: 10,
-    borderRadius: 12,
+    borderRadius: 13,
     backgroundColor: 'rgba(126,143,110,.18)',
-    justifyContent: 'center',
   },
   badgeMine: { backgroundColor: colors.terracottaText },
-  badgeText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 11, color: colors.ink },
-  foot: {
-    marginTop: 18,
-    textAlign: 'center',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.soft,
-  },
+  badgeText: { ...type.label, color: colors.ink },
+  foot: { ...type.small, marginTop: 18, textAlign: 'center', color: colors.soft },
 });

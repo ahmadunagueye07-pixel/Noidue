@@ -23,6 +23,7 @@ import { DEFAULT_MESSAGE } from '../lib/errors.it';
 import { eNome } from '../lib/italian';
 import { PIN_LENGTH, pauseSeconds, pinNotice, pinPolicy, spendPause } from '../lib/pin';
 import { colors } from '../theme/colors';
+import { type } from '../theme/type';
 import { PadLink, PinScreen, useCompact } from './PinPad';
 import {
   checkPin,
@@ -347,15 +348,7 @@ function Pulse() {
 const st = StyleSheet.create({
   face: { flex: 1, paddingHorizontal: 24 },
   center: { flex: 1, alignItems: 'center' },
-  line: {
-    marginTop: 10,
-    maxWidth: 340,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 16,
-    lineHeight: 24,
-    color: colors.soft,
-    textAlign: 'center',
-  },
+  line: { ...type.body, marginTop: 10, maxWidth: 340, color: colors.soft, textAlign: 'center' },
   sensor: { width: 72, height: 72 },
   sensorDisc: {
     ...StyleSheet.absoluteFill,

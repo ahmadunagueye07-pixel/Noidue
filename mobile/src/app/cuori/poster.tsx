@@ -6,7 +6,6 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,7 +15,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import { usePoster } from '../../api/heart-hooks';
-import { CaretLeft, ShareNetwork } from '../../components/icons';
+import { PageHeader } from '../../components/header';
+import { ShareNetwork } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import { OfflineState } from '../../components/states';
 import { Notice, PrimaryButton } from '../../components/ui';
@@ -24,6 +24,7 @@ import { shareImage } from '../../lib/condividi';
 import { messageFor } from '../../lib/errors.it';
 import { useShownError } from '../../state/live';
 import { colors } from '../../theme/colors';
+import { type } from '../../theme/type';
 
 /** A sheet of A4, height for width. */
 const A4 = 297 / 210;
@@ -68,18 +69,11 @@ export default function Poster() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Indietro"
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/cuori'))}
-          style={styles.back}
-        >
-          <CaretLeft size={22} color={colors.bordeaux} />
-        </Pressable>
-        <Text accessibilityRole="header" style={styles.title}>
-          {TITLE}
-        </Text>
-        <Text style={styles.line}>Un cuore a settimana, 52 in un anno.</Text>
+        <PageHeader
+          title={TITLE}
+          sub="Un cuore a settimana, 52 in un anno."
+          onBack={() => (router.canGoBack() ? router.back() : router.replace('/cuori'))}
+        />
         {!uri && err === 'OFFLINE' ? (
           <OfflineState onRetry={poster.refetch} />
         ) : !uri && err ? (
@@ -129,28 +123,6 @@ export default function Poster() {
 }
 
 const styles = StyleSheet.create({
-  back: {
-    marginLeft: -12,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    textAlign: 'center',
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 30,
-    lineHeight: 33,
-    color: colors.bordeaux,
-  },
-  line: {
-    marginTop: 4,
-    textAlign: 'center',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    color: colors.soft,
-  },
   sheet: {
     marginTop: 18,
     alignSelf: 'center',
@@ -162,12 +134,5 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(201,168,106,.45)',
     backgroundColor: colors.cream,
   },
-  note: {
-    marginTop: 12,
-    textAlign: 'center',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 19,
-    color: colors.soft,
-  },
+  note: { ...type.text, marginTop: 12, textAlign: 'center', color: colors.soft },
 });

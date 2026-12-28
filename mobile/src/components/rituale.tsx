@@ -1,29 +1,32 @@
-// Le rituel du soir, au centre d'Oggi : la carte bordeaux avec le cœur de la
-// semaine et sa seule chose à faire, puis la fin de soirée de Domanda. Les
-// règles et les textes sont dans lib/rituale.ts, le cœur dans filo.tsx.
-import type { Icon } from 'phosphor-react-native';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+// Le rituel du soir, au centre d'Oggi : la carte bordeaux avec la question, le
+// cœur de la semaine et sa seule chose à faire ; puis, sur Domanda, l'invitation
+// à ouvrir et la fin de la soirée. Les règles et les textes sont dans
+// lib/rituale.ts, le cœur dans filo.tsx.
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Mood, TodayDTO } from '../api/types';
+import type { TodayDTO } from '../api/types';
+import { eNome } from '../lib/italian';
 import {
   eveningMilestone,
   flameLine,
+  flameShort,
+  tomorrowLine,
   type RitualStep,
-  type RitualStepState,
   type RitualView,
 } from '../lib/rituale';
-import { eNome } from '../lib/italian';
 import { homeHeartWidth, homeSpacing, questionSize } from '../lib/settimana';
 import type { WeekHeart } from '../state/fili';
 import { colors } from '../theme/colors';
+import { font, initial, type } from '../theme/type';
 import { FaceImage, useProfilePhoto, type Who } from './avatar';
 import { HeartsEmbers } from './cuori';
 import { Cuore } from './filo';
-import { Check, CloudSun, Feather, Flame, LockSimple, PuzzlePiece } from './icons';
-import { MOOD_ICON } from './oggi';
+import { Flame } from './icons';
+import { Press } from './press';
+import { RitualSteps } from './steps';
 import { PrimaryButton } from './ui';
 
-// ── La carte du soir ───────────────────────────────────────────────────────
+// ── Les pièces de la carte ─────────────────────────────────────────────────
 
 /** The height that the phone leaves to the app, tab bar included. */
 function useRoom(): number {
@@ -34,26 +37,35 @@ function useRoom(): number {
 /** The air of Oggi on this phone. */
 export const useHomeSpacing = () => homeSpacing(useWindowDimensions().width, useRoom());
 
-const HERO_RADIUS = 28;
-
 /** Someone's round: full once they are here today, dashed and faded until then. */
-function Face({ name, who, here }: { name: string; who: Who; here: boolean }) {
+function Face({
+  name,
+  who,
+  here,
+  size = 40,
+}: {
+  name: string;
+  who: Who;
+  here: boolean;
+  size?: number;
+}) {
   const photo = useProfilePhoto(who);
   return (
     <View
       style={[
         styles.face,
-        { backgroundColor: who === 'me' ? colors.terracottaText : colors.bordeaux },
+        { width: size, height: size, borderRadius: size / 2 },
         here
-          ? { borderColor: colors.cream }
-          : {
-              borderColor: colors.gold,
-              borderStyle: 'dashed',
-              backgroundColor: 'transparent',
-            },
+          ? {
+              borderColor: colors.cream,
+              backgroundColor: who === 'me' ? colors.terracottaText : colors.bordeaux,
+            }
+          : { borderColor: colors.gold, borderStyle: 'dashed' },
       ]}
     >
-      <Text style={styles.faceText}>{(name.charAt(0) || '·').toUpperCase()}</Text>
+      <Text allowFontScaling={false} style={[initial(size), { color: colors.cream }]}>
+        {(name.charAt(0) || '·').toUpperCase()}
+      </Text>
       <FaceImage photo={photo} dim={!here} />
     </View>
   );
@@ -88,75 +100,60 @@ function HeartArch({
   return (
     <View style={styles.heartRow}>
       {heart.mine === 'left' ? mine : theirs}
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityLabel={['Il cuore della settimana.', present, heart.said]
           .filter(Boolean)
           .join(' ')}
         accessibilityHint="Apre il cuore della settimana"
         onPress={onOpen}
-        style={({ pressed }) => [
+        style={[
           styles.heartArch,
           { width: arch, borderTopLeftRadius: arch / 2, borderTopRightRadius: arch / 2 },
-          pressed && { opacity: 0.9 },
         ]}
       >
         <Cuore weave={heart.weave} width={width} live />
-      </Pressable>
+      </Press>
       {heart.mine === 'left' ? theirs : mine}
     </View>
   );
 }
 
-const STEP_SAID: Record<RitualStepState, string> = {
-  done: 'fatto',
-  now: 'adesso',
-  sealed: 'sigillata',
-  next: 'dopo',
-};
-
-function StepArch({
+/** What can be done on the card, without being asked for. */
+function QuietButton({
   label,
-  state,
-  icon: I,
+  busy,
   onPress,
 }: {
   label: string;
-  state: RitualStepState;
-  icon: Icon;
+  busy?: boolean | undefined;
   onPress: () => void;
 }) {
-  const done = state === 'done';
-  const Shown = state === 'sealed' ? LockSimple : I;
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
-      accessibilityLabel={`${label}: ${STEP_SAID[state]}`}
+      accessibilityState={{ busy: !!busy, disabled: !!busy }}
+      disabled={busy}
       onPress={onPress}
-      style={({ pressed }) => [styles.step, pressed && { opacity: 0.8 }]}
+      style={styles.quiet}
     >
-      <View
-        style={[
-          styles.stepArch,
-          done
-            ? { backgroundColor: '#EBCB8B', borderColor: '#EBCB8B' }
-            : state === 'next'
-              ? { borderColor: 'rgba(233,195,192,.45)' }
-              : { borderColor: '#EBCB8B', backgroundColor: '#7C3947' },
-        ]}
-      >
-        <Shown
-          size={20}
-          color={done ? colors.bordeaux : state === 'next' ? colors.rose : colors.cream}
-        />
-      </View>
-      <View style={styles.stepText}>
-        {done ? <Check size={12} color="#EBCB8B" weight="bold" /> : null}
-        <Text style={[styles.stepLabel, state === 'now' && styles.stepNow]}>{label}</Text>
-      </View>
-    </Pressable>
+      <Text style={styles.quietText}>{label}</Text>
+    </Press>
   );
 }
+
+/** « 3 giorni », beside a title; nothing until it is lit. `dark`: on the bordeaux card. */
+export function FlameCount({ today, dark }: { today: Pick<TodayDTO, 'flame'>; dark?: boolean }) {
+  const days = flameShort(today);
+  return days ? (
+    <View accessible accessibilityLabel={`Fiamma: ${flameLine(today)}`} style={styles.flame}>
+      <Flame size={18} color={dark ? colors.goldLight : colors.terracotta} weight="fill" />
+      <Text style={[styles.flameCount, dark && { color: colors.cream }]}>{days}</Text>
+    </View>
+  ) : null;
+}
+
+// ── La carte du soir ───────────────────────────────────────────────────────
 
 export function RitualHero({
   view,
@@ -164,7 +161,6 @@ export function RitualHero({
   me,
   partner,
   here,
-  mood,
   busy,
   onHeart,
   onAction,
@@ -175,65 +171,42 @@ export function RitualHero({
   me: string;
   partner: string;
   here: { me: boolean; partner: boolean };
-  /** My weather, shown in the first step once chosen. */
-  mood: Mood | null;
   busy?: boolean;
   onHeart: () => void;
   onAction: (action: NonNullable<RitualView['cta']>['action']) => void;
   onStep: (step: RitualStep) => void;
 }) {
-  const icons: Record<RitualStep, Icon> = {
-    meteo: mood ? MOOD_ICON[mood] : CloudSun,
-    domanda: Feather,
-    gioco: PuzzlePiece,
-  };
   const { cta } = view;
   const { gap, tight } = useHomeSpacing();
   return (
-    <View style={[styles.hero, { marginTop: gap }]}>
-      <HeartsEmbers radius={HERO_RADIUS} />
-      <HeartArch heart={heart} me={me} partner={partner} here={here} onOpen={onHeart} />
+    <View style={[styles.hero, { marginTop: gap }, tight && styles.heroTight]}>
       {view.meta ? <Text style={styles.heroMeta}>{view.meta}</Text> : null}
       <Text
         accessibilityRole="header"
         style={[
           styles.heroTitle,
           questionSize(view.title, tight),
-          view.question && { fontFamily: 'CormorantGaramond_500Medium_Italic' },
-          view.meta ? { marginTop: 4 } : null,
+          view.question && { fontFamily: font.said },
         ]}
       >
         {view.title}
       </Text>
       <Text style={styles.heroLine}>{view.line}</Text>
-      <View style={[styles.steps, { marginTop: gap }]}>
-        <View style={styles.stepRule} />
-        {view.steps.map((s) => (
-          <StepArch
-            key={s.key}
-            label={s.label}
-            state={s.state}
-            icon={icons[s.key]}
-            onPress={() => onStep(s.key)}
-          />
-        ))}
+      <View style={[styles.band, { marginTop: gap }]}>
+        <HeartsEmbers />
+        <HeartArch heart={heart} me={me} partner={partner} here={here} onOpen={onHeart} />
+      </View>
+      <View style={{ marginTop: gap - 4 }}>
+        <RitualSteps steps={view.steps} tone="dark" onStep={onStep} />
       </View>
       {cta ? (
         cta.quiet ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ busy: !!busy, disabled: !!busy }}
-            disabled={busy}
-            onPress={() => onAction(cta.action)}
-            style={({ pressed }) => [styles.quiet, (pressed || busy) && { opacity: 0.75 }]}
-          >
-            <Text style={styles.quietText}>{cta.label}</Text>
-          </Pressable>
+          <QuietButton label={cta.label} busy={busy} onPress={() => onAction(cta.action)} />
         ) : (
           <PrimaryButton
             label={cta.label}
             onPress={() => onAction(cta.action)}
-            style={{ marginTop: gap, shadowColor: '#000', shadowOpacity: 0.18 }}
+            style={styles.heroButton}
           />
         )
       ) : null}
@@ -256,30 +229,26 @@ export function DiscoverCard({
   onOpen: () => void;
 }) {
   return (
-    <View style={[styles.hero, { alignItems: 'center', marginTop: 14 }]}>
-      <HeartsEmbers radius={HERO_RADIUS} />
-      <View style={{ flexDirection: 'row' }}>
-        <Face name={me} who="me" here />
-        <View style={{ marginLeft: -7 }}>
-          <Face name={partner} who="partner" here />
+    <View style={[styles.hero, { marginTop: 16 }]}>
+      <View style={[styles.band, styles.faces]}>
+        <HeartsEmbers />
+        <Face name={me} who="me" here size={68} />
+        <View style={{ marginLeft: -14 }}>
+          <Face name={partner} who="partner" here size={68} />
         </View>
       </View>
       <Text
         accessibilityRole="header"
         accessibilityLiveRegion="polite"
-        style={[styles.heroTitle, styles.centered, { fontSize: 29, lineHeight: 34 }]}
+        style={[styles.heroTitle, styles.centered, type.page]}
       >
         {'Le vostre risposte\nsono pronte.'}
       </Text>
-      <Text style={styles.asked}>{`«${question}»`}</Text>
-      <Text style={[styles.heroLine, styles.centered]}>
+      <Text style={styles.asked}>{question}</Text>
+      <Text style={[styles.heroLine, styles.centered, { marginTop: 12 }]}>
         Prendetevi un momento, poi apritele insieme.
       </Text>
-      <PrimaryButton
-        label="Scoprite le risposte"
-        onPress={onOpen}
-        style={{ marginTop: 18, alignSelf: 'stretch', shadowColor: '#000', shadowOpacity: 0.18 }}
-      />
+      <PrimaryButton label="Scoprite le risposte" onPress={onOpen} style={styles.heroButton} />
     </View>
   );
 }
@@ -291,6 +260,7 @@ export function DiscoverCard({
  */
 export function EveningDone({
   today,
+  tomorrow,
   played,
   onGame,
   onHeart,
@@ -298,6 +268,8 @@ export function EveningDone({
   onSentence,
 }: {
   today: TodayDTO;
+  /** Tomorrow's hour. */
+  tomorrow: string;
   played: boolean;
   onGame: () => void;
   onHeart?: (() => void) | undefined;
@@ -309,16 +281,12 @@ export function EveningDone({
     ? { line: null, button: 'Guardate il vostro cuore', onPress: onHeart }
     : sentence && { ...sentence, onPress: onSentence };
   return (
-    <View style={[styles.hero, { marginTop: 18 }]}>
-      <HeartsEmbers radius={HERO_RADIUS} />
+    <View style={[styles.hero, { marginTop: 22 }]}>
       <View style={styles.heroHead}>
         <Text style={styles.heroLabel}>Stasera, insieme</Text>
-        <View style={styles.flame}>
-          <Flame size={16} color="#EBCB8B" weight="fill" />
-          <Text style={styles.flameText}>{flameLine(today)}</Text>
-        </View>
+        <FlameCount today={today} dark />
       </View>
-      <Text style={[styles.heroTitle, { fontSize: 26, lineHeight: 31 }]}>
+      <Text style={[styles.heroTitle, type.title]}>
         {said ??
           (onHeart
             ? 'Il cuore di questa settimana è pronto.'
@@ -326,30 +294,20 @@ export function EveningDone({
       </Text>
       {next?.line ? <Text style={styles.heroLine}>{next.line}</Text> : null}
       {next ? (
-        <PrimaryButton
-          label={next.button}
-          onPress={next.onPress}
-          style={{ marginTop: 18, shadowColor: '#000', shadowOpacity: 0.18 }}
-        />
+        <PrimaryButton label={next.button} onPress={next.onPress} style={styles.heroButton} />
       ) : null}
-      {played ? null : (
-        <Pressable
-          accessibilityRole="button"
-          onPress={onGame}
-          style={({ pressed }) => [styles.quiet, pressed && { opacity: 0.75 }]}
-        >
-          <Text style={styles.quietText}>Un gioco, se vi va</Text>
-        </Pressable>
-      )}
+      {played ? null : <QuietButton label="Un gioco, se vi va" onPress={onGame} />}
+      <Text style={styles.tomorrow}>{tomorrowLine(tomorrow)}</Text>
     </View>
   );
 }
 
+const PAD = 20;
+
 const styles = StyleSheet.create({
   hero: {
-    marginTop: 18,
-    padding: 20,
-    borderRadius: HERO_RADIUS,
+    padding: PAD,
+    borderRadius: 28,
     backgroundColor: colors.bordeaux,
     shadowColor: colors.bordeaux,
     shadowOpacity: 0.22,
@@ -357,7 +315,10 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 3,
   },
-  heartRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  heroTight: { paddingVertical: 16 },
+  // From one edge of the card to the other: the hearts rise all along it.
+  band: { marginHorizontal: -PAD, paddingHorizontal: PAD },
+  heartRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
   heartArch: {
     paddingTop: '9%',
     paddingBottom: 8,
@@ -366,90 +327,36 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 16,
     backgroundColor: colors.cream,
   },
+  faces: { paddingVertical: 14, flexDirection: 'row', justifyContent: 'center' },
   heroHead: {
     minHeight: 32,
+    marginBottom: 6,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
   },
-  heroLabel: {
-    flexShrink: 1,
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.rose,
-  },
-  heroMeta: { marginTop: 8, fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.rose },
-  heroTitle: {
-    marginTop: 12,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    color: colors.cream,
-  },
-  heroLine: {
-    marginTop: 8,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 15,
-    lineHeight: 21,
-    color: colors.cream,
-  },
+  heroLabel: { ...type.smallStrong, flexShrink: 1, color: colors.rose },
+  heroMeta: { ...type.smallStrong, marginBottom: 4, color: colors.rose },
+  heroTitle: { fontFamily: font.title, fontVariant: ['lining-nums'], color: colors.cream },
+  heroLine: { ...type.body, marginTop: 8, color: colors.cream },
+  heroButton: { marginTop: 14, shadowColor: '#000', shadowOpacity: 0.18 },
   centered: { textAlign: 'center' },
-  asked: {
-    marginTop: 10,
-    textAlign: 'center',
-    fontFamily: 'CormorantGaramond_500Medium_Italic',
-    fontSize: 20,
-    lineHeight: 25,
-    color: colors.rose,
-  },
-  face: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  faceText: { fontFamily: 'CormorantGaramond_700Bold', fontSize: 16, color: colors.cream },
-  steps: { flexDirection: 'row', justifyContent: 'space-between' },
-  // The line that joins the three steps, behind them.
-  stepRule: {
-    position: 'absolute',
-    left: '16%',
-    right: '16%',
-    top: 26,
-    height: 1,
-    backgroundColor: 'rgba(233,195,192,.35)',
-  },
-  step: { flex: 1, minHeight: 66, alignItems: 'center', gap: 6 },
-  stepArch: {
-    width: 44,
-    height: 48,
-    borderWidth: 1.5,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    borderBottomLeftRadius: 4,
-    borderBottomRightRadius: 4,
-    backgroundColor: colors.bordeaux,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepText: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  stepLabel: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.rose },
-  stepNow: { fontFamily: 'Nunito_800ExtraBold', color: colors.cream },
+  asked: { ...type.quote, marginTop: 10, textAlign: 'center', color: colors.rose },
+  tomorrow: { ...type.text, marginTop: 16, textAlign: 'center', color: colors.rose },
+  face: { borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   quiet: {
-    marginTop: 18,
-    alignSelf: 'stretch',
-    minHeight: 52,
+    marginTop: 14,
+    minHeight: 56,
+    paddingVertical: 10,
     paddingHorizontal: 16,
-    borderRadius: 26,
+    borderRadius: 28,
     borderWidth: 1,
     borderColor: 'rgba(233,195,192,.7)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quietText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 16, color: colors.cream },
+  quietText: { ...type.bodyBold, textAlign: 'center', color: colors.cream },
   flame: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  flameText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: colors.cream },
+  flameCount: { ...type.textBold, color: colors.bordeaux },
 });

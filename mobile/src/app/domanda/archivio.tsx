@@ -1,20 +1,32 @@
 // Le vostre risposte passate — le journal du couple, en lecture seule.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import { useArchive } from '../../api/hooks';
 import { archiveHeader, pastEvening } from '../../lib/reactions';
+import { questionMeta } from '../../lib/rituale';
 import type { ArchiveItem } from '../../api/types';
-import { Dot } from '../../components/domanda';
-import { CaretLeft, CaretRight } from '../../components/icons';
+import { Avatar } from '../../components/avatar';
+import { Chip } from '../../components/form';
+import { PageHeader } from '../../components/header';
+import { CaretRight } from '../../components/icons';
 import { Notice, OutlineButton } from '../../components/ui';
 import { formatItalianDate } from '../../lib/dates';
 import { messageFor } from '../../lib/errors.it';
 import { useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
+import { font, type } from '../../theme/type';
 
 /** Les thèmes du contenu actuel (content/questions.it.json). */
 export const TEMI = [
@@ -45,40 +57,28 @@ export default function Archivio() {
 
   const header = (
     <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Indietro"
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/domanda'))}
-        style={styles.back}
-      >
-        <CaretLeft size={22} color={colors.bordeaux} />
-      </Pressable>
-      <Text accessibilityRole="header" style={styles.title}>
-        Le vostre risposte passate
-      </Text>
-      {head.together && !tema ? <Text style={styles.sub}>{head.together}</Text> : null}
-      {head.streak && !tema ? <Text style={styles.sub}>{head.streak}</Text> : null}
+      <PageHeader
+        title="Le vostre risposte passate"
+        sub={tema ? null : [head.together, head.streak].filter(Boolean).join('\n')}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/domanda'))}
+      />
       {showThemes ? (
-        <View style={styles.chips}>
-          {TEMI.map((t) => {
-            const on = tema === t;
-            return (
-              <Pressable
-                key={t}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                onPress={() => setTema(on ? null : t)}
-                style={styles.chipHit}
-              >
-                <View style={[styles.chip, on ? styles.chipOn : styles.chipOff]}>
-                  <Text style={[styles.chipText, { color: on ? colors.cream : colors.bordeaux }]}>
-                    {t}
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={styles.themes}
+          contentContainerStyle={styles.themesRow}
+        >
+          {TEMI.map((t) => (
+            <Chip
+              key={t}
+              label={t}
+              on={tema === t}
+              onPress={() => setTema(tema === t ? null : t)}
+            />
+          ))}
+        </ScrollView>
       ) : null}
       {err ? (
         <Notice text={messageFor(err)} action="Riprova" onAction={() => archive.refetch()} />
@@ -113,7 +113,7 @@ export default function Archivio() {
             <OutlineButton
               label="Mostra tutte"
               onPress={() => setTema(null)}
-              style={{ marginTop: 8, height: 48, paddingHorizontal: 18 }}
+              style={{ marginTop: 14, minHeight: 48 }}
             />
           </View>
         ) : (
@@ -140,17 +140,17 @@ function Row({ item, me, partner }: { item: ArchiveItem; me: string; partner: st
       ]}
     >
       <View style={styles.rowHead}>
-        <Text style={styles.rowLabel}>{`N° ${item.numero} · ${item.tema}`}</Text>
+        <Text style={styles.rowLabel}>{questionMeta(item)}</Text>
         <Text style={styles.rowDate}>{formatItalianDate(item.day)}</Text>
       </View>
       <Text style={styles.rowText}>{item.testo}</Text>
       <View style={styles.rowFoot}>
         {left === 'none' ? null : (
           <View style={{ flexDirection: 'row' }}>
-            <Dot letter={me} me size={22} />
+            <Avatar name={me} who="me" size={22} />
             {left === 'both' ? (
               <View style={styles.second}>
-                <Dot letter={partner} me={false} size={22} />
+                <Avatar name={partner} who="partner" size={22} />
               </View>
             ) : null}
           </View>
@@ -163,34 +163,9 @@ function Row({ item, me, partner }: { item: ArchiveItem; me: string; partner: st
 }
 
 const styles = StyleSheet.create({
-  back: {
-    marginLeft: -12,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    marginTop: 4,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 32,
-    lineHeight: 35,
-    color: colors.bordeaux,
-  },
-  sub: { marginTop: 6, fontFamily: 'Nunito_400Regular', fontSize: 14, color: colors.soft },
-  chips: { marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', columnGap: 6 },
-  chipHit: { height: 48, justifyContent: 'center' },
-  chip: {
-    height: 34,
-    paddingHorizontal: 14,
-    borderRadius: 17,
-    borderWidth: 1,
-    justifyContent: 'center',
-  },
-  chipOn: { backgroundColor: colors.terracottaText, borderColor: colors.terracottaText },
-  chipOff: { backgroundColor: colors.white, borderColor: 'rgba(201,168,106,.55)' },
-  chipText: { fontFamily: 'Nunito_700Bold', fontSize: 13 },
+  // Edge to edge: a theme that goes under the side says that there are more.
+  themes: { marginTop: 16, marginBottom: 6, marginHorizontal: -20, flexGrow: 0 },
+  themesRow: { gap: 8, paddingHorizontal: 20 },
   row: {
     padding: 16,
     borderRadius: 20,
@@ -216,24 +191,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
-  rowLabel: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.bordeaux,
-  },
-  rowDate: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: colors.soft },
-  rowText: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 20,
-    lineHeight: 25,
-    color: colors.ink,
-  },
+  rowLabel: { ...type.label, color: colors.bordeaux },
+  rowDate: { ...type.small, color: colors.soft },
+  rowText: { ...type.card, color: colors.ink },
   rowFoot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   second: { marginLeft: -5, borderRadius: 12, borderWidth: 1.5, borderColor: colors.white },
-  pending: { fontFamily: 'Nunito_600SemiBold', color: colors.soft },
-  reread: { flex: 1, fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: colors.bordeaux },
+  pending: { fontFamily: font.strong, color: colors.soft },
+  reread: { ...type.label, flex: 1, color: colors.bordeaux },
   empty: {
     marginTop: 8,
     paddingVertical: 22,
@@ -245,11 +209,5 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(201,168,106,.7)',
     alignItems: 'center',
   },
-  emptyTitle: {
-    textAlign: 'center',
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 22,
-    lineHeight: 26,
-    color: colors.bordeaux,
-  },
+  emptyTitle: { ...type.card, textAlign: 'center', color: colors.bordeaux },
 });

@@ -125,7 +125,7 @@ describe('closedCopy', () => {
 describe('deletedLine', () => {
   it('names the partner who was told', () => {
     expect(deletedLine(true, 'Marco')).toBe(
-      'Abbiamo cancellato il tuo account e i dati della coppia: risposte, meteo e progetti. Marco ha ricevuto un avviso.',
+      'Abbiamo eliminato il tuo account e i dati della coppia: risposte, meteo e progetti. Marco ha ricevuto un avviso.',
     );
   });
   it('a partner without a first name is still told', () => {
@@ -133,7 +133,7 @@ describe('deletedLine', () => {
   });
   it('alone in the space: no one to tell', () => {
     expect(deletedLine(false, null)).toBe(
-      'Abbiamo cancellato il tuo account e il tuo spazio di coppia.',
+      'Abbiamo eliminato il tuo account e il tuo spazio di coppia.',
     );
   });
 });
@@ -165,12 +165,12 @@ describe('leaveCopy', () => {
 describe('deleteText', () => {
   it('what is erased, and that the partner is told', () => {
     expect(deleteText(true, 'Marco')).toBe(
-      'Cancelliamo il tuo account e i dati della coppia: risposte, meteo e progetti. Marco riceve un avviso e il vostro spazio si chiude.',
+      'Eliminiamo il tuo account e i dati della coppia: risposte, meteo e progetti. Marco riceve un avviso e il vostro spazio si chiude.',
     );
   });
   it('alone: the account and the waiting space', () => {
     expect(deleteText(false, null)).toBe(
-      "Cancelliamo il tuo account e il tuo spazio di coppia: l'invito non varrà più.",
+      "Eliminiamo il tuo account e il tuo spazio di coppia: l'invito non varrà più.",
     );
   });
 });
@@ -184,7 +184,7 @@ describe('the one who stays', () => {
   });
   it('starting over erases the shared space for good', () => {
     expect(startOverText('Marco')).toBe(
-      'Cancelliamo per sempre lo spazio con Marco e le vostre risposte. Poi potrai aprirne uno nuovo.',
+      'Eliminiamo per sempre lo spazio con Marco e le vostre risposte. Poi potrai aprirne uno nuovo.',
     );
     expect(startOverText(null)).toContain('lo spazio con il tuo partner');
   });

@@ -21,6 +21,7 @@ import {
   withoutEvening,
 } from '../lib/settimana';
 import { prefs } from '../lib/storage';
+import { JOIN, sinceReveal } from '../lib/svelare';
 import { useLock } from '../lock/LockGate';
 import { useCouple } from './session';
 import { useTonight } from './tonight';
@@ -39,16 +40,33 @@ export interface WeekHeart {
   said: string;
 }
 
+/** When the two answers were opened, whatever the page they were opened from. */
+let openedAt: number | null = null;
+
+/** How far the opening is, for the page that shows it (lib/svelare.ts); null: nothing opens. */
+export const revealing = () => sinceReveal(openedAt, Date.now());
+
 /** The two answers open: the two halves meet, then tonight's threads cross under them. */
 export function useReveal(day: string | undefined): () => void {
   const qc = useQueryClient();
+  const still = useReducedMotion();
   const { open } = useTonight(day);
   return useCallback(() => {
-    if (!day) return;
+    // Two quick taps are one.
+    if (!day || revealing() !== null) return;
     playHearts({ kind: 'join' });
-    qc.setQueriesData<string[]>({ queryKey: [SHOWN] }, (keys) => keys && withoutEvening(keys, day));
-    open();
-  }, [day, open, qc]);
+    const show = () => {
+      qc.setQueriesData<string[]>(
+        { queryKey: [SHOWN] },
+        (keys) => keys && withoutEvening(keys, day),
+      );
+      open();
+    };
+    if (still) return show();
+    openedAt = Date.now();
+    // The page changes under the veil, never in sight.
+    setTimeout(show, JOIN.covered);
+  }, [day, open, qc, still]);
 }
 
 /** The Monday of the last heart, or sentence, opened on this phone; undefined while it reads. */

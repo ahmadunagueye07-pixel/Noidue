@@ -5,15 +5,18 @@ import { Redirect, useIsFocused } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/tabs';
 import type { Icon } from 'phosphor-react-native';
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LIVE_MS } from '../../api/retry';
 import { Feather, InfinityLoop, PuzzlePiece, SunHorizon } from '../../components/icons';
 import { playHearts } from '../../components/cuori';
 import { useToast } from '../../components/inizio';
+import { useReducedMotion } from '../../components/motion';
+import { Press } from '../../components/press';
 import { useCouple, useSession } from '../../state/session';
 import { HeartWatch } from '../../state/ti-penso';
 import { colors } from '../../theme/colors';
+import { type } from '../../theme/type';
 
 const TABS: Record<string, { label: string; icon: Icon }> = {
   oggi: { label: 'Oggi', icon: SunHorizon },
@@ -31,6 +34,21 @@ const useWide = () => useWindowDimensions().width > COLUMN;
 /** Room the bar takes at the bottom of the screen: the toast shows above it. */
 const barRoom = (bottom: number, wide: boolean) =>
   wide ? 64 + Math.max(bottom, 12) : 59 + Math.max(bottom, 8);
+
+/** The gold point under the tab you are on: it lights as the page comes in. */
+function Dot({ on }: { on: boolean }) {
+  const still = useReducedMotion();
+  const lit = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(lit, {
+      toValue: on ? 1 : 0,
+      duration: still ? 0 : 200,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [on, still, lit]);
+  return <Animated.View style={[styles.dot, { opacity: lit, transform: [{ scale: lit }] }]} />;
+}
 
 function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
@@ -51,7 +69,7 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
         const active = state.index === i;
         const I = tab.icon;
         return (
-          <Pressable
+          <Press
             key={route.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
@@ -66,11 +84,9 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
               color={active ? colors.terracotta : colors.soft}
               weight={active ? 'regular' : 'light'}
             />
-            <Text style={[styles.label, active ? styles.labelOn : styles.labelOff]}>
-              {tab.label}
-            </Text>
-            <View style={[styles.dot, { opacity: active ? 1 : 0 }]} />
-          </Pressable>
+            <Text style={active ? styles.labelOn : styles.labelOff}>{tab.label}</Text>
+            <Dot on={active} />
+          </Press>
         );
       })}
     </View>
@@ -84,6 +100,7 @@ export default function TabsLayout() {
   const { signedIn } = useSession();
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
+  const still = useReducedMotion();
   const toast = useToast({ bottom: barRoom(insets.bottom, useWide()) });
   const { data: known } = useCouple();
   const alone = known?.status === 'WAITING' && !known.closed;
@@ -112,7 +129,12 @@ export default function TabsLayout() {
     <View style={{ flex: 1 }}>
       <Tabs
         tabBar={(props) => <TabBar {...props} />}
-        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.cream } }}
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: { backgroundColor: colors.cream },
+          // One page gives way to the next, quickly.
+          animation: still ? 'none' : 'fade',
+        }}
       >
         <Tabs.Screen name="oggi" />
         <Tabs.Screen name="domanda" />
@@ -143,8 +165,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   tab: { flex: 1, height: 54, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  label: { fontSize: 11 },
-  labelOn: { fontFamily: 'Nunito_800ExtraBold', color: colors.ink },
-  labelOff: { fontFamily: 'Nunito_600SemiBold', color: colors.soft },
+  labelOn: { ...type.label, color: colors.ink },
+  labelOff: { ...type.meta, color: colors.soft },
   dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.gold, marginTop: 1 },
 });

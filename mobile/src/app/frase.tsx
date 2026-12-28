@@ -5,13 +5,13 @@ import * as Crypto from 'expo-crypto';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../api/client';
 import { useShareSentence } from '../api/heart-hooks';
 import { todayKey, useSealHalf, useToday } from '../api/hooks';
 import type { SentenceDTO } from '../api/types';
-import { JOIN_LIFTS_MS, playHearts } from '../components/cuori';
+import { playHearts } from '../components/cuori';
 import {
   HalfCard,
   HalfInput,
@@ -20,7 +20,8 @@ import {
   SealedHalf,
   WholeSentence,
 } from '../components/frase';
-import { CaretLeft, Images, LockSimple, WifiSlash } from '../components/icons';
+import { PageHeader } from '../components/header';
+import { Images, LockSimple, WifiSlash } from '../components/icons';
 import { useToast } from '../components/inizio';
 import { useReducedMotion } from '../components/motion';
 import { useEdges } from '../components/page';
@@ -44,11 +45,13 @@ import { buzz } from '../lib/haptics';
 import { diPartner } from '../lib/italian';
 import { mySide } from '../lib/settimana';
 import { prefs } from '../lib/storage';
+import { JOIN } from '../lib/svelare';
 import { useLock } from '../lock/LockGate';
 import { useSentenceRead } from '../state/fili';
 import { useFreshOnFocus, useShownError } from '../state/live';
 import { useCouple, useSession } from '../state/session';
 import { colors } from '../theme/colors';
+import { type } from '../theme/type';
 
 /** What I am writing, kept on the phone with the mark of its sending. */
 interface Draft {
@@ -60,8 +63,6 @@ const DRAFT = 'draft:frase';
 
 /** While I look at my sealed half, the other one is asked for this often. */
 const WAIT_POLL_MS = 4_000;
-/** The veil of the two halves is over the page: it can change under it. */
-const VEIL_MS = 200;
 
 const codeOf = (e: unknown) => (e instanceof ApiError ? e.code : 'UNKNOWN');
 
@@ -108,7 +109,7 @@ export default function Frase() {
         setOpened({ sentence: toDiscover, now: true });
         keep(toDiscover.week);
       },
-      still ? 0 : VEIL_MS,
+      still ? 0 : JOIN.covered,
     );
     return () => clearTimeout(id);
   }, [toDiscover, looking, unlocked, still, keep]);
@@ -173,7 +174,7 @@ export default function Frase() {
     return (
       <Whole
         sentence={sentence}
-        after={now && !still ? JOIN_LIFTS_MS - VEIL_MS : 0}
+        after={now && !still ? JOIN.lifts - JOIN.covered : 0}
         signed={signature(
           mySide(couple?.me.role ?? 'CREATOR'),
           couple?.me.firstName || me?.firstName || '',
@@ -287,20 +288,17 @@ export default function Frase() {
           paddingBottom: insets.bottom + 28,
         }}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Indietro"
-          onPress={close}
-          style={styles.back}
-        >
-          <CaretLeft size={22} color={colors.bordeaux} />
-        </Pressable>
-        {/* Whole, the veil is about to fall: nothing is said before it. */}
-        {state === 'whole' ? null : (
-          <Text accessibilityRole="header" style={styles.title}>
-            {state === 'waiting' ? 'La tua metà è sigillata' : 'La frase a metà'}
-          </Text>
-        )}
+        <PageHeader
+          // Whole, the veil is about to fall: nothing is said before it.
+          title={
+            state === 'whole'
+              ? null
+              : state === 'waiting'
+                ? 'La tua metà è sigillata'
+                : 'La frase a metà'
+          }
+          onBack={close}
+        />
         {body}
       </ScrollView>
       {s && state === 'write' ? (
@@ -366,34 +364,6 @@ function Whole({
 }
 
 const styles = StyleSheet.create({
-  back: {
-    marginLeft: -12,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    marginTop: 4,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 32,
-    lineHeight: 35,
-    color: colors.bordeaux,
-  },
-  lead: {
-    marginTop: 8,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 16,
-    lineHeight: 23,
-    color: colors.inkSoft,
-  },
-  note: {
-    marginTop: 8,
-    marginLeft: 4,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.soft,
-  },
+  lead: { ...type.body, marginTop: 8, color: colors.inkSoft },
+  note: { ...type.text, marginTop: 8, marginLeft: 4, color: colors.soft },
 });

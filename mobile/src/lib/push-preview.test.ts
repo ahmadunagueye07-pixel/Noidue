@@ -11,7 +11,7 @@ describe('pushPreview', () => {
   it('without a name: the question of the evening', () => {
     const evening = {
       title: 'La domanda di stasera è qui',
-      body: 'Rispondete insieme, a occhi chiusi.',
+      body: 'Una risposta a testa, in segreto. Poi si aprono insieme.',
     };
     expect(pushPreview(null)).toEqual(evening);
     expect(pushPreview('  ')).toEqual(evening);

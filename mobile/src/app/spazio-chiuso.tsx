@@ -2,15 +2,16 @@
 // du couple. Celui qui reste peut lui renvoyer le lien, ou recommencer de zéro.
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../api/client';
 import { useExportMemories, useLeaveCouple } from '../api/settings-hooks';
+import { PillButton } from '../components/header';
 import { DownloadSimple, GearSix, ShareNetwork } from '../components/icons';
 import { SheetLink } from '../components/impostazioni';
-import { useToast } from '../components/inizio';
+import { ArchPage, useToast } from '../components/inizio';
 import { ConfirmSheet } from '../components/sheet';
-import { Arch, H1, Notice, OutlineButton, PrimaryButton, TextButton } from '../components/ui';
+import { Notice, OutlineButton, PrimaryButton } from '../components/ui';
 import { messageFor } from '../lib/errors.it';
 import { closedCopy, comeBackMessage, startOverText } from '../lib/impostazioni';
 import { backToStart } from '../lib/nav';
@@ -34,7 +35,7 @@ export default function SpazioChiuso() {
   const c = couple.data;
   if (c === undefined) {
     return (
-      <View style={[st.screen, { justifyContent: 'center', alignItems: 'center' }]}>
+      <View style={[st.screen, st.waiting]}>
         {shown ? (
           <Notice
             text={messageFor(shown instanceof ApiError ? shown.code : 'UNKNOWN')}
@@ -70,31 +71,29 @@ export default function SpazioChiuso() {
     });
 
   return (
-    <View style={[st.screen, { paddingTop: insets.top + 56, paddingBottom: insets.bottom + 16 }]}>
-      <View style={[st.top, { top: insets.top + 4 }]}>
-        <TextButton
-          label="Impostazioni"
-          icon={GearSix}
-          onPress={() => router.push('/impostazioni')}
+    <View style={st.screen}>
+      <ArchPage
+        title={copy.title}
+        lead={copy.line}
+        corner={
+          <PillButton
+            icon={GearSix}
+            label="Impostazioni"
+            onPress={() => router.push('/impostazioni')}
+          />
+        }
+      >
+        <PrimaryButton
+          label={copy.share}
+          icon={ShareNetwork}
+          onPress={() => void Share.share({ message: comeBackMessage(name, c.inviteUrl) })}
         />
-      </View>
-      <View style={st.center}>
-        <Arch width={168} height={196} />
-        <H1 center style={{ marginTop: 26 }}>
-          {copy.title}
-        </H1>
-        <Text style={st.body}>{copy.line}</Text>
-      </View>
-      <PrimaryButton
-        label={copy.share}
-        icon={ShareNetwork}
-        onPress={() => void Share.share({ message: comeBackMessage(name, c.inviteUrl) })}
-      />
-      <OutlineButton
-        label="Ricomincia da capo"
-        onPress={() => setConfirm(true)}
-        style={{ marginTop: 10 }}
-      />
+        <OutlineButton
+          label="Ricomincia da capo"
+          onPress={() => setConfirm(true)}
+          style={{ marginTop: 10 }}
+        />
+      </ArchPage>
 
       <ConfirmSheet
         open={confirm}
@@ -120,15 +119,6 @@ export default function SpazioChiuso() {
 }
 
 const st = StyleSheet.create({
-  screen: { flex: 1, paddingHorizontal: 24, backgroundColor: colors.cream },
-  top: { position: 'absolute', right: 12, zIndex: 2 },
-  center: { flex: 1, alignItems: 'center' },
-  body: {
-    marginTop: 10,
-    textAlign: 'center',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 16,
-    lineHeight: 24,
-    color: colors.ink,
-  },
+  screen: { flex: 1, backgroundColor: colors.cream },
+  waiting: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
 });

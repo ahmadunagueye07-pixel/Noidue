@@ -35,8 +35,9 @@ describe('dates', () => {
   });
   it('saluto secondo l’ora', () => {
     expect(greeting(8)).toBe('Buongiorno');
-    expect(greeting(13)).toBe('Buon pomeriggio');
-    expect(greeting(17)).toBe('Buon pomeriggio');
+    // « Buon pomeriggio, Annamaria » does not hold on one line of a phone.
+    expect(greeting(13)).toBe('Ciao');
+    expect(greeting(17)).toBe('Ciao');
     expect(greeting(18)).toBe('Buonasera');
     expect(greeting(20)).toBe('Buonasera');
     expect(greeting(2)).toBe('Buonasera');

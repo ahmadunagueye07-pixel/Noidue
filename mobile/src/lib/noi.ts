@@ -2,6 +2,7 @@
 // que le rendre. Les phrases restent neutres : on ne connaît pas les genres.
 import type {
   LifeProjectDTO,
+  Mood,
   MoodBlock,
   Partner,
   ProjectType,
@@ -49,9 +50,16 @@ export function projectProgress(p: Pick<LifeProjectDTO, 'steps'>): Progress {
     done,
     total,
     pct,
-    label: `${done} di ${total} ${total === 1 ? 'tappa' : 'tappe'} · ${pct}%`,
+    label: `${done} di ${total} ${total === 1 ? 'tappa' : 'tappe'}`,
     current: p.steps.findIndex((s) => !s.done),
   };
+}
+
+/** Under a closed project: what comes next. null before its first step. */
+export function nextStepLine(p: Pick<LifeProjectDTO, 'steps'>): string | null {
+  if (!p.steps.length) return null;
+  const next = p.steps.find((s) => !s.done);
+  return next ? `Prossima tappa: ${next.title}` : 'Tutte le tappe sono fatte. Che bello.';
 }
 
 const FONDO: Record<ProjectType, string> = {
@@ -122,6 +130,12 @@ export function quandoText(p: Pick<LifeProjectDTO, 'targetLabel' | 'targetDate'>
 
 const GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
 
+/** One of the two in « Meteo di noi »: how it goes today, or that it is still to come. */
+export function moodRow(name: string, mood: Mood | null): { text: string; a11y: string } {
+  const text = mood ? MOOD_LABEL[mood] : 'Non ancora';
+  return { text, a11y: `${name}, oggi: ${mood ? text : 'non ancora'}` };
+}
+
 export function weekLetter(label: string): string {
   return label.charAt(0);
 }
@@ -131,6 +145,13 @@ function dayTitle(day: string, isToday: boolean): string {
   const name = GIORNI[d.getUTCDay()]!;
   const n = d.getUTCDate();
   return isToday ? `Oggi, ${name} ${n}` : `${name.charAt(0).toUpperCase()}${name.slice(1)} ${n}`;
+}
+
+/** Under the week, until a day is touched: only once there is one to see again. */
+export function weekHint(week: WeekDay[]): string | null {
+  const today = week.findIndex((w) => w.isToday);
+  const behind = today < 0 ? [] : week.slice(0, today);
+  return behind.some((w) => w.mine || w.partner) ? 'Tocca un giorno per rivederlo.' : null;
 }
 
 /** The box under the week strip, for the day touched. */
@@ -162,7 +183,7 @@ export function skyView(mood: MoodBlock | null): { title: string; icon: string; 
   return { title: 'Il cielo si sta formando', icon: 'cloud-sun', dim: true };
 }
 
-/** « Un piccolo gesto per … »: only when the partner is low; first in the card when both are. */
+/** « Un gesto per … »: only when the partner is low; first in the card when both are. */
 export function gestureBox(mood: MoodBlock | null): 'hero' | 'normal' | null {
   if (!mood || !isLow(mood.partner)) return null;
   return isLow(mood.mine) ? 'hero' : 'normal';

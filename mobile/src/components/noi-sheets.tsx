@@ -1,8 +1,8 @@
 // Feuilles de Noi : projet, tappa, fondo, histoire du couple, cycle et
 // consentement au partage. Les règles de saisie vivent dans lib/noi-forms.ts.
-// Hint, Chip, ConfirmDelete et leurs styles servent aussi aux feuilles des dates.
+import type { Icon } from 'phosphor-react-native';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { NewProject, ProjectPatch, StepInput, StoryPatch } from '../api/couple-hooks';
 import type { LifeProjectDTO, Partner, ProjectStepDTO, ProjectType } from '../api/types';
 import { CYCLE_DEFAULT, CYCLE_MAX, CYCLE_MIN, type CycleData } from '../lib/cycle';
@@ -18,73 +18,14 @@ import {
   storyInput,
 } from '../lib/noi-forms';
 import { PROJECTS } from '../lib/projects';
-import { colors } from '../theme/colors';
-import { Minus, Plus, Trash } from './icons';
+import { colors, off } from '../theme/colors';
+import { type } from '../theme/type';
+import { Chip, ConfirmDelete, form, Hint } from './form';
+import { Minus, Plus } from './icons';
 import { PROJECT_ICON } from './noi';
+import { Press } from './press';
 import { Sheet, sheet } from './sheet';
 import { Field, PrimaryButton, TextButton } from './ui';
-
-export function Hint({ text }: { text: string }) {
-  return text ? (
-    <Text accessibilityRole="alert" style={f.hint}>
-      {text}
-    </Text>
-  ) : null;
-}
-
-export function Chip({
-  label,
-  on,
-  onPress,
-  dot,
-}: {
-  label: string;
-  on: boolean;
-  onPress: () => void;
-  dot?: string;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      onPress={onPress}
-      style={[f.chip, on && f.chipOn]}
-    >
-      {dot ? <View style={[f.chipDot, { backgroundColor: on ? colors.cream : dot }]} /> : null}
-      <Text style={[f.chipText, on && { color: colors.cream }]} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** A destructive action that asks once, inside the sheet. */
-export function ConfirmDelete({
-  label,
-  question,
-  onConfirm,
-}: {
-  label: string;
-  question: string;
-  onConfirm: () => void;
-}) {
-  const [asking, setAsking] = useState(false);
-  if (!asking)
-    return (
-      <TextButton label={label} icon={Trash} onPress={() => setAsking(true)} style={f.delete} />
-    );
-  return (
-    <View style={f.confirm}>
-      <Text style={f.confirmText}>{question}</Text>
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-        <Pressable accessibilityRole="button" onPress={onConfirm} style={f.confirmYes}>
-          <Text style={f.confirmYesText}>Elimina</Text>
-        </Pressable>
-        <TextButton label="Annulla" onPress={() => setAsking(false)} />
-      </View>
-    </View>
-  );
-}
 
 // ── Projet ─────────────────────────────────────────────────────────────────
 
@@ -133,7 +74,7 @@ export function ProjectSheet({
 
   const save = () => {
     const name = title.trim();
-    if (!name) return setHint('Dategli un nome.');
+    if (!name) return setHint('Dagli un nome.');
     if (!project)
       return onCreate({
         type,
@@ -149,26 +90,19 @@ export function ProjectSheet({
   return (
     <Sheet open={open} onClose={onClose} title={project ? 'Il progetto' : 'Un nuovo progetto'}>
       {!project ? (
-        <View style={f.chips}>
-          {PROJECTS.map((p) => {
-            const I = PROJECT_ICON[p.type];
-            const on = p.type === type;
-            return (
-              <Pressable
-                key={p.type}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                onPress={() => pick(p.type)}
-                style={[f.chip, on && f.chipOn]}
-              >
-                <I size={16} color={on ? colors.cream : colors.bordeaux} />
-                <Text style={[f.chipText, on && { color: colors.cream }]}>{p.name}</Text>
-              </Pressable>
-            );
-          })}
+        <View style={form.chips}>
+          {PROJECTS.map((p) => (
+            <Chip
+              key={p.type}
+              label={p.name}
+              icon={PROJECT_ICON[p.type]}
+              on={p.type === type}
+              onPress={() => pick(p.type)}
+            />
+          ))}
         </View>
       ) : null}
-      <View style={f.fields}>
+      <View style={form.fields}>
         <Field
           label="Nome"
           value={title}
@@ -186,7 +120,9 @@ export function ProjectSheet({
           placeholder={def.phQ}
           maxLength={60}
         />
-        <Text style={f.note}>Con una data precisa (14/02/2027) parte il conto alla rovescia.</Text>
+        <Text style={form.note}>
+          Con una data precisa (14/02/2027) parte il conto alla rovescia.
+        </Text>
         {!project ? (
           <Field
             label="Il primo passo (facoltativo)"
@@ -274,7 +210,7 @@ export function StepSheet({
 
   return (
     <Sheet open={open} onClose={onClose} title={step ? 'La tappa' : 'Una nuova tappa'}>
-      <View style={f.fields}>
+      <View style={form.fields}>
         <Field
           label="Che cosa"
           value={title}
@@ -286,8 +222,8 @@ export function StepSheet({
           maxLength={120}
         />
         <View style={{ gap: 6 }}>
-          <Text style={f.label}>Chi se ne occupa</Text>
-          <View style={f.chips}>
+          <Text style={form.label}>Chi se ne occupa</Text>
+          <View style={form.chips}>
             {people.map((p) => (
               <Chip
                 key={p.id ?? 'insieme'}
@@ -379,7 +315,7 @@ export function FundSheet({
       <Text style={sheet.sub}>
         {exists ? fundLine(project) : "Mettete da parte, un po' alla volta. Il fondo è di voi due."}
       </Text>
-      <View style={f.fields}>
+      <View style={form.fields}>
         {correcting ? (
           <Field
             label="Totale messo da parte (€)"
@@ -426,6 +362,7 @@ export function FundSheet({
       {exists ? (
         <ConfirmDelete
           label="Chiudi il fondo"
+          yes="Chiudi il fondo"
           question={`Chiudere il fondo? Il totale (${formatEuro(project.savedCents)}) e l'obiettivo si azzerano.`}
           onConfirm={() => onSave({ goalCents: null, savedCents: 0 })}
         />
@@ -477,7 +414,7 @@ export function StorySheet({
   return (
     <Sheet open={open} onClose={onClose} title="La vostra storia">
       <Text style={sheet.sub}>In cima a Noi, per voi due.</Text>
-      <View style={f.fields}>
+      <View style={form.fields}>
         <Field
           label="Insieme dal"
           value={sinceText}
@@ -504,6 +441,30 @@ export function StorySheet({
 }
 
 // ── Cycle ──────────────────────────────────────────────────────────────────
+
+function StepButton({
+  icon: I,
+  label,
+  disabled,
+  onPress,
+}: {
+  icon: Icon;
+  label: string;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      style={[st.stepBtn, disabled && st.stepOff]}
+    >
+      <I size={18} color={disabled ? off.text : colors.bordeaux} />
+    </Press>
+  );
+}
 
 export function CycleSheet({
   open,
@@ -542,7 +503,7 @@ export function CycleSheet({
   return (
     <Sheet open={open} onClose={onClose} title="Il tuo ciclo">
       <Text style={sheet.sub}>Le date restano su questo telefono. Le condividi solo se vuoi.</Text>
-      <View style={f.fields}>
+      <View style={form.fields}>
         <Field
           label="Primo giorno dell'ultimo ciclo"
           value={start}
@@ -555,27 +516,21 @@ export function CycleSheet({
           maxLength={10}
         />
         <View style={{ gap: 6 }}>
-          <Text style={f.label}>Durata media</Text>
-          <View style={f.stepper}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Un giorno in meno"
+          <Text style={form.label}>Durata media</Text>
+          <View style={st.stepper}>
+            <StepButton
+              icon={Minus}
+              label="Un giorno in meno"
               disabled={length <= CYCLE_MIN}
               onPress={() => step(-1)}
-              style={[f.stepBtn, length <= CYCLE_MIN && { opacity: 0.4 }]}
-            >
-              <Minus size={18} color={colors.bordeaux} />
-            </Pressable>
-            <Text style={f.stepValue} accessibilityLiveRegion="polite">{`${length} giorni`}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Un giorno in più"
+            />
+            <Text style={st.stepValue} accessibilityLiveRegion="polite">{`${length} giorni`}</Text>
+            <StepButton
+              icon={Plus}
+              label="Un giorno in più"
               disabled={length >= CYCLE_MAX}
               onPress={() => step(1)}
-              style={[f.stepBtn, length >= CYCLE_MAX && { opacity: 0.4 }]}
-            >
-              <Plus size={18} color={colors.bordeaux} />
-            </Pressable>
+            />
           </View>
         </View>
       </View>
@@ -583,8 +538,8 @@ export function CycleSheet({
       <PrimaryButton label="Salva" onPress={save} busy={busy} style={{ marginTop: 18 }} />
       {initial ? (
         <ConfirmDelete
-          label="Cancella le date"
-          question="Cancellare le date del ciclo da questo telefono? Se le condividi, smetti anche di condividerle."
+          label="Elimina le date"
+          question="Eliminare le date del ciclo da questo telefono? Se le condividi, smetti anche di condividerle."
           onConfirm={onClear}
         />
       ) : null}
@@ -607,7 +562,7 @@ export function ShareCycleSheet({
 }) {
   return (
     <Sheet open={open} onClose={onClose} title={`Condividere con ${partner}?`}>
-      <Text style={[sheet.sub, { fontSize: 15, lineHeight: 22, color: colors.ink }]}>
+      <Text style={[sheet.sub, { color: colors.ink }]}>
         {`${partner} vedrà solo il giorno del prossimo inizio, non le altre date. Puoi smettere quando vuoi: tutto torna solo tuo.`}
       </Text>
       <PrimaryButton
@@ -621,57 +576,7 @@ export function ShareCycleSheet({
   );
 }
 
-export const sheetForm = StyleSheet.create({
-  fields: { marginTop: 14, gap: 14 },
-  label: { fontFamily: 'Nunito_700Bold', fontSize: 14, color: colors.ink },
-  note: {
-    marginTop: -6,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 12,
-    lineHeight: 17,
-    color: colors.soft,
-  },
-  hint: {
-    marginTop: 12,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.bordeaux,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  chip: {
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: 'rgba(201,168,106,.55)',
-    backgroundColor: colors.white,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  chipOn: { backgroundColor: colors.bordeaux, borderColor: colors.bordeaux },
-  chipDot: { width: 8, height: 8, borderRadius: 4 },
-  chipText: { fontFamily: 'Nunito_700Bold', fontSize: 14, color: colors.bordeaux },
-  delete: { marginTop: 8, alignSelf: 'center' },
-  confirm: {
-    marginTop: 16,
-    padding: 14,
-    borderRadius: 16,
-    backgroundColor: colors.creamWarm,
-    borderWidth: 1,
-    borderColor: 'rgba(201,168,106,.45)',
-  },
-  confirmText: { fontFamily: 'Nunito_700Bold', fontSize: 14, lineHeight: 20, color: colors.ink },
-  confirmYes: {
-    height: 48,
-    paddingHorizontal: 22,
-    borderRadius: 24,
-    backgroundColor: colors.bordeaux,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  confirmYesText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.cream },
+const st = StyleSheet.create({
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   stepBtn: {
     width: 48,
@@ -683,13 +588,6 @@ export const sheetForm = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepValue: {
-    minWidth: 96,
-    textAlign: 'center',
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 17,
-    color: colors.ink,
-  },
+  stepOff: { backgroundColor: off.fill, borderColor: off.fill },
+  stepValue: { ...type.button, minWidth: 96, textAlign: 'center', color: colors.ink },
 });
-
-const f = sheetForm;

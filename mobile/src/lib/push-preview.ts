@@ -7,5 +7,8 @@ export function pushPreview(partner: string | null): { title: string; body: stri
   const name = partner?.trim();
   return name
     ? { title: `${name} ha risposto`, body: 'La sua risposta è sigillata. Tocca a te.' }
-    : { title: 'La domanda di stasera è qui', body: 'Rispondete insieme, a occhi chiusi.' };
+    : {
+        title: 'La domanda di stasera è qui',
+        body: 'Una risposta a testa, in segreto. Poi si aprono insieme.',
+      };
 }

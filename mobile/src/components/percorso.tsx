@@ -1,41 +1,15 @@
-// Il vostro percorso (maquette 03 Oggi) : la ligne sous le rituel, et la
-// feuille avec les sept soirs, « Fatta stasera, insieme » et le riepilogo.
+// Il vostro percorso (maquette 03 Oggi) : la feuille avec les sept soirs,
+// « Fatta stasera, insieme » et le riepilogo. Sa ligne est dans oggi.tsx.
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import type { JourneyDTO, TodayDTO } from '../api/types';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import type { JourneyDTO } from '../api/types';
 import { JOURNEY_PHRASE_MAX, journeyView } from '../lib/journey';
-import { flameLine, flameShort } from '../lib/rituale';
 import { colors } from '../theme/colors';
-import { Check, Flame, Footprints, HouseLine } from './icons';
-import { Row, RowCard } from './rows';
+import { font, type } from '../theme/type';
+import { form } from './form';
+import { Check, HouseLine } from './icons';
 import { Sheet } from './sheet';
-
-/** One line under the ritual: tonight's step, and the flame that you keep. */
-export function JourneyCard({ today, onOpen }: { today: TodayDTO; onOpen: () => void }) {
-  const { label, title } = journeyView(today.journey).row;
-  const flame = flameShort(today);
-  return (
-    <RowCard style={{ marginTop: 14 }}>
-      <Row
-        icon={Footprints}
-        tint="sage"
-        label={label}
-        title={title}
-        hint="Apre il percorso"
-        said={flame ? `Fiamma: ${flameLine(today)}` : undefined}
-        aside={
-          flame ? (
-            <View style={styles.flame}>
-              <Flame size={16} color={colors.terracotta} weight="fill" />
-              <Text style={styles.flameText}>{flame}</Text>
-            </View>
-          ) : null
-        }
-        onPress={onOpen}
-      />
-    </RowCard>
-  );
-}
+import { PrimaryButton } from './ui';
 
 export function JourneySheet({
   open,
@@ -90,7 +64,10 @@ export function JourneySheet({
               {r.state === 'done' ? (
                 <Check size={14} color={colors.cream} weight="bold" />
               ) : (
-                <Text style={[styles.numText, r.state === 'tonight' && { color: colors.cream }]}>
+                <Text
+                  maxFontSizeMultiplier={1.3}
+                  style={[styles.numText, r.state === 'tonight' && { color: colors.cream }]}
+                >
                   {r.n}
                 </Text>
               )}
@@ -105,7 +82,7 @@ export function JourneySheet({
       </View>
       {v.canMark && v.lastEvening ? (
         <View style={{ marginTop: 10 }}>
-          <Text style={styles.fieldLabel}>Una frase da portare con voi (facoltativo)</Text>
+          <Text style={form.label}>Una frase da portare con voi (facoltativo)</Text>
           <TextInput
             value={phrase}
             onChangeText={(t) => setPhrase(t.slice(0, JOURNEY_PHRASE_MAX))}
@@ -120,25 +97,18 @@ export function JourneySheet({
       ) : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {v.canMark ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ busy, disabled: busy }}
-          disabled={busy}
+        <PrimaryButton
+          label="Fatta stasera, insieme"
+          busy={busy}
           onPress={() => onMark(v.lastEvening && phrase.trim() ? phrase.trim() : undefined)}
-          style={({ pressed }) => [styles.mark, (pressed || busy) && { opacity: 0.88 }]}
-        >
-          {busy ? (
-            <ActivityIndicator color={colors.cream} />
-          ) : (
-            <Text style={styles.markText}>Fatta stasera, insieme</Text>
-          )}
-        </Pressable>
+          style={{ marginTop: 14 }}
+        />
       ) : null}
       <View style={styles.next}>
         <HouseLine size={20} color={colors.bordeaux} />
         <Text style={styles.nextText}>
           {`Il prossimo percorso, dal ${v.next.date}: `}
-          <Text style={{ fontFamily: 'Nunito_800ExtraBold' }}>{v.next.title}</Text>
+          <Text style={{ fontFamily: font.bold }}>{v.next.title}</Text>
           {`.${v.next.why ? ` ${v.next.why}` : ''}`}
         </Text>
       </View>
@@ -147,43 +117,17 @@ export function JourneySheet({
 }
 
 const styles = StyleSheet.create({
-  flame: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  flameText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: colors.bordeaux },
-  lead: {
-    marginTop: 6,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors.soft,
-  },
+  lead: { ...type.text, marginTop: 6, color: colors.soft },
   recap: {
     marginTop: 16,
     padding: 20,
     borderRadius: 20,
     backgroundColor: colors.bordeaux,
   },
-  recapLabel: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.rose,
-  },
-  recapLine: {
-    marginTop: 8,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 28,
-    lineHeight: 31,
-    color: colors.cream,
-  },
-  recapSmall: { marginTop: 12, fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.rose },
-  recapPhrase: {
-    marginTop: 4,
-    fontFamily: 'CormorantGaramond_500Medium_Italic',
-    fontSize: 21,
-    lineHeight: 27,
-    color: colors.cream,
-  },
+  recapLabel: { ...type.label, color: colors.rose },
+  recapLine: { ...type.title, marginTop: 8, color: colors.cream },
+  recapSmall: { ...type.smallStrong, marginTop: 12, color: colors.rose },
+  recapPhrase: { ...type.quote, marginTop: 4, color: colors.cream },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -201,29 +145,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  numText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: colors.soft },
-  rowTitle: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, lineHeight: 20, color: colors.ink },
-  rowText: {
-    marginTop: 2,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.soft,
-  },
+  numText: { ...type.label, color: colors.soft },
+  rowTitle: { ...type.bodyBold, color: colors.ink },
+  rowText: { ...type.text, marginTop: 2, color: colors.soft },
   badge: {
+    ...type.label,
     marginTop: 3,
-    height: 24,
+    paddingVertical: 3,
     paddingHorizontal: 10,
     borderRadius: 12,
     overflow: 'hidden',
     backgroundColor: 'rgba(196,102,59,.14)',
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 12,
-    lineHeight: 24,
     color: colors.bordeaux,
   },
-  fieldLabel: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.soft },
   field: {
+    ...type.body,
     marginTop: 6,
     minHeight: 72,
     padding: 14,
@@ -231,32 +167,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(201,168,106,.55)',
     backgroundColor: colors.white,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 16,
-    lineHeight: 22,
     color: colors.ink,
     textAlignVertical: 'top',
   },
-  error: {
-    marginTop: 10,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.bordeaux,
-  },
-  mark: {
-    marginTop: 12,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.terracottaText,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: colors.terracotta,
-    shadowOpacity: 0.22,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 6 },
-  },
-  markText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 17, color: colors.cream },
+  error: { ...type.textStrong, marginTop: 10, color: colors.bordeaux },
   next: {
     marginTop: 14,
     flexDirection: 'row',
@@ -267,11 +181,5 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: 'rgba(126,143,110,.14)',
   },
-  nextText: {
-    flex: 1,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.ink,
-  },
+  nextText: { ...type.text, flex: 1, color: colors.ink },
 });

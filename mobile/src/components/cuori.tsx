@@ -16,6 +16,8 @@ import {
   useWindowDimensions,
   View,
   type GestureResponderEvent,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import {
@@ -27,6 +29,7 @@ import {
   flight,
   HEART,
   LEFT_HALF,
+  PAGE_MARGIN,
   RIGHT_HALF,
   SEAM,
   track,
@@ -36,7 +39,9 @@ import {
   type Track,
 } from '../lib/cuori';
 import { heartbeat } from '../lib/haptics';
+import { JOIN } from '../lib/svelare';
 import { colors } from '../theme/colors';
+import { type } from '../theme/type';
 import { useReducedMotion } from './motion';
 
 /** Decoration: never touched, never read aloud. */
@@ -113,14 +118,17 @@ const Heart = memo(function Heart({
 /** Width of the centred column on a tablet (`app/_layout.tsx`). */
 const COLUMN = 640;
 
+/** `from` and `across`: the room it has from side to side; `rise`: where it goes, bottom to top. */
 function Drifting({
   heart: h,
-  width,
-  height,
+  from = 0,
+  across,
+  rise: [low, high],
 }: {
   heart: DriftHeart;
-  width: number;
-  height: number;
+  from?: number;
+  across: number;
+  rise: readonly [number, number];
 }) {
   const t = useRef(new Animated.Value(h.at)).current;
   useEffect(() => {
@@ -159,7 +167,7 @@ function Drifting({
             track(0, 1, (p) => h.sway * wave(p), 24),
           ),
         },
-        { translateY: move(t, { inputRange: [0, 1], outputRange: [height + 40, -60] }) },
+        { translateY: move(t, { inputRange: [0, 1], outputRange: [low, high] }) },
         {
           rotate: turn(
             t,
@@ -168,15 +176,15 @@ function Drifting({
         },
       ],
     };
-  }, [t, h, height]);
+  }, [t, h, low, high]);
   return (
-    <Animated.View style={[st.at, { left: h.x * width - h.size / 2 }, style]}>
+    <Animated.View style={[st.at, { left: from + h.x * across - h.size / 2 }, style]}>
       <Heart size={h.size} tint={h.tint} />
     </Animated.View>
   );
 }
 
-/** First child of a page: a few pale hearts rise behind it, while it is on screen. */
+/** First child of a page: a few pale hearts rise along it, while it is on screen. */
 export function HeartsDrift() {
   const { width, height } = useWindowDimensions();
   const still = useReducedMotion();
@@ -185,14 +193,23 @@ export function HeartsDrift() {
   return (
     <View {...DECOR} testID="cuori-fondo" style={[StyleSheet.absoluteFill, st.clip]}>
       {DRIFT.map((h) => (
-        <Drifting key={h.x} heart={h} width={Math.min(width, COLUMN)} height={height} />
+        <Drifting
+          key={h.at}
+          heart={h}
+          from={PAGE_MARGIN / 2}
+          across={Math.min(width, COLUMN) - PAGE_MARGIN}
+          rise={[height + 40, -60]}
+        />
       ))}
     </View>
   );
 }
 
-/** First child of a bordeaux card: the same, tone on tone, within its round corners. */
-export function HeartsEmbers({ radius }: { radius: number }) {
+/**
+ * First child of the band that holds the heart of the week: the same, tone on
+ * tone. They come and go inside it, whole.
+ */
+export function HeartsEmbers({ style }: { style?: StyleProp<ViewStyle> }) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const still = useReducedMotion();
   const focused = useIsFocused();
@@ -205,9 +222,13 @@ export function HeartsEmbers({ radius }: { radius: number }) {
         const { width, height } = e.nativeEvent.layout;
         setSize((was) => (was?.width === width && was.height === height ? was : { width, height }));
       }}
-      style={[StyleSheet.absoluteFill, st.clip, { borderRadius: radius }]}
+      style={[StyleSheet.absoluteFill, st.clip, style]}
     >
-      {size ? EMBERS.map((h) => <Drifting key={h.x} heart={h} {...size} />) : null}
+      {size
+        ? EMBERS.map((h) => (
+            <Drifting key={h.x} heart={h} across={size.width} rise={[size.height - h.size, 0]} />
+          ))
+        : null}
     </View>
   );
 }
@@ -351,17 +372,22 @@ function Flight({
   from,
   count = 9,
   delay = 0,
+  ms = 1900,
+  high = 400,
   onDone,
 }: {
   from: Point;
   count?: number;
   delay?: number;
+  ms?: number;
+  /** How far up they may go, if the page is tall enough. */
+  high?: number;
   onDone?: () => void;
 }) {
-  const t = useRun(1900, onDone, delay);
+  const t = useRun(ms, onDone, delay);
   const hearts = useMemo(
-    () => flight(count, Math.min(400, Math.max(200, from.y))),
-    [count, from.y],
+    () => flight(count, Math.min(high, Math.max(200, from.y))),
+    [count, high, from.y],
   );
   return hearts.map((h, i) => <Flying key={i} t={t} heart={h} from={from} />);
 }
@@ -422,75 +448,94 @@ function Send({ from, onDone }: { from: Point; onDone: () => void }) {
   );
 }
 
-/** My half from the left, my partner's from the right: they close, beat, and the page is there. */
-const JOIN_MS = 2900;
-/** Then its veil has nearly lifted: what is under it can play its part. */
-export const JOIN_LIFTS_MS = JOIN_MS * 0.68;
+/** The veil is gone a moment after the heart: the few that flew away with it, too. */
+const JOIN_MS = 1400;
+const VEIL_LIFTS_MS = 260;
 
+/** My half from the left, my partner's from the right: they close, beat, and the page is there. */
 function Join({ onDone }: { onDone: () => void }) {
   const { width, height } = useWindowDimensions();
   const t = useRun(JOIN_MS, onDone);
   const mid = useMemo(() => ({ x: width / 2, y: height * 0.4 }), [width, height]);
   const s = useMemo(() => {
+    const at = (ms: number) => ms / JOIN_MS;
+    const closed = at(JOIN.closed);
+    const leaves = at(JOIN.lifts - 80);
     const far = width / 2 + 90;
     const side = (dir: 1 | -1) => ({
       transform: [
         {
           translateX: move(
             t,
-            track(0.03, 0.3, (p) => dir * far * (1 - easeOut(p))),
+            track(0.02, closed, (p) => dir * far * (1 - easeOut(p))),
           ),
         },
         {
           rotate: turn(
             t,
-            track(0.03, 0.3, (p) => dir * 24 * (1 - easeOut(p))),
+            track(0.02, closed, (p) => dir * 24 * (1 - easeOut(p))),
           ),
         },
       ],
     });
     return {
       veil: {
-        opacity: move(t, { inputRange: [0, 0.05, 0.5, 0.72], outputRange: [0, 1, 1, 0] }),
+        opacity: move(t, {
+          inputRange: [0, at(JOIN.covered), at(JOIN.lifts), at(JOIN.lifts + VEIL_LIFTS_MS)],
+          outputRange: [0, 1, 1, 0],
+        }),
       },
       left: side(-1),
       right: side(1),
       seam: {
-        opacity: move(t, { inputRange: [0.28, 0.34, 0.46, 0.6], outputRange: [0, 1, 1, 0.2] }),
+        opacity: move(t, {
+          inputRange: [closed - 0.04, closed + 0.02, leaves],
+          outputRange: [0, 1, 0.2],
+        }),
       },
       ring: {
-        opacity: move(t, { inputRange: [0.3, 0.32, 0.56], outputRange: [0, 0.7, 0] }),
+        opacity: move(t, {
+          inputRange: [closed - 0.01, closed + 0.02, closed + 0.3],
+          outputRange: [0, 0.7, 0],
+        }),
         transform: [
           {
             scale: move(
               t,
-              track(0.3, 0.56, (p) => 0.7 + 1.1 * easeOut(p)),
+              track(closed, closed + 0.3, (p) => 0.7 + 1.1 * easeOut(p)),
             ),
           },
         ],
       },
+      // It leaves over the plain veil: never two hearts one on the other.
       whole: {
-        opacity: move(t, { inputRange: [0, 0.6, 0.76], outputRange: [1, 1, 0] }),
+        opacity: move(t, { inputRange: [0, leaves, at(JOIN.gone)], outputRange: [1, 1, 0] }),
         transform: [
           {
             translateY: move(
               t,
-              track(0.56, 0.76, (p) => -46 * easeIn(p)),
+              track(leaves, at(JOIN.gone), (p) => -30 * easeIn(p)),
             ),
           },
-          { scale: move(t, chain(bump(0.31, 0.38, 0.17), bump(0.39, 0.47, 0.1))) },
+          {
+            scale: move(
+              t,
+              chain(bump(closed, closed + 0.11, 0.17), bump(closed + 0.12, closed + 0.23, 0.1)),
+            ),
+          },
         ],
       },
     };
   }, [t, width]);
   useEffect(() => {
-    const beat = setTimeout(heartbeat, 900);
+    const beat = setTimeout(heartbeat, JOIN.closed);
     return () => clearTimeout(beat);
   }, []);
   return (
     <>
       <Animated.View style={[StyleSheet.absoluteFill, st.veil, s.veil]} />
       <Animated.View style={[st.at, st.ring, { left: mid.x - 80, top: mid.y - 80 }, s.ring]} />
+      <Flight from={mid} count={7} delay={JOIN.closed} ms={760} high={200} />
       <Animated.View style={[st.at, { left: mid.x - 66, top: mid.y - 66 }, s.whole]}>
         <Animated.View style={s.left}>
           <Heart size={132} tint="terracotta" part="left" />
@@ -504,7 +549,6 @@ function Join({ onDone }: { onDone: () => void }) {
           </Svg>
         </Animated.View>
       </Animated.View>
-      <Flight from={mid} count={11} delay={1250} />
     </>
   );
 }
@@ -683,11 +727,5 @@ const st = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     elevation: 8,
   },
-  cardText: {
-    textAlign: 'center',
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 27,
-    lineHeight: 32,
-    color: colors.bordeaux,
-  },
+  cardText: { ...type.title, textAlign: 'center', color: colors.bordeaux },
 });

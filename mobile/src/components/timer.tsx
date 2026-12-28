@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { buzz } from '../lib/haptics';
 import { clock } from '../lib/partita';
 import { colors } from '../theme/colors';
+import { type } from '../theme/type';
 import { Timer } from './icons';
 import { OutlineButton } from './ui';
 
@@ -79,20 +80,8 @@ const st = StyleSheet.create({
     gap: 6,
     backgroundColor: 'rgba(233,195,192,.35)',
   },
-  pillText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: colors.bordeaux },
+  pillText: { ...type.label, color: colors.bordeaux },
   big: { marginTop: 22, height: 80, alignItems: 'center', justifyContent: 'center' },
-  bigText: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 64,
-    lineHeight: 72,
-    color: colors.terracottaText,
-    fontVariant: ['tabular-nums'],
-  },
-  over: {
-    textAlign: 'center',
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.ink,
-  },
+  bigText: { ...type.timer, color: colors.terracottaText, fontVariant: ['tabular-nums'] },
+  over: { ...type.textStrong, textAlign: 'center', color: colors.ink },
 });

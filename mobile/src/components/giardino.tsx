@@ -20,10 +20,14 @@ import { useAddGardenNote, useDeleteGardenNote, useGarden } from '../api/memory-
 import type { GardenNoteDTO } from '../api/types';
 import { messageFor } from '../lib/errors.it';
 import { GARDEN_MAX, gardenNote, noteWhen } from '../lib/ricordi';
-import { colors } from '../theme/colors';
+import { colors, off } from '../theme/colors';
+import { type } from '../theme/type';
+import { ConfirmBox } from './form';
+import { PillButton } from './header';
 import { LockSimple, Plus, Trash } from './icons';
 import { useToast } from './inizio';
-import { Notice, TextButton } from './ui';
+import { Press } from './press';
+import { Notice } from './ui';
 
 const codeOf = (e: unknown) => (e instanceof ApiError ? e.code : 'UNKNOWN');
 
@@ -153,18 +157,12 @@ function Garden({
   return (
     <View style={[g.screen, { paddingTop: insets.top + 8 }]}>
       <View style={g.top}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint="Il giardino si chiude: per riaprirlo serve di nuovo lo sblocco."
+        <PillButton
+          icon={LockSimple}
+          label="Chiudi a chiave"
+          hint="Il giardino si chiude: per riaprirlo serve di nuovo lo sblocco."
           onPress={() => onLock(false)}
-          style={({ pressed }) => [
-            g.lockBtn,
-            pressed && { backgroundColor: 'rgba(110,36,52,.06)' },
-          ]}
-        >
-          <LockSimple size={18} color={colors.bordeaux} />
-          <Text style={g.lockText}>Chiudi a chiave</Text>
-        </Pressable>
+        />
         <View style={g.pill}>
           <Text style={g.pillText}>Solo per te</Text>
         </View>
@@ -212,20 +210,16 @@ function Garden({
             onSubmitEditing={save}
             style={g.input}
           />
-          <Pressable
+          <Press
             accessibilityRole="button"
             accessibilityLabel="Salva la nota"
             accessibilityState={{ disabled: !ready, busy: add.isPending }}
             disabled={!ready}
             onPress={save}
-            style={({ pressed }) => [
-              g.send,
-              !ready && { opacity: 0.4 },
-              pressed && { opacity: 0.85 },
-            ]}
+            style={[g.send, !ready && { backgroundColor: off.fill }]}
           >
-            <Plus size={20} color={colors.cream} />
-          </Pressable>
+            <Plus size={20} color={ready ? colors.cream : off.text} />
+          </Press>
         </View>
       </KeyboardAvoidingView>
       {toast.node}
@@ -270,20 +264,13 @@ function Note({
         )}
       </View>
       {asking ? (
-        <View style={g.confirm}>
-          <Text style={g.confirmText}>Eliminare questa nota? Non si potrà recuperare.</Text>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ busy }}
-              disabled={busy}
-              onPress={onDelete}
-              style={({ pressed }) => [g.confirmYes, pressed && { opacity: 0.88 }]}
-            >
-              <Text style={g.confirmYesText}>{busy ? 'Un attimo…' : 'Elimina'}</Text>
-            </Pressable>
-            <TextButton label="Annulla" onPress={onCancel} />
-          </View>
+        <View style={{ marginBottom: 10 }}>
+          <ConfirmBox
+            question="Eliminare questa nota? Non si potrà recuperare."
+            busy={busy}
+            onConfirm={onDelete}
+            onCancel={onCancel}
+          />
         </View>
       ) : null}
     </View>
@@ -294,51 +281,24 @@ const g = StyleSheet.create({
   page: { flex: 1, alignItems: 'center', backgroundColor: colors.cream },
   screen: { flex: 1, width: '100%', maxWidth: 640, backgroundColor: colors.cream },
   top: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  lockBtn: {
-    height: 48,
-    paddingLeft: 8,
-    paddingRight: 14,
-    borderRadius: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  lockText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.bordeaux },
   pill: {
-    marginRight: 8,
-    height: 28,
+    paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 14,
     backgroundColor: 'rgba(126,143,110,.17)',
     justifyContent: 'center',
   },
-  pillText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 12, color: colors.ink },
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16 },
-  h1: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 34,
-    lineHeight: 37,
-    color: colors.bordeaux,
-  },
-  lead: {
-    marginTop: 8,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.soft,
-  },
+  pillText: { ...type.label, color: colors.ink },
+  content: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 16 },
+  h1: { ...type.page, color: colors.bordeaux },
+  lead: { ...type.body, marginTop: 6, color: colors.soft },
   list: { marginTop: 18, gap: 10 },
-  empty: {
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.soft,
-  },
+  empty: { ...type.body, color: colors.soft },
   note: {
     paddingTop: 14,
     paddingBottom: 6,
@@ -354,14 +314,14 @@ const g = StyleSheet.create({
     elevation: 1,
   },
   ghost: { height: 92, backgroundColor: 'rgba(255,255,255,.6)' },
-  noteText: { fontFamily: 'Nunito_400Regular', fontSize: 15, lineHeight: 22, color: colors.ink },
+  noteText: { ...type.body, color: colors.ink },
   noteFoot: {
     marginTop: 2,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  noteDate: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: colors.soft },
+  noteDate: { ...type.meta, color: colors.soft },
   trash: {
     width: 44,
     height: 44,
@@ -370,33 +330,7 @@ const g = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  confirm: {
-    marginTop: 6,
-    marginBottom: 10,
-    padding: 14,
-    borderRadius: 16,
-    backgroundColor: colors.creamWarm,
-    borderWidth: 1,
-    borderColor: 'rgba(201,168,106,.45)',
-  },
-  confirmText: { fontFamily: 'Nunito_700Bold', fontSize: 14, lineHeight: 20, color: colors.ink },
-  confirmYes: {
-    height: 48,
-    paddingHorizontal: 22,
-    borderRadius: 24,
-    backgroundColor: colors.bordeaux,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  confirmYesText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.cream },
-  hint: {
-    paddingHorizontal: 20,
-    paddingBottom: 6,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.bordeaux,
-  },
+  hint: { ...type.textStrong, paddingHorizontal: 20, paddingBottom: 6, color: colors.bordeaux },
   bar: {
     paddingTop: 10,
     paddingHorizontal: 12,
@@ -407,6 +341,7 @@ const g = StyleSheet.create({
     gap: 8,
   },
   input: {
+    ...type.body,
     flex: 1,
     minWidth: 0,
     minHeight: 48,
@@ -418,16 +353,13 @@ const g = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(201,168,106,.55)',
     backgroundColor: colors.creamWarm,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 16,
-    lineHeight: 20,
     color: colors.ink,
   },
   send: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: colors.terracotta,
+    backgroundColor: colors.terracottaText,
     alignItems: 'center',
     justifyContent: 'center',
   },

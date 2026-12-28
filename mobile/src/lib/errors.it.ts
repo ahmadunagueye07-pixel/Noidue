@@ -10,7 +10,7 @@ export const MESSAGES: Record<string, string> = {
   ACCOUNT_GONE: 'Questo account non esiste più.',
   SERVER: DEFAULT_MESSAGE,
   INVITE_NOT_FOUND:
-    'Questo codice non ci risulta. Controllatelo insieme, oppure chiedi un nuovo invito.',
+    "Questo codice non ci risulta. Controllalo con chi te l'ha mandato, oppure chiedi un nuovo invito.",
   INVITE_EXPIRED: "L'invito è scaduto: chiedi al tuo partner di crearne uno nuovo.",
   COUPLE_FULL: 'Questo spazio è già al completo.',
   ALREADY_IN_COUPLE: 'Fai già parte di uno spazio di coppia.',

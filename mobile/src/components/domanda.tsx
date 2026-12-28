@@ -1,18 +1,33 @@
-// Composants de Domanda (maquette « La question du jour »).
-import { useEffect, useRef } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+// Les pièces de la question du soir : la page où l'on écrit, les réponses
+// scellées, et l'ouverture à deux. Ce qui se dit est dans lib/sealed.ts et
+// lib/rituale.ts, ce qui s'ouvre et quand dans lib/svelare.ts.
+import { useRef, type ComponentRef, type ReactNode, type Ref } from 'react';
+import {
+  Animated,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type ViewStyle,
+} from 'react-native';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 import type { ReactionKind, ReactionsDTO } from '../api/types';
 import type { Weave } from '../lib/filo';
-import { nextReaction, partnerReactionLine, REACTIONS, reactionLabel } from '../lib/reactions';
+import { nextReaction, partnerReactionLine, REACTIONS } from '../lib/reactions';
 import type { VeilModel } from '../lib/sealed';
-import { colors } from '../theme/colors';
-import { FaceImage, useProfilePhoto } from './avatar';
-import { Cuore } from './filo';
-import { Feather, HandHeart, Heart, LockSimple, Quotes, Smiley, X } from './icons';
-import { useReducedMotion, useSheetAnimation } from './motion';
-import { PrimaryButton, TextButton } from './ui';
+import { OPENS_MS, REVEAL } from '../lib/svelare';
+import { revealing } from '../state/fili';
+import { colors, TOUCH } from '../theme/colors';
+import { type } from '../theme/type';
+import { Avatar } from './avatar';
+import { Cuore, cuoreHeight } from './filo';
+import { Feather, HandHeart, Heart, LockSimple, Quotes, Smiley } from './icons';
+import { useArrival, useReducedMotion } from './motion';
+import { Press } from './press';
+import { ConfirmSheet } from './sheet';
 
 const CARD = {
   borderRadius: 20,
@@ -26,173 +41,317 @@ const CARD = {
   elevation: 1,
 } as const;
 
-/** My round or my partner's: the profile photo, or the initial. */
-export function Dot({ letter, me, size = 28 }: { letter: string; me: boolean; size?: number }) {
-  const photo = useProfilePhoto(me ? 'me' : 'partner');
+/** Comes in its turn (motion.ts); nothing in it takes a touch before it is there. */
+export function Arrives({
+  delay,
+  rise,
+  duration,
+  style,
+  children,
+}: {
+  delay: number | null;
+  rise?: number;
+  duration?: number;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const come = useArrival(delay, {
+    ...(rise === undefined ? {} : { rise }),
+    ...(duration === undefined ? {} : { duration }),
+  });
   return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        overflow: 'hidden',
-        backgroundColor: me ? colors.terracottaText : colors.bordeaux,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Text
-        style={{
-          fontFamily: 'CormorantGaramond_700Bold',
-          fontSize: size * 0.54,
-          color: colors.cream,
-        }}
-      >
-        {(letter.charAt(0) || '·').toUpperCase()}
+    <Animated.View pointerEvents={come.here ? 'auto' : 'none'} style={[style, come.style]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+// ── Avant le soir ──────────────────────────────────────────────────────────
+
+export function NotYet({ title, line }: { title: string; line: string }) {
+  return (
+    <View style={styles.notYet}>
+      <View style={styles.arch}>
+        <Feather size={30} color={colors.bordeaux} />
+      </View>
+      <View style={styles.ground} />
+      <Text accessibilityRole="header" style={styles.bigTitle}>
+        {title}
       </Text>
-      <FaceImage photo={photo} />
+      <Text style={styles.under}>{line}</Text>
     </View>
   );
 }
 
-export function QuestionHero({
-  text,
-  footer,
-  weave,
+// ── Écrire ─────────────────────────────────────────────────────────────────
+
+/**
+ * `fills`: while I write, it takes the room left between the question and the
+ * button. The text is then out of the count: a long answer scrolls in its box,
+ * and the button stays in sight.
+ */
+export function AnswerField({
+  ref,
+  focused,
+  fills,
+  ...input
 }: {
+  ref: Ref<ComponentRef<typeof TextInput>>;
+  focused: boolean;
+  fills: boolean;
+} & TextInputProps) {
+  return (
+    <View style={[styles.field, focused && styles.fieldFocus, fills && styles.fieldFills]}>
+      <View style={fills ? styles.within : styles.grows}>
+        <TextInput
+          ref={ref}
+          placeholder="La tua risposta…"
+          placeholderTextColor={colors.soft}
+          accessibilityLabel="La tua risposta"
+          multiline
+          maxLength={5000}
+          textAlignVertical="top"
+          {...input}
+          style={[styles.input, fills && styles.inputFills]}
+        />
+      </View>
+    </View>
+  );
+}
+
+export function ConfirmSeal({
+  open,
+  text,
+  onCancel,
+  onConfirm,
+  busy,
+}: {
+  open: boolean;
   text: string;
-  footer?: string;
-  /** Once my answer is sealed: the week's heart, which my thread now crosses. */
-  weave?: Weave | undefined;
+  onCancel: () => void;
+  onConfirm: () => void;
+  busy: boolean;
 }) {
   return (
-    <View style={styles.hero}>
-      {weave ? (
-        <Cuore weave={weave} width={136} live />
-      ) : (
-        <>
-          <View style={styles.heroArch}>
-            <Feather size={22} color={colors.bordeaux} />
-          </View>
-          <View style={styles.heroLine} />
-        </>
-      )}
-      <Text accessibilityRole="header" style={styles.heroText}>
-        {text}
+    <ConfirmSheet
+      open={open}
+      onClose={onCancel}
+      title="Sigilliamo la risposta?"
+      text={text}
+      confirm="Sigilla la mia risposta"
+      cancel="Rileggo ancora"
+      busy={busy}
+      onConfirm={onConfirm}
+    />
+  );
+}
+
+// ── Sigillata ──────────────────────────────────────────────────────────────
+
+/** The heart that my thread has just crossed, and what happens next. */
+export function SealedHead({
+  weave,
+  title,
+  line,
+}: {
+  weave: Weave | undefined;
+  title: string;
+  line: string;
+}) {
+  return (
+    <View style={{ marginTop: 14 }}>
+      <WovenHeart weave={weave} width={SEALED_HEART} />
+      <Text accessibilityRole="header" style={styles.bigTitle}>
+        {title}
       </Text>
-      {footer ? <Text style={styles.heroFooter}>{footer}</Text> : null}
+      <Text style={styles.under}>{line}</Text>
     </View>
   );
 }
 
-/** Ma réponse, scellée : visible pour moi seulement. */
+/** Its height is kept from the start: what is under it never jumps. */
+function WovenHeart({ weave, width }: { weave: Weave | undefined; width: number }) {
+  return (
+    <View style={{ height: Math.ceil(cuoreHeight(width)), alignItems: 'center' }}>
+      {weave ? <Cuore weave={weave} width={width} live /> : null}
+    </View>
+  );
+}
+
+const SEALED_HEART = 148;
+const REVEAL_HEART = 132;
+
+/** The question once more, above what was written about it. */
+export function Asked({ question }: { question: string }) {
+  return <Text style={styles.asked}>{question}</Text>;
+}
+
+/** My answer, sealed: only I can read it. */
 export function MySealedAnswer({ me, text }: { me: string; text: string }) {
   return (
-    <View style={[CARD, styles.answerCard]}>
-      <View style={styles.answerHead}>
-        <Dot letter={me} me />
-        <Text style={[styles.answerName, { flex: 1 }]}>La tua risposta</Text>
+    <View style={[CARD, styles.card]}>
+      <View style={styles.cardHead}>
+        <Avatar name={me} who="me" />
+        <Text style={[styles.name, { flex: 1 }]}>La tua risposta</Text>
         <LockSimple size={16} color={colors.bordeaux} />
         <Text style={styles.sealed}>Sigillata</Text>
       </View>
-      <Text style={styles.answerText}>{`«${text}»`}</Text>
+      <Text style={styles.answer}>{`«${text}»`}</Text>
     </View>
   );
 }
 
 /**
- * Le voile sur la réponse de l'autre. Il ne reçoit qu'un modèle sans texte
- * (voir lib/sealed.ts) : hauteur fixe, rien ne transparaît.
+ * My partner's place. It is only given a model without the text (lib/sealed.ts),
+ * and its height never changes with it: nothing shows through.
  */
 export function SealedVeil({ partner, model }: { partner: string; model: VeilModel }) {
   return (
-    <View style={[CARD, styles.answerCard]}>
-      <View style={styles.answerHead}>
-        <Dot letter={partner} me={false} />
-        <Text style={[styles.answerName, { flex: 1 }]}>{partner}</Text>
-        <Text style={styles.count}>{`${model.count} di 2 risposte`}</Text>
-      </View>
-      <View
-        accessibilityLabel={`La risposta di ${partner} è sigillata`}
-        style={[styles.veil, { height: model.height }]}
-      >
-        <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-          <Defs>
-            <Pattern
-              id="stripes"
-              width="20"
-              height="20"
-              patternUnits="userSpaceOnUse"
-              patternTransform="rotate(45)"
-            >
-              <Rect width="10" height="20" fill="rgba(233,195,192,.34)" />
-              <Rect x="10" width="10" height="20" fill="rgba(233,195,192,.16)" />
-            </Pattern>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#stripes)" />
-        </Svg>
-        <View style={styles.lock}>
-          <LockSimple size={20} color={colors.gold} />
+    <View style={[CARD, styles.card, !model.sealed && styles.kept]}>
+      <View style={styles.cardHead}>
+        <Avatar name={partner} who="partner" />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.name}>{model.title}</Text>
+          {model.line ? <Text style={styles.veilLine}>{model.line}</Text> : null}
         </View>
       </View>
-      <Text style={styles.lockText}>{model.lockText}</Text>
+      {model.sealed ? (
+        <View style={styles.veil}>
+          <Stripes />
+        </View>
+      ) : null}
     </View>
   );
 }
 
-/** Les deux réponses s'ouvrent ensemble, en fondu de 400 ms, sous leurs deux fils. */
-export function RevealedAnswers(props: {
+/** The stripes and the lock, over the whole of what holds them. */
+function Stripes() {
+  return (
+    <>
+      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+        <Defs>
+          <Pattern
+            id="stripes"
+            width="20"
+            height="20"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <Rect width="10" height="20" fill="#F8EBE8" />
+            <Rect x="10" width="10" height="20" fill="#FCF5F3" />
+          </Pattern>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#stripes)" />
+      </Svg>
+      <View style={styles.lockPlace}>
+        <View style={styles.lock}>
+          <LockSimple size={18} color={colors.bordeaux} />
+        </View>
+      </View>
+    </>
+  );
+}
+
+// ── Aperte, insieme ────────────────────────────────────────────────────────
+
+/**
+ * The two answers, in their final places from the start: only what covers them
+ * goes away. My partner's first, it is the one I do not know.
+ */
+export function RevealedAnswers({
+  question,
+  weave,
+  me,
+  mine,
+  partner,
+  theirs,
+  reactions,
+  onReact,
+  children,
+}: {
   question: string;
   weave: Weave | undefined;
   me: string;
   mine: string;
   partner: string;
   theirs: string;
-  reactions?: ReactionsDTO | undefined;
-  onReact?: ((kind: ReactionKind | null) => void) | undefined;
+  reactions: ReactionsDTO | undefined;
+  onReact: (kind: ReactionKind | null) => void;
+  /** What ends the evening. */
+  children: ReactNode;
 }) {
-  const o = useRef(new Animated.Value(0)).current;
-  const reduce = useReducedMotion();
-  useEffect(() => {
-    Animated.timing(o, { toValue: 1, duration: 400, useNativeDriver: true }).start();
-  }, [o]);
+  const still = useReducedMotion();
+  // Opened a moment ago, or read again: then all of it is simply there.
+  const since = useRef(still ? null : revealing()).current;
+  const at = (ms: number) => (since === null ? null : Math.max(0, ms - since));
   return (
-    <Animated.View
-      style={{
-        opacity: o,
-        transform: reduce
-          ? []
-          : [{ translateY: o.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
-      }}
-    >
-      <Text style={styles.revealTitle}>I vostri fili si incrociano</Text>
-      <View style={styles.revealHeart}>
-        {props.weave ? <Cuore weave={props.weave} width={REVEAL_HEART} live /> : null}
-      </View>
-      <Text accessibilityRole="header" style={styles.revealQuestion}>
-        {props.question}
+    <>
+      <Text accessibilityRole="header" style={styles.bigTitle}>
+        {'I vostri fili\nsi incrociano'}
       </Text>
-      <AnswerCard name={props.me} me text={props.mine} />
-      <ReactionNote partner={props.partner} kind={props.reactions?.partner ?? null} />
-      <AnswerCard name={props.partner} me={false} text={props.theirs} />
-      {props.onReact ? (
-        <ReactionBar
-          partner={props.partner}
-          mine={props.reactions?.mine ?? null}
-          onReact={props.onReact}
+      <View style={{ marginTop: 12 }}>
+        <WovenHeart weave={weave} width={REVEAL_HEART} />
+      </View>
+      <Asked question={question} />
+      <AnswerCard name={partner} me={false} text={theirs} opens={at(REVEAL.theirs)} />
+      <Arrives delay={at(REVEAL.after)} rise={0} duration={OPENS_MS}>
+        <ReactionBar partner={partner} mine={reactions?.mine ?? null} onReact={onReact} />
+      </Arrives>
+      <Arrives delay={at(REVEAL.mine)} duration={OPENS_MS}>
+        <AnswerCard name={me} me text={mine} />
+        <ReactionNote
+          line={partnerReactionLine(partner, reactions?.partner ?? null)}
+          kind={reactions?.partner ?? null}
         />
-      ) : null}
-    </Animated.View>
+      </Arrives>
+      <Arrives delay={at(REVEAL.after)} duration={OPENS_MS}>
+        {children}
+      </Arrives>
+    </>
   );
 }
 
-const REVEAL_HEART = 190;
+/** `opens`: the ms before its stripes go away; null: it is open. */
+export function AnswerCard({
+  name,
+  me,
+  text,
+  opens = null,
+}: {
+  name: string;
+  me: boolean;
+  text: string;
+  opens?: number | null;
+}) {
+  const { t, here } = useArrival(opens, { duration: OPENS_MS });
+  return (
+    <View style={[CARD, styles.card]}>
+      <View style={styles.cardHead}>
+        <Avatar name={name} who={me ? 'me' : 'partner'} />
+        <Text style={styles.name}>{name}</Text>
+      </View>
+      <View>
+        <Animated.Text style={[styles.answer, { opacity: t }]}>{`«${text}»`}</Animated.Text>
+        {here ? null : (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.lifting,
+              { opacity: t.interpolate({ inputRange: [0, 0.7], outputRange: [1, 0] }) },
+            ]}
+          >
+            <Stripes />
+          </Animated.View>
+        )}
+      </View>
+    </View>
+  );
+}
 
 const REACTION_ICON = { CUORE: Heart, ANCHIO: HandHeart, SORRISO: Smiley, GRAZIE: Quotes } as const;
 
-/** « Marco ha reagito: Anch'io », under my answer. */
-export function ReactionNote({ partner, kind }: { partner: string; kind: ReactionKind | null }) {
-  const line = partnerReactionLine(partner, kind);
+/** « Marco ha reagito: Anch'io », under the answer it is about. */
+export function ReactionNote({ line, kind }: { line: string | null; kind: ReactionKind | null }) {
   if (!line || !kind) return null;
   const I = REACTION_ICON[kind];
   return (
@@ -204,7 +363,7 @@ export function ReactionNote({ partner, kind }: { partner: string; kind: Reactio
 }
 
 /** My reaction to the partner's answer: one of four, tap again to take it back. */
-export function ReactionBar({
+function ReactionBar({
   partner,
   mine,
   onReact,
@@ -221,17 +380,13 @@ export function ReactionBar({
           const on = mine === r.kind;
           const I = REACTION_ICON[r.kind];
           return (
-            <Pressable
+            <Press
               key={r.kind}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               accessibilityLabel={on ? `${r.label}, scelta. Tocca per toglierla` : r.label}
               onPress={() => onReact(nextReaction(mine, r.kind))}
-              style={({ pressed }) => [
-                styles.reactChip,
-                on && styles.reactChipOn,
-                pressed && !on && { backgroundColor: 'rgba(196,102,59,.08)' },
-              ]}
+              style={[styles.reactChip, on && styles.reactChipOn]}
             >
               <I
                 size={16}
@@ -239,7 +394,7 @@ export function ReactionBar({
                 weight={on ? 'fill' : 'regular'}
               />
               <Text style={[styles.reactText, on && { color: colors.cream }]}>{r.label}</Text>
-            </Pressable>
+            </Press>
           );
         })}
       </View>
@@ -247,139 +402,83 @@ export function ReactionBar({
   );
 }
 
-/** Both reactions of a past day, read only. */
-export function PastReactions({
-  me,
-  partner,
-  reactions,
-}: {
-  me: string;
-  partner: string;
-  reactions: ReactionsDTO | undefined;
-}) {
-  if (!reactions || (!reactions.mine && !reactions.partner)) return null;
-  return (
-    <View style={{ marginTop: 10, gap: 6 }}>
-      {reactions.partner ? <ReactionNote partner={partner} kind={reactions.partner} /> : null}
-      {reactions.mine ? (
-        <View style={styles.note}>
-          <Text style={styles.noteText}>{`${me}: «${reactionLabel(reactions.mine)}»`}</Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-export function AnswerCard({ name, me, text }: { name: string; me: boolean; text: string }) {
-  return (
-    <View style={[CARD, styles.answerCard, { marginTop: me ? 14 : 10 }]}>
-      <View style={styles.answerHead}>
-        <Dot letter={name} me={me} />
-        <Text style={styles.answerName}>{name}</Text>
-      </View>
-      <Text style={[styles.answerText, { fontSize: 21 }]}>{`«${text}»`}</Text>
-    </View>
-  );
-}
-
-export function ConfirmSeal({
-  open,
-  onCancel,
-  onConfirm,
-  busy,
-}: {
-  open: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-  busy: boolean;
-}) {
-  const insets = useSafeAreaInsets();
-  const animation = useSheetAnimation();
-  return (
-    <Modal visible={open} transparent animationType={animation} onRequestClose={onCancel}>
-      <Pressable
-        style={styles.scrim}
-        onPress={onCancel}
-        accessibilityRole="button"
-        accessibilityLabel="Chiudi"
-      />
-      <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]}>
-        <View style={styles.grabber} />
-        <View style={styles.sheetHead}>
-          <Text style={styles.sheetTitle}>Sigilliamo la risposta?</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Chiudi"
-            onPress={onCancel}
-            style={styles.close}
-          >
-            <X size={20} color={colors.soft} />
-          </Pressable>
-        </View>
-        <Text style={styles.sheetSub}>
-          Una volta salvata, resta sigillata: non potrai più modificarla.
-        </Text>
-        <PrimaryButton
-          label="Sigilla la mia risposta"
-          busy={busy}
-          onPress={onConfirm}
-          style={{ marginTop: 18 }}
-        />
-        <TextButton label="Rileggo ancora" onPress={onCancel} style={{ marginTop: 4 }} />
-      </View>
-    </Modal>
-  );
-}
-
-export const domandaStyles = StyleSheet.create({
-  card: CARD,
-});
+const CARD_PAD = 16;
 
 const styles = StyleSheet.create({
-  hero: {
-    marginTop: 16,
-    paddingTop: 22,
-    paddingHorizontal: 22,
-    paddingBottom: 20,
-    borderRadius: 28,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: 'rgba(201,168,106,.4)',
-    alignItems: 'center',
-    shadowColor: colors.ink,
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 1,
-  },
-  heroArch: {
-    width: 64,
-    height: 42,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+  notYet: { marginTop: 40, marginBottom: 12, alignItems: 'center' },
+  arch: {
+    width: 92,
+    height: 66,
+    borderTopLeftRadius: 46,
+    borderTopRightRadius: 46,
     backgroundColor: colors.rose,
     alignItems: 'center',
     justifyContent: 'flex-end',
-    paddingBottom: 7,
+    paddingBottom: 12,
   },
-  heroLine: { width: 132, height: 1, backgroundColor: 'rgba(201,168,106,.6)' },
-  heroText: {
-    marginTop: 18,
-    textAlign: 'center',
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 30,
-    lineHeight: 37,
-    color: colors.bordeaux,
+  ground: { width: 180, height: 1, backgroundColor: 'rgba(201,168,106,.6)' },
+  bigTitle: { ...type.page, marginTop: 14, textAlign: 'center', color: colors.bordeaux },
+  under: { ...type.body, marginTop: 8, textAlign: 'center', color: colors.inkSoft },
+  field: {
+    marginTop: 16,
+    minHeight: 140,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: colors.white,
+    borderWidth: 1.5,
+    borderColor: 'rgba(201,168,106,.55)',
   },
-  heroFooter: {
-    marginTop: 14,
-    textAlign: 'center',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.soft,
+  fieldFocus: { borderColor: colors.terracotta },
+  fieldFills: { minHeight: 72, flexGrow: 1 },
+  grows: { flexGrow: 1 },
+  within: { position: 'absolute', top: 14, left: 16, right: 16, bottom: 14 },
+  input: {
+    ...type.lead,
+    flexGrow: 1,
+    padding: 0,
+    color: colors.ink,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}),
   },
-  answerCard: { marginTop: 14, padding: 16 },
+  inputFills: { flexShrink: 1, flexBasis: 0 },
+  asked: { ...type.quoteBig, marginTop: 20, textAlign: 'center', color: colors.ink },
+  card: { marginTop: 14, padding: CARD_PAD },
+  // Nothing in it yet: a place kept, without weight nor reproach.
+  kept: {
+    backgroundColor: 'transparent',
+    borderStyle: 'dashed',
+    borderColor: 'rgba(201,168,106,.8)',
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  name: { ...type.textBold, flexShrink: 1, color: colors.ink },
+  sealed: { ...type.meta, color: colors.soft },
+  veilLine: { ...type.text, color: colors.soft },
+  answer: { ...type.quote, marginTop: 10, color: colors.ink },
+  veil: { marginTop: 12, height: 76, borderRadius: 16, overflow: 'hidden' },
+  // Over the words, from under the name to the edges of the card.
+  lifting: {
+    position: 'absolute',
+    top: 6,
+    left: -CARD_PAD,
+    right: -CARD_PAD,
+    bottom: -CARD_PAD,
+    borderBottomLeftRadius: 19,
+    borderBottomRightRadius: 19,
+    overflow: 'hidden',
+  },
+  lockPlace: { height: '100%', maxHeight: 140, alignItems: 'center', justifyContent: 'center' },
+  lock: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: 'rgba(201,168,106,.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   note: {
     marginTop: 8,
     alignSelf: 'flex-start',
@@ -388,108 +487,24 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 6,
     paddingHorizontal: 12,
-    borderRadius: 14,
-    backgroundColor: 'rgba(233,195,192,.35)',
+    borderRadius: 16,
+    backgroundColor: colors.blush,
   },
-  noteText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.bordeaux },
+  noteText: { ...type.smallStrong, flexShrink: 1, color: colors.bordeaux },
   reactWrap: { marginTop: 12 },
-  reactLabel: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.soft },
+  reactLabel: { ...type.text, color: colors.soft },
   reactRow: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   reactChip: {
-    minHeight: 44,
+    minHeight: TOUCH,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 14,
-    borderRadius: 22,
+    borderRadius: TOUCH / 2,
     borderWidth: 1,
     borderColor: 'rgba(110,36,52,.3)',
     backgroundColor: colors.white,
   },
   reactChipOn: { backgroundColor: colors.bordeaux, borderColor: colors.bordeaux },
-  reactText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.bordeaux },
-  answerHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  answerName: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.ink },
-  sealed: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: colors.soft },
-  count: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: colors.soft },
-  answerText: {
-    marginTop: 10,
-    fontFamily: 'CormorantGaramond_500Medium_Italic',
-    fontSize: 20,
-    lineHeight: 27,
-    color: colors.ink,
-  },
-  veil: {
-    marginTop: 12,
-    borderRadius: 16,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  lock: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: 'rgba(201,168,106,.6)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  lockText: {
-    marginTop: 12,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.ink,
-  },
-  revealTitle: {
-    marginTop: 24,
-    textAlign: 'center',
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 30,
-    lineHeight: 33,
-    color: colors.bordeaux,
-  },
-  // Its height is kept from the start: the answers below never jump.
-  revealHeart: { marginTop: 14, height: 178, alignItems: 'center' },
-  revealQuestion: {
-    marginTop: 14,
-    textAlign: 'center',
-    fontFamily: 'CormorantGaramond_500Medium_Italic',
-    fontSize: 22,
-    lineHeight: 28,
-    color: colors.ink,
-  },
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(43,33,30,.34)' },
-  // On a tablet, the sheet keeps a phone's width, in the middle.
-  sheet: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    marginTop: 'auto',
-    paddingTop: 10,
-    paddingHorizontal: 20,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    backgroundColor: colors.cream,
-  },
-  grabber: {
-    width: 36,
-    height: 5,
-    alignSelf: 'center',
-    marginBottom: 8,
-    borderRadius: 3,
-    backgroundColor: 'rgba(107,94,87,.3)',
-  },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sheetTitle: { fontFamily: 'CormorantGaramond_600SemiBold', fontSize: 28, color: colors.bordeaux },
-  sheetSub: { fontFamily: 'Nunito_400Regular', fontSize: 14, lineHeight: 20, color: colors.soft },
-  close: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  reactText: { ...type.textBold, color: colors.bordeaux },
 });

@@ -1,8 +1,10 @@
 // Après « Iniziamo » : un écran de passage qui annonce la première question.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Arch, H1, Lead } from '../../components/ui';
+import { archFor } from '../../lib/arch';
 import { eNome } from '../../lib/italian';
 import { prefs } from '../../lib/storage';
 import { useCouple, useSession } from '../../state/session';
@@ -27,7 +29,13 @@ export function welcomeCopy(o: {
   };
 }
 
+/** Margins; then the words, which grow with the phone's text. */
+const AROUND = 120;
+const WORDS = 230;
+
 export default function Benvenuti() {
+  const insets = useSafeAreaInsets();
+  const { height, fontScale } = useWindowDimensions();
   const { me } = useSession();
   const couple = useCouple().data;
   const [partnerName, setPartnerName] = useState('');
@@ -46,28 +54,24 @@ export default function Benvenuti() {
     nowHHMM: hhmm,
   });
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityHint="Apre Oggi"
-      onPress={() => router.replace('/(tabs)/oggi')}
-      style={styles.root}
-    >
-      <Arch width={168} height={196} />
-      <H1 center style={{ marginTop: 26, fontSize: 36, lineHeight: 39 }}>
-        {title}
-      </H1>
-      <Lead center>{line}</Lead>
-    </Pressable>
+    <ScrollView style={styles.page} contentContainerStyle={{ flexGrow: 1 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Apre Oggi"
+        onPress={() => router.replace('/(tabs)/oggi')}
+        style={[styles.root, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 96 }]}
+      >
+        <Arch {...archFor(height - insets.top - insets.bottom - AROUND - WORDS * fontScale, 204)} />
+        <H1 center style={{ marginTop: 26 }}>
+          {title}
+        </H1>
+        <Lead center>{line}</Lead>
+      </Pressable>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 32,
-    paddingBottom: 140,
-    backgroundColor: colors.cream,
-  },
+  page: { flex: 1, backgroundColor: colors.cream },
+  root: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
 });

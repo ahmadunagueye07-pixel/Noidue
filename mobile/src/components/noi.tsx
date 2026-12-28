@@ -1,7 +1,16 @@
-// Cartes de l'écran Noi (maquette « La météo à deux et les projets d'une vie ») :
-// en-tête, météo à deux, semaine, projets, cartes pratiques.
-import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+// Cartes de l'écran Noi : les deux visages et leur histoire, la météo de chacun
+// et le ciel qu'elles font ensemble, la semaine, les projets, les cartes
+// pratiques. Une chose à la fois : le reste s'ouvre d'un toucher.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Animated,
+  LayoutAnimation,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Icon } from 'phosphor-react-native';
 import type {
@@ -21,15 +30,21 @@ import {
   fundLine,
   fundPct,
   hasFund,
+  moodRow,
+  nextStepLine,
   ownerBadge,
   skyView,
+  weekHint,
   weekLetter,
   type CycleView,
   type OwnerTone,
   type Progress,
   type StoryNumber,
 } from '../lib/noi';
-import { colors } from '../theme/colors';
+import { colors, TOUCH } from '../theme/colors';
+import { font, type } from '../theme/type';
+import { Avatar, type Who } from './avatar';
+import { RoundButton } from './header';
 import {
   AirplaneTilt,
   BabyCarriage,
@@ -40,26 +55,26 @@ import {
   CloudSun,
   Coins,
   Drop,
-  Feather,
   GearSix,
   GraduationCap,
-  Heart,
   HouseLine,
   LockSimple,
   PencilSimple,
   PiggyBank,
   Plant,
   Plus,
-  PuzzlePiece,
   Sparkle,
   Users,
 } from './icons';
-import { FaceImage, useProfilePhoto, type Who } from './avatar';
-import { MOOD_ICON, SKY_ICON } from './oggi';
 import { useReducedMotion } from './motion';
-import { Monogram, TextButton } from './ui';
+import { GestureTiles, MOOD_ICON, SKY_ICON } from './oggi';
+import { Press } from './press';
+import { PrimaryButton, TextButton } from './ui';
 
-const GOLD = 'rgba(201,168,106,.55)';
+/** Page margin 20, a card's padding 16 and its edge, on each side. */
+const CARD_EDGES = 74;
+const RULE = 'rgba(201,168,106,.4)';
+const PRESSED = { backgroundColor: 'rgba(110,36,52,.05)' } as const;
 const SHADOW = {
   shadowColor: colors.ink,
   shadowOpacity: 0.06,
@@ -94,30 +109,50 @@ function useFadeIn(k: string) {
   return o;
 }
 
+/** What opens or folds in place slides, unless the phone asks for less movement. */
+export function useFold() {
+  const still = useReducedMotion();
+  return () => {
+    if (!still) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+  };
+}
+
+/** A caret that turns over when what is under it opens. */
+function Caret({ open }: { open: boolean }) {
+  const rot = useRef(new Animated.Value(open ? 1 : 0)).current;
+  const still = useReducedMotion();
+  useEffect(() => {
+    Animated.timing(rot, {
+      toValue: open ? 1 : 0,
+      duration: still ? 0 : 240,
+      useNativeDriver: true,
+    }).start();
+  }, [open, rot, still]);
+  const rotate = rot.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
+  return (
+    <Animated.View style={{ transform: [{ rotate }] }}>
+      <CaretDown size={18} color={colors.bordeaux} />
+    </Animated.View>
+  );
+}
+
 // ── En-tête ────────────────────────────────────────────────────────────────
 
 /** The way to Impostazioni, top right; also while the partner is awaited. */
 export function SettingsGear({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Impostazioni"
-      onPress={onPress}
-      style={({ pressed }) => [st.gear, pressed && { backgroundColor: 'rgba(110,36,52,.06)' }]}
-    >
-      <GearSix size={22} color={colors.bordeaux} />
-    </Pressable>
-  );
+  return <RoundButton icon={GearSix} label="Impostazioni" onPress={onPress} />;
 }
 
 export function NoiHeader({
-  names,
+  me,
+  partner,
   line,
   numbers,
   onStory,
   onSettings,
 }: {
-  names: string;
+  me: string;
+  partner: string;
   line: string | null;
   /** Days, evenings, flame; empty on the first days. */
   numbers: StoryNumber[];
@@ -125,25 +160,29 @@ export function NoiHeader({
   onSettings: () => void;
 }) {
   return (
-    <View style={st.header}>
-      <SettingsGear onPress={onSettings} />
-      <Monogram width={64} />
-      <View style={st.goldRule} />
+    <View>
+      <View style={st.top}>
+        <View style={st.faces}>
+          <Avatar name={me} who="me" size={60} style={st.face} />
+          <Avatar name={partner} who="partner" size={60} style={[st.face, st.second]} />
+        </View>
+        <SettingsGear onPress={onSettings} />
+      </View>
       <Text style={st.names} accessibilityRole="header">
-        {names}
+        {`${me} & ${partner}`}
       </Text>
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityHint="Modifica la vostra storia"
         onPress={onStory}
         style={st.storyBtn}
       >
-        {line ? (
-          <Text style={st.story}>{line}</Text>
-        ) : (
-          <Text style={st.storyAdd}>Aggiungete la data del vostro inizio</Text>
-        )}
-      </Pressable>
+        <Text style={line ? st.story : st.storyAdd}>
+          {/* The dot stays with what it follows, never first on a line. */}
+          {line?.replace(' · ', '\u00a0· ') ?? 'Aggiungete la data del vostro inizio'}
+        </Text>
+        <PencilSimple size={15} color={line ? colors.soft : colors.bordeaux} />
+      </Press>
       {numbers.length ? (
         <View
           accessible
@@ -153,7 +192,8 @@ export function NoiHeader({
           {numbers.map((x, i) => (
             <View key={x.label} style={[st.number, i > 0 && st.numberRule]}>
               <Text style={st.numberValue}>{x.n}</Text>
-              <Text style={st.numberLabel}>{x.label}</Text>
+              {/* Two short lines each, the same on every phone. */}
+              <Text style={st.numberLabel}>{x.label.replace(' ', '\n')}</Text>
             </View>
           ))}
         </View>
@@ -164,91 +204,83 @@ export function NoiHeader({
 
 // ── Meteo di noi ───────────────────────────────────────────────────────────
 
-function Avatar({ name, bg, who }: { name: string; bg: string; who: Who }) {
-  const photo = useProfilePhoto(who);
-  return (
-    <View style={[st.avatar, { backgroundColor: bg }]}>
-      <Text style={st.avatarText}>{(name.charAt(0) || '·').toUpperCase()}</Text>
-      <FaceImage photo={photo} />
+/** One of the two and their weather of today. Mine opens the choice again. */
+function MoodRow({
+  name,
+  who,
+  mood,
+  open,
+  lined,
+  onPress,
+}: {
+  name: string;
+  who: Who;
+  mood: Mood | null;
+  open?: boolean;
+  /** Keep the caret's room: the two moods line up, one above the other. */
+  lined?: boolean;
+  onPress?: () => void;
+}) {
+  const { text, a11y } = moodRow(name, mood);
+  const I = mood ? MOOD_ICON[mood] : null;
+  const inside = (
+    <>
+      <Avatar name={name} who={who} size={36} />
+      {/* A long name in large text: the mood goes under it, never through it. */}
+      <View style={st.personWords}>
+        <Text style={st.personName}>{name}</Text>
+        <View style={st.personSky}>
+          {I ? <I size={20} color={colors.bordeaux} /> : null}
+          <Text style={[st.personMood, !mood && st.personWaits]}>{text}</Text>
+        </View>
+      </View>
+      {onPress ? <Caret open={!!open} /> : lined ? <View style={st.caret} /> : null}
+    </>
+  );
+  return onPress ? (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      accessibilityHint="Cambia il tuo meteo"
+      accessibilityState={{ expanded: !!open }}
+      onPress={onPress}
+      style={st.person}
+    >
+      {inside}
+    </Press>
+  ) : (
+    <View accessible accessibilityLabel={a11y} style={st.person}>
+      {inside}
     </View>
   );
 }
 
-function MoodPills({
-  value,
-  onPick,
-  partnerOf,
-}: {
-  value: Mood | null;
-  onPick?: (m: Mood) => void;
-  /** Read-only row: chosen by this person on their phone. */
-  partnerOf?: string;
-}) {
-  const readOnly = partnerOf !== undefined;
-  // On the narrowest phones « Piovoso » and « Tempestoso » would touch.
-  const small = useWindowDimensions().width < 350;
+/** The five words side by side, with their gaps, at the phone's usual text size. */
+const FIVE_MOODS = 275;
+
+/** The five weathers, to choose mine: on one line where they fit, else three and two. */
+function MoodPills({ value, onPick }: { value: Mood | null; onPick: (m: Mood) => void }) {
+  const { width, fontScale } = useWindowDimensions();
+  const oneLine = FIVE_MOODS * fontScale <= Math.min(width, 640) - CARD_EDGES;
   return (
-    <View
-      style={st.pills}
-      {...(readOnly
-        ? {
-            accessible: true,
-            accessibilityLabel: `Meteo di ${partnerOf}: ${value ? MOOD_LABEL[value] : 'non ancora'}`,
-          }
-        : {})}
-    >
+    <View style={st.pills}>
       {MOODS.map((m) => {
         const on = value === m;
         const I = MOOD_ICON[m];
-        const circle = readOnly
-          ? on
-            ? { backgroundColor: colors.bordeaux, borderColor: colors.bordeaux }
-            : {
-                backgroundColor: 'rgba(255,255,255,.45)',
-                borderColor: 'rgba(201,168,106,.6)',
-                borderStyle: 'dashed' as const,
-              }
-          : on
-            ? { backgroundColor: colors.terracotta, borderColor: colors.terracotta }
-            : { backgroundColor: colors.white, borderColor: GOLD };
-        const label = (
-          <>
-            <View style={[st.pill, circle]}>
-              <I
-                size={22}
-                color={on ? colors.cream : colors.bordeaux}
-                style={{ opacity: readOnly && !on ? 0.4 : 1 }}
-              />
-            </View>
-            <Text
-              numberOfLines={1}
-              style={[
-                st.pillText,
-                small && { fontSize: 10 },
-                on
-                  ? { fontFamily: 'Nunito_800ExtraBold', color: colors.bordeaux }
-                  : { fontFamily: readOnly ? 'Nunito_600SemiBold' : 'Nunito_700Bold' },
-              ]}
-            >
-              {MOOD_LABEL[m]}
-            </Text>
-          </>
-        );
-        return readOnly ? (
-          <View key={m} style={st.pillCell}>
-            {label}
-          </View>
-        ) : (
-          <Pressable
+        return (
+          <Press
             key={m}
             accessibilityRole="button"
             accessibilityLabel={MOOD_LABEL[m]}
             accessibilityState={{ selected: on }}
-            onPress={() => onPick?.(m)}
-            style={({ pressed }) => [st.pillCell, pressed && { opacity: 0.8 }]}
+            onPress={() => onPick(m)}
+            style={[st.pillCell, !oneLine && { width: '31%' }]}
           >
-            {label}
-          </Pressable>
+            <View style={[st.pill, on && st.pillOn]}>
+              <I size={24} color={on ? colors.cream : colors.bordeaux} />
+            </View>
+            <Text style={[st.pillText, on && st.pillTextOn]}>{MOOD_LABEL[m]}</Text>
+          </Press>
         );
       })}
     </View>
@@ -257,141 +289,28 @@ function MoodPills({
 
 function Gestures({
   partner,
-  hero,
-  onTiPenso,
-  onGame,
-  onSweet,
+  both,
+  ...on
 }: {
   partner: string;
-  hero: boolean;
+  /** The two of you are low: a word about it, before anything else. */
+  both: boolean;
   onTiPenso: () => void;
   onGame: () => void;
   onSweet: () => void;
 }) {
-  const items: { label: string; icon: Icon; onPress: () => void }[] = [
-    { label: 'Ti penso', icon: Heart, onPress: onTiPenso },
-    { label: 'Un gioco dolce', icon: PuzzlePiece, onPress: onGame },
-    { label: 'Una domanda dolce', icon: Feather, onPress: onSweet },
-  ];
-  if (hero)
-    return (
-      <View
-        style={[st.gestureBox, { marginTop: 12, padding: 16, borderColor: 'rgba(201,168,106,.5)' }]}
-      >
-        <Text style={st.gestureHero}>{`Un piccolo gesto per ${partner}:`}</Text>
+  const { width } = useWindowDimensions();
+  return (
+    <View>
+      <Text style={st.gestureTitle}>{`Un gesto per ${partner}`}</Text>
+      {both ? (
         <Text style={st.gestureSub}>
           Oggi è una giornata così, per voi due. Basta poco, e niente fretta.
         </Text>
-        <View style={{ marginTop: 12, gap: 8 }}>
-          {items.map(({ label, icon: I, onPress }) => (
-            <Pressable
-              key={label}
-              accessibilityRole="button"
-              onPress={onPress}
-              style={({ pressed }) => [st.gestureWide, pressed && { opacity: 0.85 }]}
-            >
-              <I size={20} color={colors.bordeaux} />
-              <Text style={st.gestureWideText}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
-    );
-  return (
-    <View style={[st.gestureBox, { marginTop: 12, padding: 14 }]}>
-      <Text style={st.gestureTitle}>{`Un piccolo gesto per ${partner}:`}</Text>
-      <View style={st.gestureRow}>
-        {items.map(({ label, icon: I, onPress }) => (
-          <Pressable
-            key={label}
-            accessibilityRole="button"
-            onPress={onPress}
-            style={({ pressed }) => [st.gestureTile, pressed && { opacity: 0.85 }]}
-          >
-            <I size={20} color={colors.bordeaux} />
-            <Text style={st.gestureTileText}>{label}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-function WeekStrip({
-  week,
-  selected,
-  onSelect,
-  me,
-  partner,
-}: {
-  week: WeekDay[];
-  selected: string;
-  onSelect: (day: string) => void;
-  me: string;
-  partner: string;
-}) {
-  const todayIndex = week.findIndex((w) => w.isToday);
-  const chosen = week.find((w) => w.day === selected) ?? week[todayIndex] ?? week[0];
-  const detail = chosen ? dayDetail(chosen, me, partner) : null;
-  return (
-    <View style={st.weekBlock}>
-      <Text style={st.labelSoft}>La vostra settimana</Text>
-      <View style={st.weekRow}>
-        {week.map((w, i) => {
-          const future = todayIndex >= 0 && i > todayIndex;
-          const on = w.day === chosen?.day;
-          const I = w.sky ? SKY_ICON[w.sky.icona] : null;
-          const title = dayDetail(w, me, partner).title;
-          return (
-            <Pressable
-              key={w.day}
-              disabled={future}
-              accessibilityRole="button"
-              accessibilityLabel={title}
-              accessibilityState={{ selected: on, disabled: future }}
-              onPress={() => onSelect(w.day)}
-              style={st.weekCell}
-            >
-              <View style={[st.todayRing, w.isToday && { borderColor: colors.gold }]}>
-                <View
-                  style={[
-                    st.weekDot,
-                    future
-                      ? {
-                          backgroundColor: 'transparent',
-                          borderStyle: 'dashed',
-                          borderColor: 'rgba(201,168,106,.6)',
-                        }
-                      : on
-                        ? { backgroundColor: colors.white, borderColor: colors.gold }
-                        : {
-                            backgroundColor: 'rgba(255,255,255,.55)',
-                            borderColor: 'rgba(201,168,106,.3)',
-                          },
-                  ]}
-                >
-                  {I ? <I size={18} color={colors.bordeaux} /> : null}
-                </View>
-              </View>
-              <Text
-                style={[
-                  st.weekLetter,
-                  on && { fontFamily: 'Nunito_800ExtraBold', color: colors.bordeaux },
-                ]}
-              >
-                {weekLetter(w.label)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {detail ? (
-        <View style={st.dayBox} accessibilityLiveRegion="polite">
-          <Text style={st.dayTitle}>{detail.title}</Text>
-          <Text style={st.dayLine}>{detail.line}</Text>
-          <Text style={st.daySky}>{detail.sky}</Text>
-        </View>
       ) : null}
+      <View style={{ marginTop: 10 }}>
+        <GestureTiles room={Math.min(width, 640) - CARD_EDGES} {...on} />
+      </View>
     </View>
   );
 }
@@ -402,8 +321,6 @@ export function MeteoNoi({
   partner,
   gestures,
   justPicked,
-  selectedDay,
-  onSelectDay,
   onPick,
   onTiPenso,
   onGame,
@@ -415,8 +332,6 @@ export function MeteoNoi({
   gestures: 'hero' | 'normal' | null;
   /** I just chose my weather: say the partner will see it. */
   justPicked: boolean;
-  selectedDay: string;
-  onSelectDay: (day: string) => void;
   onPick: (m: Mood) => void;
   onTiPenso: () => void;
   onGame: () => void;
@@ -424,8 +339,17 @@ export function MeteoNoi({
 }) {
   const sky = skyView(mood);
   const fade = useFadeIn(sky.title);
+  const fold = useFold();
+  const [changing, setChanging] = useState(false);
+  const mine = mood?.mine ?? null;
   const SkyIcon = SKY_ICON[sky.icon] ?? CloudSun;
+  const skyColor = sky.dim ? colors.soft : colors.bordeaux;
   const g = { partner, onTiPenso, onGame, onSweet };
+  const pick = (m: Mood) => {
+    fold();
+    setChanging(false);
+    onPick(m);
+  };
   return (
     <View style={st.meteoOuter}>
       <View style={st.meteo}>
@@ -439,38 +363,53 @@ export function MeteoNoi({
           </Defs>
           <Rect x="0" y="0" width="100" height="100" fill="url(#noiMeteo)" />
         </Svg>
-        <Text style={st.labelBordeaux}>Meteo di noi</Text>
-        {gestures === 'hero' ? <Gestures {...g} hero /> : null}
-
-        <View style={{ marginTop: 14 }}>
-          <View style={st.personRow}>
-            <Avatar name={me} bg={colors.terracottaText} who="me" />
-            <Text style={st.personName}>{me}</Text>
+        <Text accessibilityRole="header" style={st.cardName}>
+          Meteo di noi
+        </Text>
+        {gestures === 'hero' ? (
+          <View style={{ marginTop: 10, marginBottom: 6 }}>
+            <Gestures {...g} both />
           </View>
-          {!mood?.mine ? <Text style={st.askMood}>Come stai, oggi?</Text> : null}
-          <MoodPills value={mood?.mine ?? null} onPick={onPick} />
-        </View>
+        ) : null}
 
-        <View style={{ marginTop: 8 }}>
-          <View style={st.personRow}>
-            <Avatar name={partner} bg={colors.bordeaux} who="partner" />
-            <Text style={[st.personName, { flex: 1 }]}>{partner}</Text>
-            <Text style={st.chosenBy}>{`Lo sceglie ${partner}`}</Text>
-          </View>
-          <MoodPills value={mood?.partner ?? null} partnerOf={partner} />
+        <View style={{ marginTop: 6 }}>
+          {mine ? (
+            <MoodRow
+              name={me}
+              who="me"
+              mood={mine}
+              open={changing}
+              onPress={() => {
+                fold();
+                setChanging(!changing);
+              }}
+            />
+          ) : (
+            <View style={st.person}>
+              <Avatar name={me} who="me" size={36} />
+              <Text style={st.askMood}>Come stai, oggi?</Text>
+            </View>
+          )}
+          {!mine || changing ? <MoodPills value={mine} onPick={pick} /> : null}
+          {justPicked && mine && !changing ? (
+            <View accessibilityLiveRegion="polite" style={st.notified}>
+              <Check size={16} color={colors.sage} weight="bold" />
+              <Text style={st.notifiedText}>{`${partner} lo vedrà nel vostro cielo.`}</Text>
+            </View>
+          ) : null}
         </View>
+        <View style={st.rule} />
+        <MoodRow name={partner} who="partner" mood={mood?.partner ?? null} lined={!!mine} />
 
+        <View style={[st.rule, { marginTop: 4 }]} />
         <View style={st.skyRow}>
           <View style={st.skyArch}>
-            <SkyIcon size={38} color={colors.bordeaux} style={{ opacity: sky.dim ? 0.38 : 1 }} />
+            <SkyIcon size={38} color={skyColor} />
           </View>
           <View style={{ flex: 1 }}>
             <Animated.Text
               accessibilityLiveRegion="polite"
-              style={[
-                st.skyTitle,
-                { opacity: fade, color: sky.dim ? colors.soft : colors.bordeaux },
-              ]}
+              style={[st.skyTitle, { opacity: fade, color: skyColor }]}
             >
               {sky.title}
             </Animated.Text>
@@ -478,25 +417,93 @@ export function MeteoNoi({
           </View>
         </View>
 
-        {justPicked && mood?.mine ? (
-          <View style={st.notified}>
-            <Check size={16} color={colors.sage} weight="bold" />
-            <Text style={st.notifiedText}>{`${partner} lo vedrà nel vostro cielo.`}</Text>
-          </View>
-        ) : null}
-
-        {gestures === 'normal' ? <Gestures {...g} hero={false} /> : null}
-
-        {mood?.week.length ? (
-          <WeekStrip
-            week={mood.week}
-            selected={selectedDay}
-            onSelect={onSelectDay}
-            me={me}
-            partner={partner}
-          />
+        {gestures === 'normal' ? (
+          <>
+            <View style={[st.rule, { marginVertical: 14 }]} />
+            <Gestures {...g} both={false} />
+          </>
         ) : null}
       </View>
+    </View>
+  );
+}
+
+/** Seven days, and one of them again when it is touched. */
+export function WeekCard({
+  week,
+  selected,
+  onSelect,
+  me,
+  partner,
+}: {
+  week: WeekDay[];
+  /** The day touched; null: none yet. */
+  selected: string | null;
+  onSelect: (day: string) => void;
+  me: string;
+  partner: string;
+}) {
+  const { width } = useWindowDimensions();
+  const fold = useFold();
+  const cell = Math.min(TOUCH, Math.floor((Math.min(width, 640) - CARD_EDGES) / 7));
+  const todayIndex = week.findIndex((w) => w.isToday);
+  const chosen = week.find((w) => w.day === selected) ?? null;
+  const detail = chosen ? dayDetail(chosen, me, partner) : null;
+  const hint = weekHint(week);
+  return (
+    <View style={st.week}>
+      <Text style={st.wideTitle}>La vostra settimana</Text>
+      <View style={st.weekRow}>
+        {week.map((w, i) => {
+          const future = todayIndex >= 0 && i > todayIndex;
+          const on = w.day === chosen?.day;
+          const I = w.sky ? SKY_ICON[w.sky.icona] : null;
+          return (
+            <Pressable
+              key={w.day}
+              disabled={future}
+              accessibilityRole="button"
+              accessibilityLabel={dayDetail(w, me, partner).title}
+              accessibilityState={{ selected: on, disabled: future }}
+              onPress={() => {
+                fold();
+                onSelect(w.day);
+              }}
+              style={st.weekCell}
+            >
+              <View
+                style={[
+                  st.todayRing,
+                  { width: cell, height: cell, borderRadius: cell / 2 },
+                  w.isToday && { borderColor: colors.gold },
+                ]}
+              >
+                <View
+                  style={[
+                    st.weekDot,
+                    { borderRadius: cell / 2 },
+                    future ? st.weekAhead : on ? st.weekOn : null,
+                  ]}
+                >
+                  {I ? <I size={18} color={on ? colors.cream : colors.bordeaux} /> : null}
+                </View>
+              </View>
+              <Text style={[st.weekLetter, (on || w.isToday) && st.weekLetterOn]}>
+                {weekLetter(w.label)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {detail ? (
+        <View style={st.dayBox} accessibilityLiveRegion="polite">
+          <Text style={st.dayTitle}>{detail.title}</Text>
+          <Text style={st.dayLine}>{detail.line}</Text>
+          <Text style={st.daySky}>{detail.sky}</Text>
+        </View>
+      ) : hint ? (
+        <Text style={st.weekHint}>{hint}</Text>
+      ) : null}
     </View>
   );
 }
@@ -551,51 +558,40 @@ function StepRow({
         accessibilityLabel={`${step.title}, ${owner.label}${step.dueLabel ? `, ${step.dueLabel}` : ''}, ${step.done ? 'fatto' : 'da fare'}`}
         accessibilityHint="Modifica la tappa"
         onPress={onPress}
-        style={({ pressed }) => [st.stepRow, pressed && { opacity: 0.75 }]}
+        style={({ pressed }) => [st.stepRow, pressed && PRESSED]}
       >
-        <View
-          style={[
-            st.stepDot,
-            step.done
-              ? { backgroundColor: colors.sage, borderColor: colors.sage, borderWidth: 1.5 }
-              : current
-                ? { borderColor: colors.terracotta, borderWidth: 2 }
-                : { borderColor: 'rgba(201,168,106,.7)', borderWidth: 1.5 },
-          ]}
-        >
+        <View style={[st.stepDot, step.done ? st.stepDone : current ? st.stepNow : null]}>
           {step.done ? <Check size={14} color={colors.cream} weight="bold" /> : null}
         </View>
-        <Text
-          style={[
-            st.stepTitle,
-            step.done
-              ? { fontFamily: 'Nunito_600SemiBold', color: colors.soft }
-              : current
-                ? { fontFamily: 'Nunito_800ExtraBold' }
-                : null,
-          ]}
-        >
-          {step.title}
-        </Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text
+            style={[
+              st.stepTitle,
+              step.done
+                ? { fontFamily: font.text, color: colors.soft }
+                : current
+                  ? { fontFamily: font.bold }
+                  : null,
+            ]}
+          >
+            {step.title}
+          </Text>
+          {step.dueLabel ? <Text style={st.stepDue}>{step.dueLabel}</Text> : null}
+        </View>
         <View style={[st.badge, { backgroundColor: tone.bg }]}>
           <View style={[st.badgeDot, { backgroundColor: tone.dot }]} />
           <Text style={st.badgeText} numberOfLines={1}>
             {owner.label}
           </Text>
         </View>
-        <Text style={st.stepDue} numberOfLines={2}>
-          {step.dueLabel ?? ''}
-        </Text>
       </Pressable>
       {current ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Segna come fatto: ${step.title}`}
+        <PrimaryButton
+          label="Segna come fatto"
+          a11y={`Segna come fatto: ${step.title}`}
           onPress={onMarkDone}
-          style={({ pressed }) => [st.markBtn, pressed && { opacity: 0.88 }]}
-        >
-          <Text style={st.markText}>Segna come fatto</Text>
-        </Pressable>
+          style={st.markBtn}
+        />
       ) : null}
     </View>
   );
@@ -665,43 +661,25 @@ export function ProjectCard({
   photos?: ReactNode;
 }) {
   const I = PROJECT_ICON[project.type];
-  const rot = useRef(new Animated.Value(open ? 1 : 0)).current;
-  const reduce = useReducedMotion();
-  useEffect(() => {
-    Animated.timing(rot, {
-      toValue: open ? 1 : 0,
-      duration: reduce ? 0 : 300,
-      useNativeDriver: true,
-    }).start();
-  }, [open, rot, reduce]);
+  const next = nextStepLine(project);
   const allDone = progress.total > 0 && progress.current === -1;
   return (
-    <View
-      style={[st.card, { borderColor: open ? 'rgba(201,168,106,.75)' : 'rgba(201,168,106,.35)' }]}
-    >
+    <View style={st.card}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${project.title}. ${countdown ? `${countdown}. ` : ''}${progress.label}`}
+        accessibilityLabel={[project.title, countdown, progress.label, open ? null : next]
+          .filter(Boolean)
+          .join('. ')}
         onPress={onToggle}
-        style={st.cardHead}
+        style={({ pressed }) => [st.cardHead, pressed && PRESSED]}
       >
         <View style={st.cardTop}>
           <View style={st.cardIcon}>
             <I size={20} color={colors.bordeaux} />
           </View>
           <Text style={st.cardTitle}>{project.title}</Text>
-          <Animated.View
-            style={{
-              transform: [
-                {
-                  rotate: rot.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }),
-                },
-              ],
-            }}
-          >
-            <CaretDown size={18} color={colors.bordeaux} />
-          </Animated.View>
+          <Caret open={open} />
         </View>
         <View style={st.cardMeta}>
           {countdown ? (
@@ -712,6 +690,8 @@ export function ProjectCard({
           <Text style={st.progressText}>{progress.label}</Text>
         </View>
         <Bar pct={progress.pct} />
+        {/* Closed, it still says what comes next; open, the steps do. */}
+        {!open && next ? <Text style={st.next}>{next}</Text> : null}
       </Pressable>
 
       {open ? (
@@ -721,13 +701,11 @@ export function ProjectCard({
             <View style={st.empty}>
               <Text style={st.emptyTitle}>Aggiungete la prima tappa insieme</Text>
               <Text style={st.emptySub}>Una tappa alla volta, con calma.</Text>
-              <Pressable
-                accessibilityRole="button"
+              <PrimaryButton
+                label="Aggiungi una tappa"
                 onPress={onAddStep}
-                style={({ pressed }) => [st.emptyBtn, pressed && { opacity: 0.88 }]}
-              >
-                <Text style={st.markText}>Aggiungi una tappa</Text>
-              </Pressable>
+                style={{ marginTop: 14, alignSelf: 'stretch', minHeight: 48 }}
+              />
             </View>
           ) : (
             <View>
@@ -760,7 +738,7 @@ export function ProjectCard({
               accessibilityRole="button"
               accessibilityHint="Aggiungi al fondo"
               onPress={onFund}
-              style={({ pressed }) => [{ paddingVertical: 6 }, pressed && { opacity: 0.75 }]}
+              style={({ pressed }) => [st.fund, pressed && { opacity: 0.75 }]}
             >
               <View style={st.fundRow}>
                 <PiggyBank size={18} color={colors.sage} />
@@ -802,51 +780,6 @@ export function ProjectCard({
   );
 }
 
-/** A section of Noi: its title, and « Aggiungi » while there is room. */
-export function SectionHead({
-  title,
-  addLabel,
-  onAdd,
-}: {
-  title: string;
-  /** What a screen reader says for « Aggiungi ». */
-  addLabel?: string;
-  /** null: nothing to add, or no room left; no button. */
-  onAdd?: (() => void) | null;
-}) {
-  return (
-    <View style={st.sectionHead}>
-      <Text style={st.sectionTitle} accessibilityRole="header">
-        {title}
-      </Text>
-      {onAdd ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={addLabel ?? 'Aggiungi'}
-          onPress={onAdd}
-          style={({ pressed }) => [
-            st.addBtn,
-            pressed && { backgroundColor: 'rgba(110,36,52,.06)' },
-          ]}
-        >
-          <Plus size={18} color={colors.bordeaux} />
-          <Text style={st.addText}>Aggiungi</Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
-export function ProjectsHeader({ onAdd, canAdd }: { onAdd: () => void; canAdd: boolean }) {
-  return (
-    <SectionHead
-      title="I vostri progetti"
-      addLabel="Aggiungi un progetto"
-      onAdd={canAdd ? onAdd : null}
-    />
-  );
-}
-
 // ── Cartes pratiques ───────────────────────────────────────────────────────
 
 /** The savings of all the projects together, under them. */
@@ -881,7 +814,7 @@ export function CycleCard({
   return (
     <View style={[st.wide, { marginTop: 12 }]}>
       <View style={[st.wideIcon, { backgroundColor: 'rgba(126,143,110,.17)' }]}>
-        <Drop size={22} color={colors.sage} />
+        <Drop size={22} color={colors.bordeaux} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Pressable
@@ -908,306 +841,172 @@ export function CycleCard({
             <Text style={st.cycleStatusText}>{cycle.status}</Text>
           </View>
         ) : null}
-        <Pressable accessibilityRole="button" onPress={onAction} style={st.cycleLink}>
-          <Text style={st.cycleLinkText}>{cycle.action}</Text>
-        </Pressable>
+        <TextButton label={cycle.action} onPress={onAction} style={st.cycleLink} />
       </View>
     </View>
   );
 }
 
 const st = StyleSheet.create({
-  header: { alignItems: 'center', paddingTop: 6 },
-  gear: {
-    position: 'absolute',
-    right: -10,
-    top: -4,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  faces: { flexDirection: 'row' },
+  // The page's own colour between the two rounds.
+  face: { borderWidth: 2, borderColor: colors.cream },
+  second: { marginLeft: -16 },
+  names: { ...type.page, marginTop: 10, color: colors.bordeaux },
+  storyBtn: {
+    minHeight: TOUCH,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 1,
+    gap: 8,
   },
-  goldRule: { width: 96, height: 1, marginTop: 6, backgroundColor: 'rgba(201,168,106,.7)' },
-  names: {
-    marginTop: 10,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 28,
-    lineHeight: 31,
-    color: colors.bordeaux,
-    textAlign: 'center',
-  },
-  // 44 to touch, the same 32 on screen: the margins give the extra back.
-  storyBtn: { minHeight: 44, marginVertical: -6, justifyContent: 'center', paddingHorizontal: 8 },
-  story: { fontFamily: 'Nunito_400Regular', fontSize: 14, color: colors.soft, textAlign: 'center' },
-  storyAdd: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 14,
-    color: colors.bordeaux,
-    textDecorationLine: 'underline',
-    textAlign: 'center',
-  },
-  numbers: { marginTop: 14, alignSelf: 'stretch', flexDirection: 'row' },
-  number: { flex: 1, paddingHorizontal: 6, alignItems: 'center' },
-  numberRule: { borderLeftWidth: 1, borderLeftColor: 'rgba(201,168,106,.45)' },
-  numberValue: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 30,
-    lineHeight: 34,
-    color: colors.bordeaux,
-  },
-  numberLabel: {
-    fontFamily: 'Nunito_600SemiBold',
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.soft,
-    textAlign: 'center',
-  },
-  labelBordeaux: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.bordeaux,
-  },
-  labelSoft: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.soft,
-  },
-  meteoOuter: { marginTop: 22, borderRadius: 28, backgroundColor: colors.cream, ...SHADOW },
+  story: { ...type.text, flexShrink: 1, color: colors.soft },
+  storyAdd: { ...type.textBold, flexShrink: 1, color: colors.bordeaux },
+  numbers: { marginTop: 8, flexDirection: 'row' },
+  number: { flex: 1, minWidth: 0 },
+  numberRule: { paddingLeft: 16, borderLeftWidth: 1, borderLeftColor: RULE },
+  numberValue: { ...type.figure, color: colors.bordeaux },
+  numberLabel: { ...type.meta, color: colors.soft },
+  cardName: { ...type.card, color: colors.bordeaux },
+  rule: { height: 1, backgroundColor: RULE },
+  meteoOuter: { marginTop: 24, borderRadius: 28, backgroundColor: colors.cream, ...SHADOW },
   meteo: {
     paddingTop: 18,
     paddingHorizontal: 16,
-    paddingBottom: 16,
+    paddingBottom: 18,
     borderRadius: 28,
     borderWidth: 1,
     borderColor: 'rgba(201,168,106,.35)',
     overflow: 'hidden',
   },
-  personRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  avatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { fontFamily: 'CormorantGaramond_700Bold', fontSize: 15, color: colors.cream },
-  personName: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.ink },
-  chosenBy: { fontFamily: 'Nunito_600SemiBold', fontSize: 12, color: colors.soft },
-  askMood: {
-    marginTop: 6,
-    fontFamily: 'CormorantGaramond_600SemiBold_Italic',
-    fontSize: 23,
-    color: colors.bordeaux,
-  },
-  pills: { marginTop: 8, flexDirection: 'row', gap: 4 },
-  pillCell: { flex: 1, minWidth: 0, height: 70, alignItems: 'center', gap: 4 },
-  pill: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // « Tempestoso » is wider than a fifth of the row: it overflows its cell, centred.
-  pillText: {
-    width: 72,
-    maxWidth: 72,
-    flexShrink: 0,
-    textAlign: 'center',
-    fontSize: 11,
-    color: colors.soft,
-  },
-  skyRow: {
-    marginTop: 6,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(201,168,106,.45)',
+  person: {
+    minHeight: 56,
+    paddingVertical: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 8,
   },
+  personWords: {
+    flex: 1,
+    minWidth: 0,
+    marginLeft: 4,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 8,
+  },
+  personName: { ...type.bodyBold, flexGrow: 1, flexShrink: 1, color: colors.ink },
+  personSky: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  personMood: { ...type.textStrong, color: colors.bordeaux },
+  personWaits: { ...type.text, color: colors.soft },
+  caret: { width: 18 },
+  askMood: { ...type.quoteBig, flex: 1, marginLeft: 4, color: colors.bordeaux },
+  pills: {
+    paddingTop: 4,
+    paddingBottom: 14,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-evenly',
+    columnGap: 4,
+    rowGap: 10,
+  },
+  pillCell: { minWidth: TOUCH, alignItems: 'center', gap: 4 },
+  pill: {
+    width: TOUCH,
+    height: TOUCH,
+    borderRadius: TOUCH / 2,
+    borderWidth: 1,
+    borderColor: 'rgba(201,168,106,.55)',
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pillOn: { backgroundColor: colors.bordeaux, borderColor: colors.bordeaux },
+  pillText: { ...type.meta, color: colors.soft, textAlign: 'center' },
+  pillTextOn: { fontFamily: font.bold, color: colors.bordeaux },
+  skyRow: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 14 },
   skyArch: {
     width: 72,
     height: 84,
     borderTopLeftRadius: 36,
     borderTopRightRadius: 36,
+    borderBottomLeftRadius: 12,
+    borderBottomRightRadius: 12,
     borderWidth: 1,
-    borderBottomWidth: 0,
     borderColor: 'rgba(201,168,106,.6)',
     backgroundColor: 'rgba(255,255,255,.65)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  skyTitle: { fontFamily: 'CormorantGaramond_600SemiBold', fontSize: 23, lineHeight: 26 },
-  skyCaption: {
-    marginTop: 4,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.soft,
-  },
-  notified: { marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  notifiedText: { flex: 1, fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.ink },
-  gestureBox: {
+  skyTitle: { ...type.card },
+  skyCaption: { ...type.small, marginTop: 4, color: colors.soft },
+  notified: { paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  notifiedText: { ...type.text, flex: 1, color: colors.ink },
+  gestureTitle: { ...type.bodyBold, color: colors.ink },
+  gestureSub: { ...type.text, marginTop: 4, color: colors.soft },
+  week: {
+    marginTop: 12,
+    padding: 16,
     borderRadius: 20,
     backgroundColor: colors.white,
     borderWidth: 1,
-    borderColor: 'rgba(201,168,106,.45)',
+    borderColor: 'rgba(201,168,106,.35)',
+    ...SHADOW,
   },
-  gestureHero: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 25,
-    lineHeight: 29,
-    color: colors.bordeaux,
-  },
-  gestureSub: {
-    marginTop: 4,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.soft,
-  },
-  gestureWide: {
-    height: 52,
-    paddingHorizontal: 16,
-    borderRadius: 26,
-    borderWidth: 1,
-    borderColor: GOLD,
-    backgroundColor: colors.creamWarm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  gestureWideText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.bordeaux },
-  gestureTitle: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.ink },
-  gestureRow: { marginTop: 10, flexDirection: 'row', gap: 8 },
-  gestureTile: {
-    flex: 1,
-    minHeight: 72,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(201,168,106,.45)',
-    backgroundColor: colors.creamWarm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  gestureTileText: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 12,
-    lineHeight: 15,
-    color: colors.bordeaux,
-    textAlign: 'center',
-  },
-  weekBlock: {
-    marginTop: 14,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(201,168,106,.45)',
-  },
-  weekRow: { marginTop: 8, flexDirection: 'row' },
-  weekCell: { flex: 1, minWidth: 0, height: 64, alignItems: 'center', gap: 4 },
-  todayRing: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    borderWidth: 2,
-    borderColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  weekRow: { marginTop: 10, flexDirection: 'row', justifyContent: 'space-between' },
+  weekCell: { alignItems: 'center', gap: 4 },
+  todayRing: { padding: 1, borderWidth: 2, borderColor: 'transparent' },
   weekDot: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    flex: 1,
     borderWidth: 1,
+    borderColor: 'rgba(201,168,106,.45)',
+    backgroundColor: colors.creamWarm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  weekLetter: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: colors.soft },
-  dayBox: {
-    marginTop: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,.72)',
+  weekAhead: {
+    backgroundColor: 'transparent',
+    borderStyle: 'dashed',
+    borderColor: 'rgba(201,168,106,.6)',
   },
-  dayTitle: { fontFamily: 'Nunito_800ExtraBold', fontSize: 12, color: colors.bordeaux },
-  dayLine: { marginTop: 2, fontFamily: 'Nunito_400Regular', fontSize: 13, color: colors.ink },
-  daySky: {
-    marginTop: 2,
-    fontFamily: 'CormorantGaramond_600SemiBold_Italic',
-    fontSize: 18,
-    lineHeight: 23,
-    color: colors.bordeaux,
-  },
-  sectionHead: {
-    marginTop: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  sectionTitle: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 28,
-    lineHeight: 31,
-    color: colors.bordeaux,
-  },
-  addBtn: {
-    height: 48,
-    paddingHorizontal: 10,
-    marginRight: -10,
-    borderRadius: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  addText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.bordeaux },
+  weekOn: { backgroundColor: colors.bordeaux, borderColor: colors.bordeaux },
+  weekLetter: { ...type.meta, color: colors.soft },
+  weekLetterOn: { fontFamily: font.bold, color: colors.bordeaux },
+  weekHint: { ...type.text, marginTop: 10, color: colors.soft },
+  dayBox: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: RULE },
+  dayTitle: { ...type.textBold, color: colors.bordeaux },
+  dayLine: { ...type.text, marginTop: 2, color: colors.ink },
+  daySky: { ...type.quote, marginTop: 4, color: colors.bordeaux },
   card: {
     borderRadius: 20,
     borderWidth: 1,
+    borderColor: 'rgba(201,168,106,.35)',
     backgroundColor: colors.white,
     ...SHADOW,
   },
-  cardHead: { padding: 16, gap: 10 },
+  cardHead: { padding: 16, gap: 10, borderRadius: 20 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cardIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(233,195,192,.35)',
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(233,195,192,.4)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardTitle: {
-    flex: 1,
-    minWidth: 0,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 23,
-    lineHeight: 26,
-    color: colors.bordeaux,
-  },
+  cardTitle: { ...type.card, flex: 1, minWidth: 0, color: colors.bordeaux },
   cardMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   countBadge: {
-    height: 26,
+    paddingVertical: 4,
     paddingHorizontal: 10,
     borderRadius: 13,
     backgroundColor: 'rgba(196,102,59,.08)',
     justifyContent: 'center',
   },
-  countText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 12, color: colors.bordeaux },
-  progressText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.ink },
+  countText: { ...type.label, color: colors.bordeaux },
+  progressText: { ...type.smallStrong, color: colors.ink },
+  next: { ...type.text, color: colors.soft },
   bar: {
     height: 6,
     borderRadius: 3,
@@ -1225,13 +1024,7 @@ const st = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  celebrationText: {
-    flex: 1,
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 14,
-    lineHeight: 19,
-    color: colors.ink,
-  },
+  celebrationText: { ...type.textBold, flex: 1, color: colors.ink },
   empty: {
     paddingVertical: 20,
     paddingHorizontal: 16,
@@ -1242,94 +1035,49 @@ const st = StyleSheet.create({
     borderColor: 'rgba(201,168,106,.75)',
     alignItems: 'center',
   },
-  emptyTitle: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 22,
-    lineHeight: 26,
-    color: colors.bordeaux,
-    textAlign: 'center',
-  },
-  emptySub: {
-    marginTop: 6,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.soft,
-    textAlign: 'center',
-  },
-  emptyBtn: {
-    marginTop: 14,
-    alignSelf: 'stretch',
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.terracottaText,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  emptyTitle: { ...type.card, color: colors.bordeaux, textAlign: 'center' },
+  emptySub: { ...type.text, marginTop: 6, color: colors.soft, textAlign: 'center' },
   stepSep: { borderBottomWidth: 1, borderBottomColor: 'rgba(201,168,106,.25)' },
   stepRow: {
-    minHeight: 46,
+    minHeight: 50,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 4,
+    gap: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
   },
   stepDot: {
     width: 24,
     height: 24,
     borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: 'rgba(201,168,106,.7)',
     backgroundColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepTitle: {
-    flex: 1,
-    minWidth: 0,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 15,
-    lineHeight: 20,
-    color: colors.ink,
-  },
+  stepDone: { backgroundColor: colors.sage, borderColor: colors.sage },
+  stepNow: { borderColor: colors.terracotta, borderWidth: 2 },
+  stepTitle: { ...type.textStrong, color: colors.ink },
+  stepDue: { ...type.small, marginTop: 1, color: colors.soft },
   badge: {
-    maxWidth: 96,
-    height: 24,
-    paddingHorizontal: 9,
-    borderRadius: 12,
+    maxWidth: 112,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 13,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
   },
   badgeDot: { width: 6, height: 6, borderRadius: 3 },
-  badgeText: { flexShrink: 1, fontFamily: 'Nunito_700Bold', fontSize: 12, color: colors.ink },
-  stepDue: {
-    width: 66,
-    textAlign: 'right',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 12,
-    lineHeight: 15,
-    color: colors.soft,
-  },
-  markBtn: {
-    marginTop: 2,
-    marginBottom: 12,
-    marginLeft: 34,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.terracottaText,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: colors.terracotta,
-    shadowOpacity: 0.22,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 2,
-  },
-  markText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 16, color: colors.cream },
-  allDone: { fontFamily: 'Nunito_700Bold', fontSize: 14, color: colors.ink },
+  badgeText: { ...type.meta, flexShrink: 1, color: colors.ink },
+  markBtn: { minHeight: 48, marginTop: 2, marginBottom: 14 },
+  allDone: { ...type.textStrong, color: colors.ink },
+  fund: { minHeight: TOUCH, paddingVertical: 6, justifyContent: 'center' },
   fundRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  fundText: { flex: 1, fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.ink },
+  fundText: { ...type.smallStrong, flex: 1, color: colors.ink },
   cardActions: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -16, marginTop: -6 },
-  smallBtn: { minHeight: 44 },
+  smallBtn: { minHeight: TOUCH },
   wide: {
     padding: 16,
     flexDirection: 'row',
@@ -1341,46 +1089,18 @@ const st = StyleSheet.create({
     ...SHADOW,
   },
   wideIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  wideTitle: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.ink },
-  wideLine: {
-    marginTop: 2,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.soft,
-  },
-  big: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 26,
-    lineHeight: 30,
-    color: colors.bordeaux,
-  },
+  wideTitle: { ...type.bodyBold, color: colors.ink },
+  wideLine: { ...type.text, marginTop: 1, color: colors.soft },
+  big: { ...type.title, color: colors.bordeaux },
   cycleHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   cycleStatus: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  cycleStatusText: {
-    flex: 1,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 12,
-    color: colors.soft,
-  },
-  cycleLink: {
-    marginLeft: -10,
-    marginBottom: -10,
-    minHeight: 48,
-    paddingHorizontal: 10,
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
-  },
-  cycleLinkText: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 13,
-    color: colors.bordeaux,
-    textDecorationLine: 'underline',
-  },
+  cycleStatusText: { ...type.meta, flex: 1, color: colors.soft },
+  // Lined up with the text above: the button keeps its height and its padding.
+  cycleLink: { alignSelf: 'flex-start', marginLeft: -16, marginBottom: -10 },
 });

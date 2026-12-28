@@ -9,7 +9,6 @@ import {
   ActivityIndicator,
   FlatList,
   Platform,
-  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -20,7 +19,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import { albumKey, useAlbum } from '../../api/memory-hooks';
 import type { AlbumEntryDTO } from '../../api/types';
-import { CaretLeft, Plus } from '../../components/icons';
+import { PageHeader, PillButton } from '../../components/header';
+import { ImageSquare, Plus } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import { ArchFrame, EntryTile } from '../../components/ricordi';
 import { MemorySheet } from '../../components/ricordi-sheets';
@@ -31,6 +31,7 @@ import { entryKey } from '../../lib/ricordi';
 import { usePull, useShownError } from '../../state/live';
 import { useCouple } from '../../state/session';
 import { colors } from '../../theme/colors';
+import { type } from '../../theme/type';
 
 const codeOf = (e: unknown) => (e instanceof ApiError ? e.code : 'UNKNOWN');
 /** Widest the album grows, margins included. */
@@ -67,31 +68,22 @@ export default function Ricordi() {
 
   const header = (
     <View style={{ marginBottom: 6 }}>
-      <View style={st.top}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Indietro"
-          onPress={back}
-          style={({ pressed }) => [st.round, pressed && st.pressed]}
-        >
-          <CaretLeft size={22} color={colors.bordeaux} />
-        </Pressable>
-        {first?.enabled ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Aggiungi un ricordo"
-            onPress={() => setAdding(true)}
-            style={({ pressed }) => [st.add, pressed && st.pressed]}
-          >
-            <Plus size={18} color={colors.bordeaux} />
-            <Text style={st.addText}>Aggiungi</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      {projectId ? <Text style={st.eyebrow}>I ricordi del progetto</Text> : null}
-      <Text accessibilityRole="header" style={st.title}>
-        {projectId ? (project?.title ?? 'Un progetto') : 'I vostri ricordi'}
-      </Text>
+      <PageHeader
+        over={projectId ? 'I ricordi del progetto' : null}
+        title={projectId ? (project?.title ?? 'Un progetto') : 'I vostri ricordi'}
+        onBack={back}
+        action={
+          // An empty album says it itself, with its own button.
+          first?.enabled && items.length > 0 ? (
+            <PillButton
+              icon={Plus}
+              label="Aggiungi"
+              a11y="Aggiungi un ricordo"
+              onPress={() => setAdding(true)}
+            />
+          ) : null
+        }
+      />
       {first && !first.enabled ? (
         <View style={{ marginTop: 14 }}>
           <Notice text={messageFor('STORAGE_NOT_CONFIGURED')} />
@@ -114,6 +106,18 @@ export default function Ricordi() {
       </View>
     ) : first?.enabled && !err ? (
       <View style={st.empty}>
+        <View pointerEvents="none" style={st.arches}>
+          <View style={st.archBehind}>
+            <ArchFrame width={92} height={116} tint="rgba(237,227,213,.7)" />
+          </View>
+          <View style={st.archFront}>
+            <ArchFrame width={104} height={132} tint={colors.blush}>
+              <View style={st.archIcon}>
+                <ImageSquare size={30} color={colors.bordeaux} />
+              </View>
+            </ArchFrame>
+          </View>
+        </View>
         <Text style={st.emptyTitle}>
           {projectId
             ? 'Ancora nessun ricordo per questo progetto.'
@@ -124,7 +128,7 @@ export default function Ricordi() {
           label="Aggiungi un ricordo"
           icon={Plus}
           onPress={() => setAdding(true)}
-          style={{ marginTop: 18, alignSelf: 'stretch' }}
+          style={{ marginTop: 24, alignSelf: 'stretch' }}
         />
       </View>
     ) : undefined;
@@ -200,49 +204,12 @@ export default function Ricordi() {
 }
 
 const st = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  round: {
-    marginLeft: -12,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: { backgroundColor: 'rgba(110,36,52,.06)' },
-  add: {
-    height: 44,
-    paddingHorizontal: 14,
-    marginRight: -8,
-    borderRadius: 22,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  addText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.bordeaux },
-  eyebrow: {
-    marginTop: 4,
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.soft,
-  },
-  title: {
-    marginTop: 4,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 32,
-    lineHeight: 35,
-    color: colors.bordeaux,
-  },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
-  empty: { marginTop: 18, alignItems: 'flex-start' },
-  emptyTitle: { fontFamily: 'Nunito_800ExtraBold', fontSize: 16, color: colors.ink },
-  emptySub: {
-    marginTop: 4,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.soft,
-  },
+  empty: { marginTop: 28, alignItems: 'center' },
+  arches: { flexDirection: 'row', alignItems: 'flex-end' },
+  archBehind: { transform: [{ rotate: '-7deg' }] },
+  archFront: { marginLeft: -30, transform: [{ rotate: '4deg' }] },
+  archIcon: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  emptyTitle: { ...type.title, marginTop: 26, textAlign: 'center', color: colors.bordeaux },
+  emptySub: { ...type.body, marginTop: 8, textAlign: 'center', color: colors.soft },
 });

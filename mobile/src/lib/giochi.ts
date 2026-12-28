@@ -26,7 +26,12 @@ export function gamesFor(v: GiochiDTO, filter: Filter): GameDTO[] {
 }
 
 export function gameMeta(g: GameDTO): string {
-  return `2 · ${g.min} min`;
+  return `${g.min} min`;
+}
+
+/** What the grid holds, with the mood that was chosen. */
+export function gridTitle(filter: Filter): string {
+  return filter === 'Tutti' ? 'Tutti i giochi' : `I giochi ${filter.toLowerCase()}`;
 }
 
 // ── « Stasera vi consigliamo » ─────────────────────────────────────────────

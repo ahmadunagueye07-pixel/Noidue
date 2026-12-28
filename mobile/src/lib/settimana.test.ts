@@ -4,6 +4,7 @@ import { LINEN, PALE, THREAD } from './filo';
 import { evening } from './fixtures';
 import {
   crossingsBetween,
+  greetingSize,
   heartDays,
   heartSaid,
   heldBack,
@@ -16,6 +17,7 @@ import {
   thisWeek,
   todayWeave,
   withoutEvening,
+  writingSize,
 } from './settimana';
 
 const FRIDAY = '2026-12-25';
@@ -257,11 +259,29 @@ describe("l'aria intorno alla sera, sull'accueil", () => {
     expect(homeSpacing(320, 711)).toEqual({ top: 8, gap: 11, tight: true });
   });
 
+  it('greets on one line: the size follows the name and the room it has', () => {
+    const size = (text: string, room: number) => greetingSize(text, room).fontSize;
+    expect(size('Buonasera, Giulia', 260)).toBe(32);
+    expect(size('Buonasera, Annamaria', 260)).toBe(27);
+    expect(size('Buongiorno, Pierfrancesco', 260)).toBe(23);
+    // The narrowest phone.
+    expect(size('Buonasera, Giulia', 220)).toBe(27);
+    // Two names that hold nowhere: the smallest, on two lines.
+    expect(size('Buonasera, Maria Vittoria Immacolata', 220)).toBe(23);
+  });
+
   it('writes a long question smaller, and one size less on a small phone', () => {
     const size = (letters: number, tight: boolean) =>
       questionSize('a'.repeat(letters), tight).fontSize;
-    expect([58, 59, 84, 85].map((n) => size(n, false))).toEqual([29, 26, 26, 23]);
-    expect([58, 59, 84, 85].map((n) => size(n, true))).toEqual([26, 23, 23, 21]);
+    expect([58, 59, 84, 85].map((n) => size(n, false))).toEqual([30, 27, 27, 24]);
+    expect([58, 59, 84, 85].map((n) => size(n, true))).toEqual([27, 24, 24, 22]);
+  });
+});
+
+describe('mentre si scrive', () => {
+  it('sets the question smaller, whatever the phone: the keyboard has taken half of it', () => {
+    const size = (letters: number) => writingSize('a'.repeat(letters)).fontSize;
+    expect([20, 84, 85, 120].map(size)).toEqual([24, 24, 22, 22]);
   });
 });
 

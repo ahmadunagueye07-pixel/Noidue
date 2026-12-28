@@ -12,7 +12,7 @@ describe('messageFor', () => {
       'Connessione assente o debole. Non abbiamo perso nulla: riprova tra un attimo.',
     );
     expect(messageFor('INVITE_NOT_FOUND')).toBe(
-      'Questo codice non ci risulta. Controllatelo insieme, oppure chiedi un nuovo invito.',
+      "Questo codice non ci risulta. Controllalo con chi te l'ha mandato, oppure chiedi un nuovo invito.",
     );
     expect(messageFor('INVITE_EXPIRED')).toContain("L'invito è scaduto");
     expect(messageFor('COUPLE_FULL')).toContain('Questo spazio è già al completo');

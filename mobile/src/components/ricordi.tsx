@@ -20,6 +20,7 @@ import {
   whoLine,
 } from '../lib/ricordi';
 import { colors } from '../theme/colors';
+import { type } from '../theme/type';
 import { Camera, CaretRight, Images, LockSimple, Plant, Play, Plus, ScanSmiley } from './icons';
 
 const GOLD = 'rgba(201,168,106,.55)';
@@ -344,7 +345,7 @@ export function EntryTile({
           </View>
         ) : null}
       </ArchFrame>
-      <Text style={st.entryTitle} numberOfLines={1}>
+      <Text style={st.entryTitle} numberOfLines={2}>
         {entryTitle(entry)}
       </Text>
       <Text style={st.entryLine} numberOfLines={2}>
@@ -424,14 +425,6 @@ export function MemoriesSkeleton() {
         <ArchFrame key={i} width={ROW_W} height={ROW_H} tint="rgba(237,227,213,.6)" />
       ))}
     </View>
-  );
-}
-
-export function MemoriesTitle() {
-  return (
-    <Text style={st.sectionTitle} accessibilityRole="header">
-      I vostri ricordi
-    </Text>
   );
 }
 
@@ -524,39 +517,20 @@ const st = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 1,
   },
-  sectionTitle: {
-    marginTop: 28,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 28,
-    lineHeight: 31,
-    color: colors.bordeaux,
-  },
-  cardTitle: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.ink },
+  cardTitle: { ...type.bodyBold, color: colors.ink },
   dailyHead: {
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'space-between',
     gap: 12,
   },
-  status: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: colors.soft },
+  status: { ...type.meta, color: colors.soft },
   dailyGrid: { marginTop: 12, flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
-  who: { marginTop: 6, fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: colors.ink },
-  caption: { fontFamily: 'Nunito_400Regular', fontSize: 12, lineHeight: 16, color: colors.soft },
-  note: {
-    marginTop: 10,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.soft,
-  },
+  who: { ...type.textBold, marginTop: 6, color: colors.ink },
+  caption: { ...type.small, color: colors.soft },
+  note: { ...type.text, marginTop: 10, color: colors.soft },
   waiting: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', padding: 14 },
-  waitingText: {
-    fontFamily: 'Nunito_600SemiBold',
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.soft,
-    textAlign: 'center',
-  },
+  waitingText: { ...type.small, color: colors.soft, textAlign: 'center' },
   addInner: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
@@ -564,32 +538,21 @@ const st = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 8,
   },
-  addText: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 14,
-    color: colors.bordeaux,
-    textAlign: 'center',
-  },
+  addText: { ...type.textBold, color: colors.bordeaux, textAlign: 'center' },
   play: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    height: 28,
+    minHeight: 28,
     paddingHorizontal: 10,
     borderRadius: 14,
     backgroundColor: 'rgba(43,33,30,.6)',
   },
-  playSmall: { width: 24, height: 24, paddingHorizontal: 0, justifyContent: 'center' },
-  playText: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: colors.cream },
+  playSmall: { width: 24, minHeight: 24, paddingHorizontal: 0, justifyContent: 'center' },
+  playText: { ...type.meta, color: colors.cream },
   playCorner: { position: 'absolute', left: 8, bottom: 8 },
-  entryTitle: { marginTop: 8, fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: colors.ink },
-  entryLine: {
-    marginTop: 1,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.soft,
-  },
+  entryTitle: { ...type.textBold, marginTop: 8, color: colors.ink },
+  entryLine: { ...type.small, marginTop: 1, color: colors.soft },
   garden: {
     marginTop: 12,
     padding: 16,
@@ -598,7 +561,7 @@ const st = StyleSheet.create({
     borderWidth: 1,
     borderColor: GOLD_SOFT,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 14,
     shadowColor: colors.ink,
     shadowOpacity: 0.05,
@@ -607,21 +570,15 @@ const st = StyleSheet.create({
     elevation: 1,
   },
   gardenIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: 'rgba(126,143,110,.17)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  gardenTitle: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.ink },
-  gardenLine: {
-    marginTop: 2,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.soft,
-  },
+  gardenTitle: { ...type.bodyBold, color: colors.ink },
+  gardenLine: { ...type.text, marginTop: 2, color: colors.soft },
   gardenLock: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   tiles: { flexDirection: 'row', gap: 8 },
   tile: {
@@ -643,13 +600,7 @@ const st = StyleSheet.create({
     borderColor: colors.gold,
     backgroundColor: colors.creamWarm,
   },
-  addTileText: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 12,
-    lineHeight: 15,
-    color: colors.bordeaux,
-    textAlign: 'center',
-  },
+  addTileText: { ...type.meta, color: colors.bordeaux, textAlign: 'center' },
   more: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
@@ -657,7 +608,7 @@ const st = StyleSheet.create({
     // Even over a white sky, the cream « +N » keeps 3:1 (large bold text).
     backgroundColor: 'rgba(43,33,30,.6)',
   },
-  moreText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 20, color: colors.cream },
+  moreText: { ...type.button, color: colors.cream },
   addLine: {
     alignSelf: 'flex-start',
     minHeight: 44,
@@ -665,5 +616,5 @@ const st = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  addLineText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.terracottaText },
+  addLineText: { ...type.textBold, color: colors.terracottaText },
 });

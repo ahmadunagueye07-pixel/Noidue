@@ -170,7 +170,7 @@ function readDayMonth(text: string): { monthDay: string; year: number | null } |
 
 export const DATE_FORMAT_HINT = 'Scrivi la data così: 14/02, oppure 14/02/2019.';
 export const DATE_YEAR_HINT = `L'anno va dal ${YEAR_MIN} a dieci anni da oggi.`;
-export const TITLE_HINT = `Date un nome a questa data (fino a ${DATE_TITLE_MAX} caratteri).`;
+export const TITLE_HINT = `Scrivi che cosa festeggiate (fino a ${DATE_TITLE_MAX} caratteri).`;
 
 /** The add / edit sheet of a date of the couple: what the server expects. */
 export function dateInput(

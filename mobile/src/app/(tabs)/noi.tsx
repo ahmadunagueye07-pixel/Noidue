@@ -1,21 +1,14 @@
 // Noi — la météo à deux et les projets d'une vie. D'abord ce que les deux
-// partagent : les trois nombres, la météo, les projets et leurs économies, les
-// dates, les souvenirs. À la fin, ce qui n'appartient qu'à soi : le jardin et
-// le cycle. L'écran rend ; les règles vivent dans lib/noi.ts, lib/noi-forms.ts
-// et lib/couple-dates.ts.
+// partagent : leurs visages et leur histoire, la météo, la semaine, les projets
+// et leurs économies, les dates, les souvenirs. À la fin, ce qui n'appartient
+// qu'à soi : le jardin et le cycle. Un projet s'ouvre d'un toucher : fermé, il
+// dit sa prochaine étape. L'écran rend ; les règles vivent dans lib/noi.ts,
+// lib/noi-forms.ts et lib/couple-dates.ts.
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import {
-  AppState,
-  LayoutAnimation,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  Share,
-  View,
-} from 'react-native';
+import { AppState, Platform, RefreshControl, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import {
@@ -49,18 +42,18 @@ import type {
 } from '../../api/types';
 import { HeartsDrift, lastTouch, playHearts } from '../../components/cuori';
 import { GardenModal } from '../../components/giardino';
-import { Feather, Heart, HouseLine, WifiSlash } from '../../components/icons';
+import { PillButton, SectionHead } from '../../components/header';
+import { Feather, Heart, HouseLine, Plus, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
-import { useReducedMotion } from '../../components/motion';
 import {
   CycleCard,
   FinanceCard,
   MeteoNoi,
   NoiHeader,
   ProjectCard,
-  ProjectsHeader,
-  SectionHead,
   SettingsGear,
+  useFold,
+  WeekCard,
 } from '../../components/noi';
 import { BirthdaySheet, DateSheet, DatesCard } from '../../components/noi-dates';
 import {
@@ -77,14 +70,13 @@ import {
   GardenCard,
   MemoriesRow,
   MemoriesSkeleton,
-  MemoriesTitle,
   ProjectPhotos,
 } from '../../components/ricordi';
 import { DailyPhotoSheet, MemorySheet } from '../../components/ricordi-sheets';
 import { Row, RowCard } from '../../components/rows';
 import { NoiSkeleton } from '../../components/skeleton';
 import { OfflineState } from '../../components/states';
-import { Notice } from '../../components/ui';
+import { Monogram, Notice } from '../../components/ui';
 import { WaitingPartner } from '../../components/waiting';
 import { scanLine } from '../../lib/biometrics';
 import { countdownLabel } from '../../lib/countdown';
@@ -138,7 +130,7 @@ export default function Noi() {
   const house = useGiochi().data?.ultime.casa?.id;
   const myCycle = useMyCycle();
   const toast = useToast({ tabs: true });
-  const reduceMotion = useReducedMotion();
+  const fold = useFold();
   const lock = useLock();
 
   const setMood = useSetMood();
@@ -159,7 +151,7 @@ export default function Noi() {
   const setBirthday = useSetBirthday();
 
   const [sheet, setSheet] = useState<Open>(null);
-  const [openId, setOpenId] = useState<string | null | undefined>(undefined);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [celebrate, setCelebrate] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [justPicked, setJustPicked] = useState(false);
@@ -184,7 +176,6 @@ export default function Noi() {
   const projects = c?.projects ?? [];
   // `?? []`: a state cached before « Le vostre date » has no dates yet.
   const dates = c?.dates ?? [];
-  const opened = openId === undefined ? (projects[0]?.id ?? null) : openId;
   const shown = useShownError(couple);
   useFreshOnFocus();
   const err = shown ?? today.error;
@@ -256,8 +247,8 @@ export default function Noi() {
 
   // ── Projets ──
   const toggle = (id: string) => {
-    if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setOpenId(opened === id ? null : id);
+    fold();
+    setOpenId(openId === id ? null : id);
   };
   const celebrateFor = (projectId: string) => {
     if (timer.current) clearTimeout(timer.current);
@@ -345,7 +336,9 @@ export default function Noi() {
   } else if (c.status === 'WAITING' || !partner) {
     body = (
       <View>
-        <SettingsGear onPress={() => router.push('/impostazioni')} />
+        <View style={{ alignItems: 'flex-end' }}>
+          <SettingsGear onPress={() => router.push('/impostazioni')} />
+        </View>
         <WaitingPartner />
       </View>
     );
@@ -354,38 +347,54 @@ export default function Noi() {
     body = (
       <>
         <NoiHeader
-          names={`${myName} & ${partner.firstName || '…'}`}
+          me={myName}
+          partner={partner.firstName || '…'}
           line={storyLine(c.since, c.city, day)}
           numbers={t ? storyNumbers(t, c.since) : []}
           onStory={() => setSheet({ kind: 'story' })}
           onSettings={() => router.push('/impostazioni')}
         />
         {t ? (
-          <MeteoNoi
-            mood={t.mood}
-            me={myName}
-            partner={partnerName}
-            gestures={gestures}
-            justPicked={justPicked}
-            selectedDay={selectedDay ?? day}
-            onSelectDay={setSelectedDay}
-            onPick={pickMood}
-            onTiPenso={tiPenso.send}
-            onGame={() => router.push('/(tabs)/giochi')}
-            onSweet={() => setSheet({ kind: 'sweet' })}
-          />
+          <>
+            <MeteoNoi
+              mood={t.mood}
+              me={myName}
+              partner={partnerName}
+              gestures={gestures}
+              justPicked={justPicked}
+              onPick={pickMood}
+              onTiPenso={tiPenso.send}
+              onGame={() => router.push('/(tabs)/giochi')}
+              onSweet={() => setSheet({ kind: 'sweet' })}
+            />
+            {t.mood?.week.length ? (
+              <WeekCard
+                week={t.mood.week}
+                selected={selectedDay}
+                onSelect={(d) => setSelectedDay(d === selectedDay ? null : d)}
+                me={myName}
+                partner={partnerName}
+              />
+            ) : null}
+          </>
         ) : today.error && !offline ? (
           <View style={{ marginTop: 22 }}>
             <Notice text={messageFor(codeOf(today.error))} action="Riprova" onAction={refresh} />
           </View>
         ) : null}
 
-        <ProjectsHeader
-          canAdd={projects.length > 0 && projects.length < MAX_PROJECTS}
-          onAdd={() => setSheet({ kind: 'project', project: null })}
-        />
+        <SectionHead title="I vostri progetti">
+          {projects.length > 0 && projects.length < MAX_PROJECTS ? (
+            <PillButton
+              icon={Plus}
+              label="Aggiungi"
+              a11y="Aggiungi un progetto"
+              onPress={() => setSheet({ kind: 'project', project: null })}
+            />
+          ) : null}
+        </SectionHead>
         {projects.length === 0 ? (
-          <RowCard style={{ marginTop: 12 }}>
+          <RowCard style={{ marginTop: 10 }}>
             <Row
               icon={HouseLine}
               tint="gold"
@@ -396,12 +405,12 @@ export default function Noi() {
             />
           </RowCard>
         ) : null}
-        <View style={{ marginTop: projects.length ? 8 : 0, gap: 12 }}>
+        <View style={{ marginTop: projects.length ? 10 : 0, gap: 12 }}>
           {projects.map((p) => (
             <ProjectCard
               key={p.id}
               project={p}
-              open={opened === p.id}
+              open={openId === p.id}
               progress={projectProgress(p)}
               countdown={countdownLabel(p, day)}
               celebrating={celebrate === p.id}
@@ -445,9 +454,9 @@ export default function Noi() {
           onBirthday={() => setSheet({ kind: 'birthday' })}
         />
 
-        <MemoriesTitle />
+        <SectionHead title="I vostri ricordi" />
         {t ? (
-          <RowCard style={{ marginTop: 12 }}>
+          <RowCard style={{ marginTop: 10 }}>
             <Row
               icon={Heart}
               title="I vostri cuori"
@@ -513,6 +522,10 @@ export default function Noi() {
           onAction={cycleAction}
           onEdit={mine ? () => setSheet({ kind: 'cycle' }) : null}
         />
+
+        <View style={{ marginTop: 36, alignItems: 'center' }}>
+          <Monogram width={64} />
+        </View>
       </>
     );
   }
@@ -739,7 +752,7 @@ export default function Noi() {
           clearCycle.mutate(shared, {
             onSuccess: () => {
               close();
-              toast.show('Date cancellate da questo telefono.');
+              toast.show('Date eliminate da questo telefono.');
             },
             onError: fail,
           })

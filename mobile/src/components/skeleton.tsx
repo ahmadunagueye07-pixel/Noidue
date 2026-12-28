@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Text, View, type ViewStyle } from 'react-native';
 import { colors } from '../theme/colors';
+import { type } from '../theme/type';
 import { useReducedMotion } from './motion';
 
 /** Past this, a loading screen says why it is still loading. */
@@ -18,11 +19,9 @@ export function SlowNote() {
     <Text
       accessibilityLiveRegion="polite"
       style={{
-        minHeight: 22,
+        ...type.text,
+        minHeight: type.text.lineHeight,
         textAlign: 'center',
-        fontFamily: 'Nunito_400Regular',
-        fontSize: 15,
-        lineHeight: 22,
         color: colors.soft,
       }}
     >
@@ -84,24 +83,31 @@ export function Bone({
   );
 }
 
-/** Oggi: the evening's card with its heart, the journey, the three pillars. */
+/** Oggi: the evening's card with its heart, then the doors of the day. */
 export function OggiSkeleton() {
   return (
-    <Pulse style={{ gap: 14 }}>
-      <Bone h={500} r={28} />
-      <Bone h={84} r={20} />
-      <Bone h={236} r={20} />
+    <Pulse>
+      <Bone h={480} r={28} />
+      <Bone h={24} w={150} style={{ marginTop: 34 }} />
+      <Bone h={320} r={20} style={{ marginTop: 16 }} />
     </Pulse>
   );
 }
 
-/** Domanda: the question, the box to write in, the button. */
+/** Domanda: the three steps, the question, the box to write in, the button. */
 export function DomandaSkeleton() {
   return (
-    <Pulse style={{ gap: 14 }}>
-      <Bone h={188} r={28} />
-      <Bone h={168} r={20} />
-      <Bone h={56} />
+    <Pulse>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {[0, 1, 2].map((i) => (
+          <Bone key={i} h={4} style={{ flex: 1 }} />
+        ))}
+      </View>
+      <Bone h={28} r={8} style={{ marginTop: 44 }} />
+      <Bone h={28} r={8} w="72%" style={{ marginTop: 10 }} />
+      <Bone h={14} w="86%" style={{ marginTop: 18 }} />
+      <Bone h={140} r={20} style={{ marginTop: 32 }} />
+      <Bone h={56} style={{ marginTop: 14 }} />
     </Pulse>
   );
 }
@@ -117,29 +123,31 @@ export function GiochiSkeleton() {
       </View>
       <Bone h={186} r={28} />
       <Bone h={214} r={20} />
+      <Bone h={24} w={170} style={{ marginTop: 18, marginBottom: 2 }} />
       {[0, 1].map((i) => (
         <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
-          <Bone h={132} r={20} style={{ flex: 1 }} />
-          <Bone h={132} r={20} style={{ flex: 1 }} />
+          <Bone h={136} r={20} style={{ flex: 1 }} />
+          <Bone h={136} r={20} style={{ flex: 1 }} />
         </View>
       ))}
     </Pulse>
   );
 }
 
+/** Noi: the two faces, your names, the weather, the week, then the first project. */
 export function NoiSkeleton() {
   return (
-    <Pulse style={{ alignItems: 'center', gap: 10 }}>
-      <Bone h={52} w={64} />
-      <Bone h={24} w={170} />
-      <Bone h={12} w={220} />
-      <Bone h={420} r={28} style={{ marginTop: 12 }} />
-      <Bone h={112} r={20} style={{ marginTop: 12 }} />
-      <Bone h={112} r={20} />
-      <View style={{ marginTop: 12, alignSelf: 'stretch', flexDirection: 'row', gap: 12 }}>
-        <Bone h={130} r={20} style={{ flex: 1 }} />
-        <Bone h={130} r={20} style={{ flex: 1 }} />
+    <Pulse>
+      <View style={{ flexDirection: 'row' }}>
+        <Bone h={60} w={60} />
+        <Bone h={60} w={60} style={{ marginLeft: -16 }} />
       </View>
+      <Bone h={28} r={8} w="66%" style={{ marginTop: 14 }} />
+      <Bone h={14} w="80%" style={{ marginTop: 18 }} />
+      <Bone h={300} r={28} style={{ marginTop: 40 }} />
+      <Bone h={150} r={20} style={{ marginTop: 12 }} />
+      <Bone h={24} w={170} style={{ marginTop: 36 }} />
+      <Bone h={136} r={20} style={{ marginTop: 18 }} />
     </Pulse>
   );
 }

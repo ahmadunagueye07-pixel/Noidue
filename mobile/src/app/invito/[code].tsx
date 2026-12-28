@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,6 +21,7 @@ import { HourglassMedium, LinkBreak, Users, WhatsappLogo, WifiSlash } from '../.
 import { openWhatsApp, StateView, StepHeader } from '../../components/inizio';
 import { LegalLine, SignInButtons } from '../../components/sign-in';
 import { Arch, Eyebrow, H1, Lead, Notice, PrimaryButton, TextButton } from '../../components/ui';
+import { archFor } from '../../lib/arch';
 import { messageFor } from '../../lib/errors.it';
 import { normalizeCodeInput } from '../../lib/invite';
 import {
@@ -36,6 +38,7 @@ import {
 import { prefs } from '../../lib/storage';
 import { useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
+import { type } from '../../theme/type';
 
 const CODE = /^[A-Z0-9]{6}$/;
 
@@ -224,6 +227,10 @@ function codeOf(err: unknown): string {
   return err instanceof ApiError ? err.code : 'UNKNOWN';
 }
 
+/** Header, margins and buttons; then the words, which grow with the phone's text. */
+const AROUND = 260;
+const WORDS = 297;
+
 /** « Giulia ti aspetta » : arche, prénom, et la connexion qui relie. */
 function Invitation({
   inviter,
@@ -241,6 +248,8 @@ function Invitation({
   onLater: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const { height, fontScale } = useWindowDimensions();
+  const room = height - insets.top - insets.bottom - AROUND - WORDS * fontScale;
   const t = inviteText('invite', inviter);
   const notice = error ? (
     <Notice
@@ -258,7 +267,7 @@ function Invitation({
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.hero}>
-        <Arch width={176} height={204} />
+        <Arch {...archFor(room, 204)} />
         {view === 'loading' ? (
           <ActivityIndicator color={colors.terracotta} style={{ marginTop: 32 }} />
         ) : (
@@ -278,7 +287,7 @@ function Invitation({
             onSignedIn={() => undefined}
             offlineText={INVITE_OFFLINE}
           />
-          <LegalLine lead="Nessuna password: entri e il vostro spazio è già aperto." />
+          <LegalLine />
         </View>
       ) : view === 'confirm' ? (
         <View style={{ gap: 4 }}>
@@ -304,6 +313,6 @@ const styles = StyleSheet.create({
   body: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 8 },
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 16 },
   eyebrow: { marginTop: 22, textAlign: 'center', color: colors.bordeaux },
-  title: { marginTop: 8, fontSize: 40, lineHeight: 43 },
+  title: { ...type.display, marginTop: 8 },
   joining: { minHeight: 64, justifyContent: 'center' },
 });

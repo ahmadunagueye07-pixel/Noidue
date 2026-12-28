@@ -49,7 +49,7 @@ export function leftLine(text: string): string | null {
   const left = HALF_MAX - text.length;
   if (left > FEW_LEFT) return null;
   if (left <= 0) return 'Lo spazio è finito: va bene così.';
-  return left === 1 ? 'Ancora 1 lettera' : `Ancora ${left} lettere`;
+  return left === 1 ? 'Ancora 1 carattere' : `Ancora ${left} caratteri`;
 }
 
 /** Under the field: what makes it a game, then how many letters are left. */

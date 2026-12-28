@@ -291,7 +291,7 @@ export function useUnshareCycle() {
   });
 }
 
-/** « Cancella le date »: stops sharing first, then forgets the dates on this phone. */
+/** « Elimina le date »: stops sharing first, then forgets the dates on this phone. */
 export function useClearMyCycle() {
   const { api } = useSession();
   const qc = useQueryClient();

@@ -16,8 +16,10 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
-import { colors } from '../theme/colors';
+import { colors, off } from '../theme/colors';
+import { type } from '../theme/type';
 import type { Icon } from 'phosphor-react-native';
+import { Press } from './press';
 
 const GOLD_LINE = 'rgba(201,168,106,.55)';
 
@@ -31,12 +33,14 @@ const WEB_NO_OUTLINE = (Platform.OS === 'web'
 
 interface ButtonProps {
   label: string;
+  /** What a screen reader says, when the label alone is not enough. */
+  a11y?: string;
   onPress: () => void;
   icon?: Icon;
   busy?: boolean;
   /** Ce que dit le bouton pendant l'attente (« Invio… 42% »). */
   busyLabel?: string;
-  /** Visuellement à 40 %, mais reste touchable (affiche l'indice). */
+  /** Éteint, mais reste touchable (affiche l'indice). */
   dimmed?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -45,6 +49,7 @@ interface ButtonProps {
 /** Bouton plein terracotta foncé (texte crème, contraste 4,6:1). */
 export function PrimaryButton({
   label,
+  a11y,
   onPress,
   icon: I,
   busy,
@@ -53,49 +58,34 @@ export function PrimaryButton({
   disabled,
   style,
 }: ButtonProps) {
+  // At work, it keeps its colour: it has been touched, it answers.
+  const isOff = (dimmed || disabled) && !busy;
+  const color = isOff ? off.text : colors.cream;
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
-      accessibilityLabel={busy ? (busyLabel ?? 'Un attimo…') : label}
+      accessibilityLabel={busy ? (busyLabel ?? 'Un attimo…') : (a11y ?? label)}
       accessibilityState={{ disabled: !!(disabled || dimmed), busy: !!busy }}
       disabled={disabled || busy}
       onPress={onPress}
-      style={({ pressed }) => [
-        s.primary,
-        (dimmed || disabled) && { opacity: 0.4 },
-        pressed && { opacity: 0.88 },
-        style,
-      ]}
+      style={[s.primary, style, isOff && s.primaryOff]}
     >
-      {busy ? (
-        <>
-          <ActivityIndicator color={colors.cream} />
-          <Text style={s.primaryText}>{busyLabel ?? 'Un attimo…'}</Text>
-        </>
-      ) : (
-        <>
-          {I ? <I size={22} color={colors.cream} /> : null}
-          <Text style={s.primaryText}>{label}</Text>
-        </>
-      )}
-    </Pressable>
+      {busy ? <ActivityIndicator color={color} /> : I ? <I size={22} color={color} /> : null}
+      <Text style={[s.primaryText, { color }]}>{busy ? (busyLabel ?? 'Un attimo…') : label}</Text>
+    </Press>
   );
 }
 
 /** Bouton blanc à filet doré (« Ho già un codice »). */
 export function OutlineButton({ label, onPress, icon: I, busy, busyLabel, style }: ButtonProps) {
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={busy ? (busyLabel ?? 'Un attimo…') : label}
       accessibilityState={{ disabled: !!busy, busy: !!busy }}
       disabled={busy}
       onPress={onPress}
-      style={({ pressed }) => [
-        s.outline,
-        pressed && { backgroundColor: 'rgba(196,102,59,.08)' },
-        style,
-      ]}
+      style={[s.outline, style]}
     >
       {busy ? (
         <ActivityIndicator color={colors.bordeaux} />
@@ -103,15 +93,17 @@ export function OutlineButton({ label, onPress, icon: I, busy, busyLabel, style 
         <I size={20} color={colors.bordeaux} />
       ) : null}
       <Text style={s.outlineText}>{busy ? (busyLabel ?? 'Un attimo…') : label}</Text>
-    </Pressable>
+    </Press>
   );
 }
 
 /** Lien-bouton bordeaux sans fond (« Lo facciamo dopo »). */
-export function TextButton({ label, onPress, icon: I, style }: ButtonProps) {
+export function TextButton({ label, onPress, icon: I, dimmed, style }: ButtonProps) {
+  const color = dimmed ? off.text : colors.bordeaux;
   return (
     <Pressable
       accessibilityRole="button"
+      {...(dimmed ? { accessibilityState: { disabled: true } } : {})}
       onPress={onPress}
       style={({ pressed }) => [
         s.textBtn,
@@ -119,33 +111,26 @@ export function TextButton({ label, onPress, icon: I, style }: ButtonProps) {
         style,
       ]}
     >
-      {I ? <I size={18} color={colors.bordeaux} /> : null}
-      <Text style={s.textBtnText}>{label}</Text>
+      {I ? <I size={18} color={color} /> : null}
+      <Text style={[s.textBtnText, { color }]}>{label}</Text>
     </Pressable>
   );
 }
 
 /** Carte blanche 56 pt, même poids pour Apple et Google. */
 export function SocialButton({ label, onPress, icon: I, busy, disabled }: ButtonProps) {
+  const color = disabled && !busy ? off.text : colors.ink;
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled, busy: !!busy }}
       disabled={disabled || busy}
       onPress={onPress}
-      style={({ pressed }) => [
-        s.social,
-        disabled && !busy && { opacity: 0.5 },
-        pressed && { backgroundColor: 'rgba(196,102,59,.08)' },
-      ]}
+      style={s.social}
     >
-      {busy ? (
-        <ActivityIndicator color={colors.ink} />
-      ) : I ? (
-        <I size={20} color={colors.ink} />
-      ) : null}
-      <Text style={s.socialText}>{busy ? 'Un attimo…' : label}</Text>
-    </Pressable>
+      {busy ? <ActivityIndicator color={color} /> : I ? <I size={20} color={color} /> : null}
+      <Text style={[s.socialText, { color }]}>{busy ? 'Un attimo…' : label}</Text>
+    </Press>
   );
 }
 
@@ -179,13 +164,23 @@ export function Toggle({
 }
 
 /** Le dessin seul, pour un interrupteur porté par une ligne entière. */
-export function Knob({ on, x }: { on: boolean; x?: Animated.Value }) {
+export function Knob({
+  on,
+  x,
+  resting,
+}: {
+  on: boolean;
+  x?: Animated.Value;
+  /** Cannot be moved for now. */
+  resting?: boolean;
+}) {
   return (
-    <View style={[s.track, on ? s.trackOn : s.trackOff]}>
+    <View style={[s.track, on ? s.trackOn : s.trackOff, on && resting && s.trackRests]}>
       <Animated.View
         style={[
           s.knob,
           on ? s.knobOn : s.knobOff,
+          resting && s.knobRests,
           { transform: [{ translateX: x ?? (on ? 18 : 0) }] },
         ]}
       />
@@ -374,7 +369,9 @@ export function IconBubble({
 
 export const s = StyleSheet.create({
   primary: {
-    height: 56,
+    minHeight: 56,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
     borderRadius: 28,
     backgroundColor: colors.terracottaText,
     flexDirection: 'row',
@@ -387,14 +384,12 @@ export const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 3,
   },
-  primaryText: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 17,
-    letterSpacing: 0.17,
-    color: colors.cream,
-  },
+  primaryOff: { backgroundColor: off.fill, shadowOpacity: 0, elevation: 0 },
+  primaryText: { ...type.button, flexShrink: 1, textAlign: 'center' },
   outline: {
-    height: 56,
+    minHeight: 56,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
     borderRadius: 28,
     borderWidth: 1,
     borderColor: 'rgba(201,168,106,.6)',
@@ -404,7 +399,7 @@ export const s = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  outlineText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 16, color: colors.bordeaux },
+  outlineText: { ...type.bodyBold, flexShrink: 1, textAlign: 'center', color: colors.bordeaux },
   textBtn: {
     minHeight: 48,
     paddingHorizontal: 16,
@@ -414,9 +409,11 @@ export const s = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  textBtnText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.bordeaux },
+  textBtnText: { ...type.textBold, flexShrink: 1, textAlign: 'center' },
   social: {
-    height: 56,
+    minHeight: 56,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
     borderRadius: 28,
     borderWidth: 1,
     borderColor: 'rgba(201,168,106,.45)',
@@ -431,11 +428,12 @@ export const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 1,
   },
-  socialText: { fontFamily: 'Nunito_700Bold', fontSize: 16, color: colors.ink },
+  socialText: { ...type.bodyBold, flexShrink: 1, textAlign: 'center' },
   toggleHit: { width: 52, height: 48, alignItems: 'flex-end', justifyContent: 'center' },
   track: { width: 46, height: 28, borderRadius: 14 },
   trackOn: { backgroundColor: colors.terracotta },
   trackOff: { borderWidth: 1.5, borderColor: colors.soft },
+  trackRests: { backgroundColor: off.fill },
   knob: { position: 'absolute', top: 3, left: 3, width: 22, height: 22, borderRadius: 11 },
   knobOn: {
     backgroundColor: colors.white,
@@ -445,40 +443,23 @@ export const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
   },
   knobOff: { backgroundColor: colors.soft, top: 1.5, left: 1.5 },
+  knobRests: { backgroundColor: '#B8A99C' },
   archInner: { alignItems: 'center', justifyContent: 'flex-end' },
-  h1: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 34,
-    lineHeight: 37,
-    color: colors.bordeaux,
-  },
-  lead: {
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 16,
-    lineHeight: 24,
-    color: colors.soft,
-    marginTop: 12,
-  },
-  eyebrow: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.soft,
-  },
-  fieldLabel: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.soft },
+  h1: { ...type.hero, color: colors.bordeaux },
+  lead: { ...type.lead, color: colors.soft, marginTop: 12 },
+  eyebrow: { ...type.label, color: colors.soft },
+  fieldLabel: { ...type.smallStrong, color: colors.inkSoft },
   input: {
-    height: 48,
+    ...type.input,
+    minHeight: 48,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: GOLD_LINE,
     backgroundColor: colors.white,
     paddingHorizontal: 14,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 16,
     color: colors.ink,
   },
-  inputFocus: { borderColor: colors.gold },
+  inputFocus: { borderColor: colors.terracotta },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -491,15 +472,9 @@ export const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(110,36,52,.14)',
   },
-  noticeText: {
-    flex: 1,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.bordeaux,
-  },
+  noticeText: { ...type.text, flex: 1, color: colors.bordeaux },
   noticeBtn: {
-    height: 48,
+    minHeight: 48,
     paddingHorizontal: 16,
     borderRadius: 24,
     borderWidth: 1,
@@ -507,5 +482,5 @@ export const s = StyleSheet.create({
     backgroundColor: colors.white,
     justifyContent: 'center',
   },
-  noticeBtnText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.bordeaux },
+  noticeBtnText: { ...type.textBold, color: colors.bordeaux },
 });

@@ -95,8 +95,8 @@ describe('la mia metà, mentre la scrivo', () => {
 
   it('counts the letters only when few are left', () => {
     expect(leftLine('a'.repeat(35))).toBeNull();
-    expect(leftLine('a'.repeat(36))).toBe('Ancora 10 lettere');
-    expect(leftLine('a'.repeat(45))).toBe('Ancora 1 lettera');
+    expect(leftLine('a'.repeat(36))).toBe('Ancora 10 caratteri');
+    expect(leftLine('a'.repeat(45))).toBe('Ancora 1 carattere');
     expect(leftLine('a'.repeat(46))).toBe('Lo spazio è finito: va bene così.');
   });
 
@@ -106,7 +106,7 @@ describe('la mia metà, mentre la scrivo', () => {
       'Non sai come comincia: è questo il bello.',
     );
     expect(noteUnder(sentence(), '', '')).toBe('Il tuo partner la finirà senza averla letta.');
-    expect(noteUnder(sentence(), 'Marco', 'a'.repeat(45))).toBe('Ancora 1 lettera');
+    expect(noteUnder(sentence(), 'Marco', 'a'.repeat(45))).toBe('Ancora 1 carattere');
   });
 
   it('says before sealing that it is for good, and what comes next', () => {

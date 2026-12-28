@@ -3,7 +3,15 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Animated,
+  Easing,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { ApiError } from '../../api/client';
@@ -11,12 +19,11 @@ import { settle } from '../../api/settle';
 import type { CoupleState } from '../../api/types';
 import { playHearts } from '../../components/cuori';
 import { Copy, HourglassMedium, WhatsappLogo, WifiSlash } from '../../components/icons';
-import { Initial, InviteSheet, StepHeader, useToast } from '../../components/inizio';
+import { Initial, InviteSheet, StateView, StepHeader, useToast } from '../../components/inizio';
 import { useReducedMotion } from '../../components/motion';
 import {
   Eyebrow,
   H1,
-  IconBubble,
   Lead,
   Notice,
   OutlineButton,
@@ -29,6 +36,7 @@ import { prefs } from '../../lib/storage';
 import { useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
+import { font, type } from '../../theme/type';
 
 export default function Collega() {
   const insets = useSafeAreaInsets();
@@ -115,24 +123,19 @@ export default function Collega() {
     );
   } else if (c.inviteExpired) {
     content = (
-      <>
-        <View style={{ flex: 1 }}>
-          <IconBubble icon={HourglassMedium} size={56} bg="rgba(233,195,192,.4)" />
-          <H1 style={{ marginTop: 20 }}>L'invito è scaduto</H1>
-          <Lead>
-            {`Succede: gli inviti non restano aperti per sempre. Mandane uno nuovo ${aPartner(partnerShort)}, basta un tocco.`}
-          </Lead>
-        </View>
-        <View style={{ gap: 4 }}>
-          <PrimaryButton
-            label="Reinvia su WhatsApp"
-            icon={WhatsappLogo}
-            busy={regenerate.isPending}
-            onPress={() => regenerate.mutate()}
-          />
-          <TextButton label="Ho già un codice" onPress={() => router.push('/inizio/codice')} />
-        </View>
-      </>
+      <StateView
+        icon={HourglassMedium}
+        title="L'invito è scaduto"
+        lead={`Succede: gli inviti non restano aperti per sempre. Mandane uno nuovo ${aPartner(partnerShort)}, basta un tocco.`}
+      >
+        <PrimaryButton
+          label="Reinvia su WhatsApp"
+          icon={WhatsappLogo}
+          busy={regenerate.isPending}
+          onPress={() => regenerate.mutate()}
+        />
+        <TextButton label="Ho già un codice" onPress={() => router.push('/inizio/codice')} />
+      </StateView>
     );
   } else if (sent) {
     content = (
@@ -147,7 +150,7 @@ export default function Collega() {
   } else {
     content = (
       <>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, paddingBottom: 24 }}>
           <H1>Collega il tuo partner</H1>
           <Lead>
             Noidue si vive in due. Invia l'invito: il tuo partner entrerà con un tocco, senza
@@ -181,7 +184,16 @@ export default function Collega() {
         back={c?.status !== 'COMPLETE'}
         hidden={c?.status === 'COMPLETE' && c.me.role === 'JOINER'}
       />
-      <View style={[styles.body, { paddingBottom: insets.bottom + 28 }]}>{content}</View>
+      {c?.inviteExpired && c.status !== 'COMPLETE' ? (
+        content
+      ) : (
+        <ScrollView
+          contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 28 }]}
+          showsVerticalScrollIndicator={false}
+        >
+          {content}
+        </ScrollView>
+      )}
       {c ? (
         <InviteSheet
           open={sheet}
@@ -300,7 +312,7 @@ function Joined({ me, partner, joiner }: { me: string; partner: string; joiner: 
 }
 
 const styles = StyleSheet.create({
-  body: { flex: 1, paddingHorizontal: 24, paddingTop: 20 },
+  body: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 20 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   codeCard: {
     marginTop: 30,
@@ -314,14 +326,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     alignItems: 'center',
   },
-  code: {
-    marginTop: 4,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 40,
-    lineHeight: 46,
-    letterSpacing: 2,
-    color: colors.bordeaux,
-  },
+  code: { ...type.code, marginTop: 4, color: colors.bordeaux },
   pair: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   dashed: { width: 40, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: colors.gold },
   pulse: {
@@ -332,8 +337,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.gold,
   },
-  reserve: { marginTop: 16, fontFamily: 'Nunito_400Regular', fontSize: 13, color: colors.soft },
-  reserveCode: { fontFamily: 'Nunito_800ExtraBold', color: colors.bordeaux },
+  reserve: { ...type.small, marginTop: 16, color: colors.soft },
+  reserveCode: { fontFamily: font.bold, color: colors.bordeaux },
   joinedPair: {
     width: 220,
     height: 120,

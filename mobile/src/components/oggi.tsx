@@ -1,16 +1,18 @@
-// Oggi, autour du rituel : les trois piliers, les petits gestes quand l'autre
+// Oggi, autour du rituel : les portes du jour, les petits gestes quand l'autre
 // va mal, et les feuilles du météo et de la domanda dolce.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { Icon } from 'phosphor-react-native';
 import { LOW_MOODS, MOOD_LABEL } from '../api/hooks';
-import type { Mood, MoodBlock } from '../api/types';
+import type { JourneyDTO, Mood, MoodBlock } from '../api/types';
 import { MOODS } from '../api/types';
 import type { CountdownIcon } from '../lib/countdown';
 import { localDay } from '../lib/dates';
 import { sweetQuestion } from '../lib/dolci';
+import { journeyView } from '../lib/journey';
 import type { PillarRow } from '../lib/pilastri';
 import { colors } from '../theme/colors';
+import { type } from '../theme/type';
 import {
   AirplaneTilt,
   ArrowsClockwise,
@@ -24,6 +26,7 @@ import {
   CloudSun,
   Feather,
   FlowerTulip,
+  Footprints,
   GraduationCap,
   Heart,
   HouseLine,
@@ -36,6 +39,8 @@ import {
   SunDim,
   TreeEvergreen,
 } from './icons';
+import { SectionHead } from './header';
+import { Press } from './press';
 import { Row, RowCard } from './rows';
 import { Sheet } from './sheet';
 import { PrimaryButton, TextButton } from './ui';
@@ -67,43 +72,69 @@ export const MOOD_ICON: Record<Mood, Icon> = {
 
 // ── Trois gestes doux ──────────────────────────────────────────────────────
 
-/** Only while my partner's weather is low: three small things to do about it. */
-export function GentleActions({
-  partner,
+/** « Domanda » in a tile, the longest word of the three, at the usual text size. */
+const LONGEST = 64;
+const TILE_GAP = 8;
+
+/**
+ * Three small things to do for my partner: side by side while their words fit,
+ * one under the other on a narrow card or with larger text.
+ */
+export function GestureTiles({
+  room,
   onTiPenso,
   onGame,
   onSweet,
+}: {
+  /** The width left to the three of them. */
+  room: number;
+  onTiPenso: () => void;
+  onGame: () => void;
+  onSweet: () => void;
+}) {
+  const { fontScale } = useWindowDimensions();
+  const items: { label: string; icon: Icon; bg: string; onPress: () => void }[] = [
+    { label: 'Ti penso', icon: Heart, bg: 'rgba(233,195,192,.4)', onPress: onTiPenso },
+    { label: 'Gioco dolce', icon: PuzzlePiece, bg: 'rgba(126,143,110,.17)', onPress: onGame },
+    { label: 'Domanda dolce', icon: Feather, bg: 'rgba(233,195,192,.4)', onPress: onSweet },
+  ];
+  // A tile's own padding (5) and edge, on each side.
+  const beside = (room - 2 * TILE_GAP) / 3 - 12 >= LONGEST * fontScale;
+  return (
+    <View style={[styles.actions, !beside && { flexDirection: 'column' }]}>
+      {items.map(({ label, icon: I, bg, onPress }) => (
+        <Press
+          key={label}
+          accessibilityRole="button"
+          onPress={onPress}
+          style={beside ? styles.action : styles.actionRow}
+        >
+          <View style={[styles.actionBubble, { backgroundColor: bg }]}>
+            <I size={20} color={colors.bordeaux} />
+          </View>
+          <Text style={[styles.actionText, beside && { textAlign: 'center' }]}>{label}</Text>
+        </Press>
+      ))}
+    </View>
+  );
+}
+
+/** Only while my partner's weather is low. */
+export function GentleActions({
+  partner,
+  ...on
 }: {
   partner: string;
   onTiPenso: () => void;
   onGame: () => void;
   onSweet: () => void;
 }) {
-  const items: { label: string; icon: Icon; bg: string; onPress: () => void }[] = [
-    { label: 'Ti penso', icon: Heart, bg: 'rgba(233,195,192,.4)', onPress: onTiPenso },
-    { label: 'Un gioco dolce', icon: PuzzlePiece, bg: 'rgba(126,143,110,.17)', onPress: onGame },
-    { label: 'Una domanda dolce', icon: Feather, bg: 'rgba(233,195,192,.4)', onPress: onSweet },
-  ];
+  const { width } = useWindowDimensions();
   return (
     <>
-      <Text style={[styles.labelSoft, { marginTop: 20 }]}>{`Un piccolo gesto per ${partner}`}</Text>
-      <View style={styles.actions}>
-        {items.map(({ label, icon: I, bg, onPress }) => (
-          <Pressable
-            key={label}
-            accessibilityRole="button"
-            onPress={onPress}
-            style={({ pressed }) => [
-              styles.action,
-              pressed && { backgroundColor: 'rgba(196,102,59,.06)' },
-            ]}
-          >
-            <View style={[styles.actionBubble, { backgroundColor: bg }]}>
-              <I size={20} color={colors.bordeaux} />
-            </View>
-            <Text style={styles.actionText}>{label}</Text>
-          </Pressable>
-        ))}
+      <SectionHead title={`Un gesto per ${partner}`} />
+      <View style={{ marginTop: 6 }}>
+        <GestureTiles room={Math.min(width, 640) - 40} {...on} />
       </View>
     </>
   );
@@ -126,29 +157,42 @@ export const COUNT_ICONS: Record<CountdownIcon, Icon> = {
   NATALE: TreeEvergreen,
 };
 
-// ── Les trois piliers ──────────────────────────────────────────────────────
+// ── Per voi, oggi ──────────────────────────────────────────────────────────
 
-/** Ascoltarsi, giocare, costruire: a line each, in the order of the tabs. */
-export function PillarsCard({
+/** This week's path, then ascoltarsi, giocare, costruire: a line each. */
+export function TodayCard({
+  journey,
   listen,
   play,
   build,
+  onJourney,
   onListen,
   onPlay,
   onBuild,
 }: {
+  journey: JourneyDTO;
   listen: PillarRow;
   play: PillarRow;
   build: PillarRow;
+  onJourney: () => void;
   onListen: () => void;
   onPlay: () => void;
   onBuild: () => void;
 }) {
+  const { label, title } = journeyView(journey).row;
   return (
-    <RowCard style={{ marginTop: 14 }}>
+    <RowCard style={{ marginTop: 6 }}>
+      <Row
+        label={label}
+        title={title}
+        icon={Footprints}
+        hint="Apre il percorso"
+        onPress={onJourney}
+      />
       <Row
         {...listen}
         icon={iconOf(listen, CloudSun)}
+        tint="gold"
         hint="Scegli il tuo meteo"
         onPress={onListen}
       />
@@ -159,13 +203,7 @@ export function PillarsCard({
         hint="Apre Giochi"
         onPress={onPlay}
       />
-      <Row
-        {...build}
-        icon={iconOf(build, HouseLine)}
-        tint="gold"
-        hint="Apre Noi"
-        onPress={onBuild}
-      />
+      <Row {...build} icon={iconOf(build, HouseLine)} hint="Apre Noi" onPress={onBuild} />
     </RowCard>
   );
 }
@@ -210,7 +248,7 @@ export function MoodSheet({
           const isPartner = mood?.partner === m;
           const I = MOOD_ICON[m];
           return (
-            <Pressable
+            <Press
               key={m}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
@@ -237,7 +275,7 @@ export function MoodSheet({
                   </Text>
                 </View>
               ) : null}
-            </Pressable>
+            </Press>
           );
         })}
       </View>
@@ -285,25 +323,32 @@ export function isPartnerLow(mood: MoodBlock | null): boolean {
 }
 
 const styles = StyleSheet.create({
-  labelSoft: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.soft,
-  },
-  actions: { marginTop: 10, flexDirection: 'row', gap: 10 },
+  actions: { flexDirection: 'row', gap: TILE_GAP },
   action: {
     flex: 1,
-    minHeight: 100,
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-    backgroundColor: colors.white,
+    minWidth: 0,
+    minHeight: 96,
+    paddingVertical: 12,
+    paddingHorizontal: 5,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: 'rgba(201,168,106,.35)',
-    justifyContent: 'space-between',
-    gap: 10,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    gap: 8,
+    ...CARD_SHADOW,
+  },
+  actionRow: {
+    minHeight: 56,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(201,168,106,.35)',
+    backgroundColor: colors.white,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     ...CARD_SHADOW,
   },
   actionBubble: {
@@ -313,10 +358,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionText: { fontFamily: 'Nunito_700Bold', fontSize: 13, lineHeight: 16, color: colors.ink },
-  sheetSub: { fontFamily: 'Nunito_400Regular', fontSize: 14, color: colors.soft },
+  actionText: { ...type.smallStrong, flexShrink: 1, color: colors.ink },
+  sheetSub: { ...type.text, color: colors.soft },
   moodOpt: {
-    height: 56,
+    minHeight: 56,
     paddingHorizontal: 18,
     borderRadius: 28,
     borderWidth: 1,
@@ -324,16 +369,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  moodText: { flex: 1, fontFamily: 'Nunito_700Bold', fontSize: 16 },
+  moodText: { ...type.bodyBold, flex: 1 },
   partnerTag: {
-    height: 24,
+    paddingVertical: 3,
     paddingHorizontal: 10,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.bordeaux,
     justifyContent: 'center',
   },
-  partnerTagText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 12, color: colors.bordeaux },
+  partnerTagText: { ...type.label, color: colors.bordeaux },
   sweetCard: {
     marginTop: 16,
     paddingVertical: 24,
@@ -343,11 +388,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(201,168,106,.45)',
   },
-  sweetText: {
-    textAlign: 'center',
-    fontFamily: 'CormorantGaramond_500Medium_Italic',
-    fontSize: 25,
-    lineHeight: 32,
-    color: colors.bordeaux,
-  },
+  sweetText: { ...type.quoteBig, textAlign: 'center', color: colors.bordeaux },
 });

@@ -1,31 +1,35 @@
 // Composants de l'onboarding (maquette Inizio).
 import { router, useCanGoBack } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   Animated,
   Image,
   Keyboard,
-  KeyboardAvoidingView,
   Linking,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import type { Icon } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { archFor } from '../lib/arch';
 import { codeCells, inviteMessage, normalizeCodeInput, whatsappUrls } from '../lib/invite';
 import { toastDuration } from '../lib/toast';
-import { colors } from '../theme/colors';
+import { colors, TOUCH } from '../theme/colors';
+import { initial, type } from '../theme/type';
 import { FaceImage, useProfilePhoto } from './avatar';
-import { CaretLeft, WhatsappLogo, X } from './icons';
-import { useReducedMotion, useSheetAnimation } from './motion';
-import { Eyebrow, Field, H1, IconBubble, Lead, PrimaryButton } from './ui';
+import { form } from './form';
+import { PageFooter, RoundButton, useOverflow } from './header';
+import { CaretLeft, WhatsappLogo } from './icons';
+import { useReducedMotion } from './motion';
+import { Sheet } from './sheet';
+import { Arch, Field, H1, IconBubble, Lead, PrimaryButton } from './ui';
 
 // ── « Passo N di 4 » + barre dorée ─────────────────────────────────────────
 // Le partenaire invité n'a que 3 passi : Giulia a déjà tout préparé.
@@ -52,23 +56,19 @@ export function StepHeader({
   }, [pct, w]);
   return (
     <View
-      style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, opacity: hidden ? 0 : 1 }}
+      style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, opacity: hidden ? 0 : 1 }}
       pointerEvents={hidden ? 'none' : 'auto'}
       accessibilityElementsHidden={hidden}
       importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
     >
       <View style={st.headRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Indietro"
-          disabled={!showBack}
-          onPress={() => router.back()}
-          style={[st.back, { opacity: showBack ? 1 : 0 }]}
-        >
-          <CaretLeft size={22} color={colors.bordeaux} />
-        </Pressable>
+        <View style={{ width: TOUCH }}>
+          {showBack ? (
+            <RoundButton icon={CaretLeft} label="Indietro" onPress={() => router.back()} />
+          ) : null}
+        </View>
         <Text style={st.stepLabel}>{`Passo ${step} di ${of}`}</Text>
-        <View style={{ width: 48 }} />
+        <View style={{ width: TOUCH }} />
       </View>
       <View style={st.bar}>
         <Animated.View
@@ -98,20 +98,66 @@ export function StateView({
   note?: string | undefined;
   children: ReactNode;
 }) {
-  const insets = useSafeAreaInsets();
+  const { over, ...fit } = useOverflow();
   return (
-    <ScrollView
-      contentContainerStyle={[st.stateBody, { paddingBottom: insets.bottom + 28 }]}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={{ flex: 1 }}>
+    <>
+      <ScrollView
+        {...fit}
+        contentContainerStyle={st.stateBody}
+        showsVerticalScrollIndicator={false}
+      >
         <IconBubble icon={icon} size={56} bg="rgba(233,195,192,.4)" />
         <H1 style={{ marginTop: 20 }}>{title}</H1>
         <Lead>{lead}</Lead>
         {note ? <Text style={st.stateNote}>{note}</Text> : null}
-      </View>
-      <View style={{ gap: 4, marginTop: 24 }}>{children}</View>
-    </ScrollView>
+      </ScrollView>
+      <PageFooter plain={!over}>
+        <View style={{ gap: 4 }}>{children}</View>
+      </PageFooter>
+    </>
+  );
+}
+
+// ── L'arche, ce qui s'est passé, quoi faire ────────────────────────────────
+// (l'espace fermé, le compte effacé) : la page défile si le texte est grand,
+// ses boutons restent dessous et ne recouvrent rien.
+
+/** Margins and two buttons; then the words, which grow with the phone's text. */
+const ARCH_AROUND = 280;
+const ARCH_WORDS = 200;
+
+export function ArchPage({
+  title,
+  lead,
+  note,
+  corner,
+  children,
+}: {
+  title: string;
+  lead: string;
+  /** A last word, in the voice of the app. */
+  note?: string;
+  /** One way out, top right. */
+  corner?: ReactNode;
+  children: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const { height, fontScale } = useWindowDimensions();
+  const room = height - insets.top - insets.bottom - ARCH_AROUND - ARCH_WORDS * fontScale;
+  const { over, ...fit } = useOverflow();
+  return (
+    <>
+      <View style={[st.corner, { paddingTop: insets.top + 8 }]}>{corner}</View>
+      <ScrollView {...fit} contentContainerStyle={st.archBody} showsVerticalScrollIndicator={false}>
+        <Arch {...archFor(room, 204)} />
+        <H1 center style={{ marginTop: 26 }}>
+          {title}
+        </H1>
+        <Lead center>{lead}</Lead>
+        {note ? <Text style={st.archNote}>{note}</Text> : null}
+      </ScrollView>
+      <PageFooter plain={!over}>{children}</PageFooter>
+    </>
   );
 }
 
@@ -198,45 +244,52 @@ export function CodeInput({
   onChange,
   error,
   onSubmit,
+  onFocus,
+  onBlur,
 }: {
   value: string;
   onChange: (v: string) => void;
   error: boolean;
   onSubmit: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }) {
   const ref = useRef<React.ComponentRef<typeof TextInput>>(null);
   const cells = codeCells(value);
   return (
     // The field covers the cells: a screen reader reads and edits it directly,
     // and skips the cells, which only show what the field holds.
-    <Pressable onPress={() => ref.current?.focus()} style={st.codeRow} accessible={false}>
-      {cells.map((c, i) => (
-        <View
-          key={i}
-          style={st.codeCellWrap}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {c.sep === '&' ? <Text style={st.amp}>&</Text> : null}
-          {c.sep === '-' ? <View style={st.dash} /> : null}
-          <View
-            style={[
-              st.codeCell,
-              {
-                borderColor: error
-                  ? colors.bordeaux
-                  : c.active
-                    ? colors.gold
-                    : 'rgba(201,168,106,.45)',
-              },
-            ]}
-          >
-            <Text style={[st.codeChar, { color: error ? colors.bordeaux : colors.ink }]}>
-              {c.ch}
-            </Text>
-          </View>
-        </View>
-      ))}
+    <Pressable onPress={() => ref.current?.focus()} style={st.code} accessible={false}>
+      <View
+        style={st.codeRow}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        {cells.map((c, i) => (
+          <Fragment key={i}>
+            {c.sep === '&' ? (
+              <Text style={st.amp} maxFontSizeMultiplier={1.1}>
+                &
+              </Text>
+            ) : null}
+            {c.sep === '-' ? <View style={st.dash} /> : null}
+            <View
+              style={[
+                st.codeCell,
+                c.active && { borderColor: colors.gold },
+                error && { borderColor: colors.bordeaux },
+              ]}
+            >
+              <Text
+                maxFontSizeMultiplier={1.1}
+                style={[st.codeChar, { color: error ? colors.bordeaux : colors.ink }]}
+              >
+                {c.ch}
+              </Text>
+            </View>
+          </Fragment>
+        ))}
+      </View>
       <TextInput
         ref={ref}
         value={value}
@@ -248,6 +301,8 @@ export function CodeInput({
         maxLength={20}
         returnKeyType="go"
         onSubmitEditing={onSubmit}
+        onFocus={onFocus}
+        onBlur={onBlur}
         accessibilityLabel="Codice di coppia"
         style={st.hiddenInput}
         caretHidden
@@ -273,8 +328,6 @@ export function InviteSheet({
   url: string;
   onSent: () => void;
 }) {
-  const insets = useSafeAreaInsets();
-  const animation = useSheetAnimation();
   const text = inviteMessage(partner, url);
   const send = async () => {
     Keyboard.dismiss();
@@ -282,57 +335,37 @@ export function InviteSheet({
     onSent();
   };
   return (
-    <Modal visible={open} transparent animationType={animation} onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        <Pressable
-          style={st.scrim}
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel="Chiudi"
+    <Sheet open={open} onClose={onClose} title="Il tuo invito">
+      <View style={{ marginTop: 10 }}>
+        <Field
+          label="Come si chiama?"
+          value={partner}
+          onChangeText={onPartner}
+          autoCapitalize="words"
+          maxLength={40}
         />
-        <View accessibilityViewIsModal style={[st.sheet, { paddingBottom: insets.bottom + 24 }]}>
-          <View style={st.grabber} />
-          <View style={st.sheetHead}>
-            <Text style={st.sheetTitle}>Il tuo invito</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Chiudi"
-              onPress={onClose}
-              style={st.close}
-            >
-              <X size={20} color={colors.soft} />
-            </Pressable>
+      </View>
+      <Text style={[form.label, { marginTop: 16 }]}>Anteprima</Text>
+      <View style={st.bubble}>
+        <Text style={st.bubbleText}>{text.split('\n')[0]}</Text>
+        <View style={st.linkCard}>
+          <Image source={require('../../assets/icon.png')} style={st.linkIcon} />
+          <View style={{ flexShrink: 1 }}>
+            <Text style={st.linkTitle}>Noidue</Text>
+            <Text style={st.linkUrl} numberOfLines={1}>
+              {url.replace(/^https?:\/\//, '')}
+            </Text>
           </View>
-          <Field
-            label="Come si chiama?"
-            value={partner}
-            onChangeText={onPartner}
-            autoCapitalize="words"
-            maxLength={40}
-          />
-          <Eyebrow style={{ marginTop: 18 }}>Anteprima</Eyebrow>
-          <View style={st.bubble}>
-            <Text style={st.bubbleText}>{text.split('\n')[0]}</Text>
-            <View style={st.linkCard}>
-              <Image source={require('../../assets/icon.png')} style={st.linkIcon} />
-              <View style={{ flexShrink: 1 }}>
-                <Text style={st.linkTitle}>Noidue</Text>
-                <Text style={st.linkUrl} numberOfLines={1}>
-                  {url.replace(/^https?:\/\//, '')}
-                </Text>
-              </View>
-            </View>
-          </View>
-          <Text style={st.hint}>Su WhatsApp potrai ancora modificarlo.</Text>
-          <PrimaryButton
-            label="Apri WhatsApp"
-            icon={WhatsappLogo}
-            onPress={send}
-            style={{ marginTop: 18 }}
-          />
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      </View>
+      <Text style={st.hint}>Su WhatsApp potrai ancora modificarlo.</Text>
+      <PrimaryButton
+        label="Apri WhatsApp"
+        icon={WhatsappLogo}
+        onPress={send}
+        style={{ marginTop: 18 }}
+      />
+    </Sheet>
   );
 }
 
@@ -378,7 +411,11 @@ export function Initial({
         },
       ]}
     >
-      <Text style={[st.initialText, { color: variant === 'waiting' ? colors.soft : colors.cream }]}>
+      {/* A picture more than a word: it keeps the size of its round. */}
+      <Text
+        allowFontScaling={false}
+        style={[st.initialText, { color: variant === 'waiting' ? colors.soft : colors.cream }]}
+      >
         {letter.toUpperCase()}
       </Text>
       <FaceImage photo={photo} full />
@@ -388,21 +425,12 @@ export function Initial({
 
 const st = StyleSheet.create({
   headRow: {
-    height: 48,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  back: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  stepLabel: {
-    flex: 1,
-    textAlign: 'center',
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.soft,
-  },
+  stepLabel: { ...type.label, flex: 1, textAlign: 'center', color: colors.soft },
   bar: {
     marginTop: 10,
     marginHorizontal: 8,
@@ -412,14 +440,17 @@ const st = StyleSheet.create({
     overflow: 'hidden',
   },
   barFill: { height: '100%', borderRadius: 2, backgroundColor: colors.gold },
-  stateBody: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 20 },
-  stateNote: {
-    marginTop: 12,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors.soft,
+  stateBody: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 20 },
+  stateNote: { ...type.text, marginTop: 12, color: colors.soft },
+  corner: { minHeight: TOUCH, paddingHorizontal: 20, alignItems: 'flex-end' },
+  archBody: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 16,
   },
+  archNote: { ...type.quote, marginTop: 14, textAlign: 'center', color: colors.terracottaText },
   toastRow: { position: 'absolute', left: 20, right: 20, zIndex: 30, alignItems: 'center' },
   toast: {
     maxWidth: 340,
@@ -433,29 +464,20 @@ const st = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 4,
   },
-  toastText: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.cream,
-    textAlign: 'center',
-  },
-  codeRow: {
-    marginTop: 32,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  codeCellWrap: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  amp: { fontFamily: 'CormorantGaramond_600SemiBold', fontSize: 22, color: colors.gold },
-  dash: { width: 10, height: 1.5, backgroundColor: colors.gold },
+  toastText: { ...type.textStrong, color: colors.cream, textAlign: 'center' },
+  code: { marginTop: 28 },
+  codeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  amp: { ...type.card, color: colors.gold },
+  dash: { width: 8, height: 1.5, backgroundColor: colors.gold },
+  // Six cells and their signs share the width of the page, whatever it is.
   codeCell: {
-    width: 44,
+    flex: 1,
+    maxWidth: 48,
     height: 58,
-    borderRadius: 16,
+    borderRadius: 14,
     backgroundColor: colors.white,
     borderWidth: 1.5,
+    borderColor: 'rgba(201,168,106,.45)',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: colors.ink,
@@ -463,7 +485,7 @@ const st = StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 4 },
   },
-  codeChar: { fontFamily: 'CormorantGaramond_600SemiBold', fontSize: 30 },
+  codeChar: { ...type.figure },
   hiddenInput: {
     position: 'absolute',
     top: 0,
@@ -471,42 +493,7 @@ const st = StyleSheet.create({
     right: 0,
     bottom: 0,
     opacity: 0.01,
-    fontSize: 16,
-  },
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(43,33,30,.34)' },
-  // On a tablet, the sheet keeps a phone's width, in the middle.
-  sheet: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    marginTop: 'auto',
-    paddingTop: 10,
-    paddingHorizontal: 20,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    backgroundColor: colors.cream,
-  },
-  grabber: {
-    width: 36,
-    height: 5,
-    alignSelf: 'center',
-    marginBottom: 8,
-    borderRadius: 3,
-    backgroundColor: 'rgba(107,94,87,.3)',
-  },
-  sheetHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  sheetTitle: { fontFamily: 'CormorantGaramond_600SemiBold', fontSize: 28, color: colors.bordeaux },
-  close: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
+    ...type.input,
   },
   bubble: {
     marginTop: 8,
@@ -520,7 +507,7 @@ const st = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(201,168,106,.3)',
   },
-  bubbleText: { fontFamily: 'Nunito_400Regular', fontSize: 15, lineHeight: 22, color: colors.ink },
+  bubbleText: { ...type.body, color: colors.ink },
   linkCard: {
     marginTop: 12,
     flexDirection: 'row',
@@ -531,9 +518,9 @@ const st = StyleSheet.create({
     backgroundColor: 'rgba(196,102,59,.08)',
   },
   linkIcon: { width: 44, height: 44, borderRadius: 11 },
-  linkTitle: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.bordeaux },
-  linkUrl: { fontFamily: 'Nunito_400Regular', fontSize: 13, color: colors.soft },
-  hint: { marginTop: 10, fontFamily: 'Nunito_400Regular', fontSize: 13, color: colors.soft },
+  linkTitle: { ...type.textBold, color: colors.bordeaux },
+  linkUrl: { ...type.small, color: colors.soft },
+  hint: { ...type.small, marginTop: 10, color: colors.soft },
   initial: {
     width: 84,
     height: 84,
@@ -541,5 +528,5 @@ const st = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  initialText: { fontFamily: 'CormorantGaramond_600SemiBold', fontSize: 38 },
+  initialText: initial(84),
 });

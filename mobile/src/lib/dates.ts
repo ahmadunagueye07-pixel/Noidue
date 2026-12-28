@@ -32,11 +32,10 @@ export function shortItalianDate(day: string): string {
   return `${p.d} ${MESI[p.m - 1]!.slice(0, 3)}`;
 }
 
-/** Salut selon l'heure locale : la nuit reste « Buonasera ». */
-export function greeting(localHour: number): 'Buongiorno' | 'Buon pomeriggio' | 'Buonasera' {
+/** Salut selon l'heure locale : la nuit reste « Buonasera ». Court : il tient avec le prénom. */
+export function greeting(localHour: number): 'Buongiorno' | 'Ciao' | 'Buonasera' {
   if (localHour >= 18 || localHour < 5) return 'Buonasera';
-  if (localHour >= 13) return 'Buon pomeriggio';
-  return 'Buongiorno';
+  return localHour >= 13 ? 'Ciao' : 'Buongiorno';
 }
 
 /** '2026-08-07' → '7 agosto 2026'. */

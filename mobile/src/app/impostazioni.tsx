@@ -17,6 +17,7 @@ import {
   useSetRitualTime,
   useUpdateProfile,
 } from '../api/settings-hooks';
+import { PageHeader } from '../components/header';
 import {
   BellSimple,
   Clock,
@@ -30,10 +31,8 @@ import {
   WifiSlash,
 } from '../components/icons';
 import {
-  BackLink,
   Checkbox,
   CoupleCard,
-  PageTitle,
   SectionLabel,
   SettingsCard,
   SettingsFooter,
@@ -71,6 +70,7 @@ import { useLock } from '../lock/LockGate';
 import { kindIcon } from '../lock/LockScreen';
 import { useCouple, useSession } from '../state/session';
 import { colors } from '../theme/colors';
+import { type } from '../theme/type';
 
 type Open = 'leave' | 'delete' | 'signout' | null;
 
@@ -225,18 +225,13 @@ export default function Impostazioni() {
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
       <ScrollView
         contentContainerStyle={{
-          paddingTop: insets.top + 6,
+          paddingTop: insets.top + 8,
           paddingHorizontal: 20,
           paddingBottom: insets.bottom + 40,
         }}
         showsVerticalScrollIndicator={false}
       >
-        {closed ? (
-          <BackLink label="Indietro" a11y="Indietro" onPress={goBack} />
-        ) : (
-          <BackLink label="Noi" onPress={goBack} />
-        )}
-        <PageTitle>Impostazioni</PageTitle>
+        <PageHeader title="Impostazioni" onBack={goBack} />
 
         {offline ? (
           <View style={{ marginTop: 16 }}>
@@ -497,12 +492,7 @@ export default function Impostazioni() {
 
 const st = StyleSheet.create({
   muted: { paddingBottom: 12, paddingLeft: 36 },
-  mutedText: { fontFamily: 'Nunito_400Regular', fontSize: 13, lineHeight: 18, color: colors.ink },
+  mutedText: { ...type.text, color: colors.ink },
   mutedLink: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  mutedLinkText: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 14,
-    color: colors.bordeaux,
-    textDecorationLine: 'underline',
-  },
+  mutedLinkText: { ...type.textBold, color: colors.bordeaux, textDecorationLine: 'underline' },
 });

@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { TodayDTO } from '../api/types';
 import { evening } from './fixtures';
-import { eveningMilestone, flameLine, flameShort, ritualView } from './rituale';
+import {
+  eveningMilestone,
+  flameLine,
+  flameShort,
+  onQuestion,
+  questionMeta,
+  ritualView,
+  tomorrowLine,
+} from './rituale';
 
 const base: TodayDTO = evening({ day: '2026-12-26' });
 const morning: TodayDTO = { ...base, phase: 'MORNING', question: null };
@@ -47,6 +55,20 @@ describe('ritualView: one thing to do at a time', () => {
     expect(ritualView(second, 'Marco', none).title).toBe(
       'Stasera alle 20:30, una domanda per voi due.',
     );
+  });
+
+  it('on the page of the question, the question is where we are, weather chosen or not', () => {
+    const on = (t: TodayDTO, o = none) =>
+      onQuestion(ritualView(t, 'Marco', o).steps).map((s) => s.state);
+    expect(on(base)).toEqual(['next', 'now', 'next']);
+    expect(on(moody(base))).toEqual(['done', 'now', 'next']);
+    expect(on(sealed)).toEqual(['done', 'sealed', 'next']);
+    expect(on(both)).toEqual(['done', 'now', 'next']);
+  });
+
+  it('gives the number and the theme of a question', () => {
+    expect(questionMeta({ numero: 77, tema: 'Ricordi' })).toBe('N° 77 · Ricordi');
+    expect(ritualView(base, 'Marco', none).meta).toBe(questionMeta(base.question!));
   });
 
   it('in the evening the question itself is the title, and the ritual starts with the weather', () => {
@@ -114,7 +136,7 @@ describe('ritualView: one thing to do at a time', () => {
     const end = ritualView(both, 'Marco', { ...read, played: true });
     expect(end).toMatchObject({
       title: 'Per stasera è tutto.',
-      line: "Domani alle 20:30, un'altra domanda.",
+      line: "Domani alle 20:30 vi aspetta un'altra domanda.",
       cta: { label: 'Rileggete le risposte', action: 'REREAD', quiet: true },
     });
     expect(states(both, { ...read, played: true })).toEqual(['done', 'done', 'done']);
@@ -123,6 +145,12 @@ describe('ritualView: one thing to do at a time', () => {
   it('answered without choosing a weather: the weather stays open, nothing blocks', () => {
     const t = { ...sealed, mood: base.mood };
     expect(states(t)).toEqual(['next', 'sealed', 'next']);
+  });
+});
+
+describe('tomorrowLine', () => {
+  it('gives an appointment, at the hour of the couple', () => {
+    expect(tomorrowLine('21:15')).toBe("Domani alle 21:15 vi aspetta un'altra domanda.");
   });
 });
 

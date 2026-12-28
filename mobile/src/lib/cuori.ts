@@ -56,7 +56,7 @@ export function chain(...tracks: Track[]): Track {
 // ── Le fond : quelques cœurs pâles qui montent ─────────────────────────────
 
 export interface DriftHeart {
-  /** Where across the screen, 0 to 1. */
+  /** Where across its room, 0 to 1. */
   x: number;
   size: number;
   tint: HeartTint;
@@ -69,36 +69,20 @@ export interface DriftHeart {
   tilt: number;
 }
 
-/** Behind a cream page: they show between the cards. */
+/** Between the edge of the phone and the words and cards of a page. */
+export const PAGE_MARGIN = 20;
+
+/** Along the two margins of a cream page: whole, and never behind a word. */
 export const DRIFT: readonly DriftHeart[] = [
-  { x: 0.04, size: 24, tint: 'rose', opacity: 0.7, seconds: 24, at: 0.62, sway: 8, tilt: -14 },
-  { x: 0.22, size: 15, tint: 'terracotta', opacity: 0.2, seconds: 20, at: 0.2, sway: 9, tilt: 10 },
-  { x: 0.4, size: 20, tint: 'rose', opacity: 0.6, seconds: 28, at: 0.88, sway: 14, tilt: 8 },
-  {
-    x: 0.57,
-    size: 13,
-    tint: 'terracotta',
-    opacity: 0.18,
-    seconds: 22,
-    at: 0.45,
-    sway: 8,
-    tilt: -8,
-  },
-  { x: 0.74, size: 28, tint: 'rose', opacity: 0.55, seconds: 30, at: 0.08, sway: 16, tilt: 12 },
-  {
-    x: 0.87,
-    size: 16,
-    tint: 'terracotta',
-    opacity: 0.2,
-    seconds: 21,
-    at: 0.75,
-    sway: 8,
-    tilt: -12,
-  },
-  { x: 0.97, size: 22, tint: 'rose', opacity: 0.7, seconds: 26, at: 0.34, sway: 7, tilt: 6 },
+  { x: 0, size: 13, tint: 'rose', opacity: 0.7, seconds: 24, at: 0.62, sway: 2, tilt: -14 },
+  { x: 0, size: 10, tint: 'terracotta', opacity: 0.2, seconds: 21, at: 0.2, sway: 3, tilt: 10 },
+  { x: 0, size: 12, tint: 'rose', opacity: 0.6, seconds: 28, at: 0.9, sway: 2, tilt: 8 },
+  { x: 1, size: 12, tint: 'rose', opacity: 0.6, seconds: 26, at: 0.45, sway: 2, tilt: 12 },
+  { x: 1, size: 10, tint: 'terracotta', opacity: 0.2, seconds: 22, at: 0.76, sway: 3, tilt: -12 },
+  { x: 1, size: 13, tint: 'rose', opacity: 0.7, seconds: 30, at: 0.06, sway: 2, tilt: 6 },
 ];
 
-/** Inside the bordeaux card of the ritual, tone on tone: the words stay first. */
+/** On the bordeaux card, around the heart of the week: tone on tone, where no word is. */
 export const EMBERS: readonly DriftHeart[] = [
   { x: 0.1, size: 34, tint: 'rose', opacity: 0.13, seconds: 19, at: 0.3, sway: 10, tilt: -12 },
   { x: 0.29, size: 18, tint: 'rose', opacity: 0.17, seconds: 15, at: 0.72, sway: 9, tilt: 10 },

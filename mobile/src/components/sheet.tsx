@@ -1,8 +1,10 @@
-// Feuille qui monte du bas (maquettes Oggi, Noi, Impostazioni) : titre,
-// croix 48 pt, fond qui ferme. Le clavier ne cache jamais le bouton.
+// Feuille qui monte du bas (maquettes Oggi, Noi, Impostazioni) : la page derrière
+// s'assombrit, la feuille arrive, un toucher à côté la ferme. Le clavier ne cache
+// jamais le bouton.
 import { useRef, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   KeyboardAvoidingView,
   Modal,
   Pressable,
@@ -12,9 +14,65 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../theme/colors';
+import { colors, off } from '../theme/colors';
+import { type } from '../theme/type';
+import { RoundButton } from './header';
 import { X } from './icons';
-import { useSheetAnimation } from './motion';
+import { useRise } from './motion';
+import { Press } from './press';
+import { TextButton } from './ui';
+
+/** Air kept at the sides of a sheet; its content scrolls over all of it. */
+const SIDE = 20;
+
+/** What every sheet shares. Mounted with the window: it comes up each time it opens. */
+function Frame({
+  onClose,
+  away,
+  head,
+  keep,
+  children,
+}: {
+  onClose: () => void;
+  /** What a touch beside the sheet does, for a screen reader. */
+  away: string;
+  head: ReactNode;
+  keep?: (() => number | null) | undefined;
+  children: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const rise = useRise();
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  return (
+    // Edge to edge, Android no longer shrinks the window either: same rule as iOS.
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <Pressable
+        style={sheet.scrim}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={away}
+      />
+      <Animated.View accessibilityViewIsModal style={[sheet.sheet, rise]}>
+        <View style={sheet.grabber} />
+        {head}
+        <ScrollView
+          ref={page}
+          onLayout={() => {
+            const y = keep?.();
+            if (y) page.current?.scrollTo({ y, animated: false });
+          }}
+          bounces={false}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          // The edge of the sheet, not of its text: a button keeps its whole shadow.
+          contentContainerStyle={{ paddingHorizontal: SIDE, paddingBottom: insets.bottom + 24 }}
+        >
+          {children}
+        </ScrollView>
+      </Animated.View>
+    </KeyboardAvoidingView>
+  );
+}
 
 export function Sheet({
   open,
@@ -27,55 +85,32 @@ export function Sheet({
   open: boolean;
   onClose: () => void;
   title: string;
-  /** Small uppercase line above the title (e.g. « Il rituale · 1 di 3 »). */
+  /** Small line above the title (e.g. « Il rituale · 1 di 3 »). */
   label?: string;
   /** How far down is what must stay in sight when the keyboard takes its share. */
   keep?: () => number | null;
   children: ReactNode;
 }) {
-  const insets = useSafeAreaInsets();
-  const animation = useSheetAnimation();
-  const page = useRef<ComponentRef<typeof ScrollView>>(null);
   return (
-    <Modal visible={open} transparent animationType={animation} onRequestClose={onClose}>
-      {/* Edge to edge, Android no longer shrinks the window either: same rule as iOS. */}
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <Pressable
-          style={sheet.scrim}
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel="Chiudi"
-        />
-        <View accessibilityViewIsModal style={[sheet.sheet, { paddingBottom: insets.bottom + 24 }]}>
-          <View style={sheet.grabber} />
-          {label ? <Text style={sheet.label}>{label}</Text> : null}
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+      <Frame
+        onClose={onClose}
+        away="Chiudi"
+        keep={keep}
+        head={
           <View style={sheet.head}>
-            <Text style={sheet.title} accessibilityRole="header">
-              {title}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Chiudi"
-              onPress={onClose}
-              style={sheet.close}
-            >
-              <X size={20} color={colors.soft} />
-            </Pressable>
+            <View style={{ flex: 1 }}>
+              {label ? <Text style={sheet.label}>{label}</Text> : null}
+              <Text style={sheet.title} accessibilityRole="header">
+                {title}
+              </Text>
+            </View>
+            <RoundButton icon={X} label="Chiudi" onPress={onClose} />
           </View>
-          <ScrollView
-            ref={page}
-            onLayout={() => {
-              const y = keep?.();
-              if (y) page.current?.scrollTo({ y, animated: false });
-            }}
-            bounces={false}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {children}
-          </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
+        }
+      >
+        {children}
+      </Frame>
     </Modal>
   );
 }
@@ -108,87 +143,59 @@ export function ConfirmSheet({
   disabled?: boolean;
   children?: ReactNode;
 }) {
-  const insets = useSafeAreaInsets();
-  const animation = useSheetAnimation();
   // While the server works, the sheet stays: no second tap, no half-closed state.
   const close = busy ? () => undefined : onClose;
   return (
-    <Modal visible={open} transparent animationType={animation} onRequestClose={close}>
-      <Pressable
-        style={sheet.scrim}
-        onPress={close}
-        accessibilityRole="button"
-        accessibilityLabel={cancel}
-      />
-      <View accessibilityViewIsModal style={[sheet.sheet, { paddingBottom: insets.bottom + 24 }]}>
-        <View style={[sheet.grabber, { marginBottom: 14 }]} />
-        <Text style={[sheet.title, { flex: 0 }]} accessibilityRole="header">
-          {title}
-        </Text>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
+      <Frame
+        onClose={close}
+        away={cancel}
+        head={
+          <View style={[sheet.head, { paddingTop: 6 }]}>
+            <Text style={[sheet.title, { flex: 1 }]} accessibilityRole="header">
+              {title}
+            </Text>
+          </View>
+        }
+      >
         <Text style={confirmSt.text}>{text}</Text>
         {children}
-        <Pressable
+        <Press
           accessibilityRole="button"
           accessibilityState={{ disabled: !!disabled, busy: !!busy }}
           disabled={disabled || busy}
           onPress={onConfirm}
-          style={({ pressed }) => [
-            confirmSt.primary,
-            disabled && { opacity: 0.4 },
-            pressed && { opacity: 0.88 },
-          ]}
+          style={[confirmSt.primary, disabled && { backgroundColor: off.fill }]}
         >
           {busy ? (
             <ActivityIndicator color={colors.cream} />
           ) : (
-            <Text style={confirmSt.primaryText}>{confirm}</Text>
+            <Text style={[confirmSt.primaryText, disabled && { color: off.text }]}>{confirm}</Text>
           )}
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          disabled={busy}
-          onPress={onClose}
-          style={({ pressed }) => [
-            confirmSt.secondary,
-            pressed && { backgroundColor: 'rgba(110,36,52,.06)' },
-          ]}
-        >
-          <Text style={confirmSt.secondaryText}>{cancel}</Text>
-        </Pressable>
-      </View>
+        </Press>
+        <TextButton label={cancel} onPress={close} style={{ marginTop: 4 }} />
+      </Frame>
     </Modal>
   );
 }
 
 const confirmSt = StyleSheet.create({
-  text: {
-    marginTop: 10,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 15,
-    lineHeight: 23,
-    color: colors.ink,
-  },
+  text: { ...type.body, marginTop: 8, color: colors.inkSoft },
   primary: {
     marginTop: 20,
-    height: 56,
+    minHeight: 56,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
     borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.bordeaux,
   },
-  primaryText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 17, color: colors.cream },
-  secondary: {
-    marginTop: 4,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.bordeaux },
+  primaryText: { ...type.button, textAlign: 'center', color: colors.cream },
 });
 
 export const sheet = StyleSheet.create({
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(43,33,30,.34)' },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(43,33,30,.42)' },
   // On a tablet, the sheet keeps a phone's width, in the middle.
   sheet: {
     width: '100%',
@@ -197,7 +204,6 @@ export const sheet = StyleSheet.create({
     marginTop: 'auto',
     maxHeight: '92%',
     paddingTop: 10,
-    paddingHorizontal: 20,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     backgroundColor: colors.cream,
@@ -206,33 +212,18 @@ export const sheet = StyleSheet.create({
     width: 36,
     height: 5,
     alignSelf: 'center',
-    marginBottom: 8,
     borderRadius: 3,
     backgroundColor: 'rgba(107,94,87,.3)',
   },
-  label: {
-    marginBottom: 4,
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.bordeaux,
-  },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: {
-    flex: 1,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 28,
-    lineHeight: 31,
-    color: colors.bordeaux,
-  },
-  close: {
-    width: 48,
-    height: 48,
-    marginRight: -10,
-    borderRadius: 24,
+  head: {
+    paddingTop: 10,
+    paddingBottom: 4,
+    paddingHorizontal: SIDE,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 12,
   },
-  sub: { fontFamily: 'Nunito_400Regular', fontSize: 14, lineHeight: 20, color: colors.soft },
+  label: { ...type.label, marginBottom: 2, color: colors.soft },
+  title: { ...type.title, color: colors.bordeaux },
+  sub: { ...type.text, color: colors.soft },
 });

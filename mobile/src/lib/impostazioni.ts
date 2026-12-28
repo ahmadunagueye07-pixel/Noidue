@@ -123,9 +123,9 @@ export function leaveCopy(
 /** « Eliminare il tuo account? »: what goes, and who is told. */
 export function deleteText(withPartner: boolean, partner: string | null): string {
   if (!withPartner)
-    return "Cancelliamo il tuo account e il tuo spazio di coppia: l'invito non varrà più.";
+    return "Eliminiamo il tuo account e il tuo spazio di coppia: l'invito non varrà più.";
   const who = partner?.trim() || 'Il tuo partner';
-  return `Cancelliamo il tuo account e i dati della coppia: risposte, meteo e progetti. ${who} riceve un avviso e il vostro spazio si chiude.`;
+  return `Eliminiamo il tuo account e i dati della coppia: risposte, meteo e progetti. ${who} riceve un avviso e il vostro spazio si chiude.`;
 }
 
 /** The link sent back to whoever left (« Invia il link a Marco »). */
@@ -136,14 +136,14 @@ export function comeBackMessage(name: string | null, url: string): string {
 
 /** « Ricomincia da capo »: the closed space goes, for good. */
 export function startOverText(name: string | null): string {
-  return `Cancelliamo per sempre lo spazio con ${name?.trim() || 'il tuo partner'} e le vostre risposte. Poi potrai aprirne uno nuovo.`;
+  return `Eliminiamo per sempre lo spazio con ${name?.trim() || 'il tuo partner'} e le vostre risposte. Poi potrai aprirne uno nuovo.`;
 }
 
 /** « Account eliminato »: what was erased, and who was told. */
 export function deletedLine(hadPartner: boolean, partner: string | null): string {
-  if (!hadPartner) return 'Abbiamo cancellato il tuo account e il tuo spazio di coppia.';
+  if (!hadPartner) return 'Abbiamo eliminato il tuo account e il tuo spazio di coppia.';
   const who = partner?.trim() || 'Il tuo partner';
-  return `Abbiamo cancellato il tuo account e i dati della coppia: risposte, meteo e progetti. ${who} ha ricevuto un avviso.`;
+  return `Abbiamo eliminato il tuo account e i dati della coppia: risposte, meteo e progetti. ${who} ha ricevuto un avviso.`;
 }
 
 /** Same name as the server's `content-disposition`. */

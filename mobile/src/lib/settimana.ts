@@ -2,6 +2,7 @@
 // ma réponse encore sur le téléphone, la phrase écrite à deux) devient les fils
 // et l'ourlet du cœur tissé. Les règles des fils et leur dessin sont dans filo.ts.
 import type { CoupleState, HeartDTO, TodayDTO } from '../api/types';
+import { questionSteps, type } from '../theme/type';
 import { addDays, daysBetween } from './dates';
 import {
   EDGE_OFFSET,
@@ -144,18 +145,24 @@ export function homeSpacing(
   return height < 760 ? { top: 8, gap: 14, tight: false } : { top: 16, gap: 18, tight: false };
 }
 
-const QUESTION_SIZES = [
-  { fontSize: 29, lineHeight: 34 },
-  { fontSize: 26, lineHeight: 31 },
-  { fontSize: 23, lineHeight: 28 },
-  { fontSize: 21, lineHeight: 25 },
-] as const;
+/** A letter of Cormorant, in parts of its size: measured on forty first names, at its widest. */
+const LETTER = 0.45;
+
+/** « Buonasera, Annamaria » on one line of `room` points; two names, on two lines. */
+export function greetingSize(text: string, room: number) {
+  return (
+    [type.page, type.title].find((t) => text.length * LETTER * t.fontSize <= room) ?? type.card
+  );
+}
 
 /** Smaller for a long question, and once more where the room is `tight`. */
 export function questionSize(text: string, tight: boolean) {
   const long = text.length > 84 ? 2 : text.length > 58 ? 1 : 0;
-  return QUESTION_SIZES[tight ? long + 1 : long]!;
+  return questionSteps[tight ? long + 1 : long]!;
 }
+
+/** While I write: the keyboard has taken half of the page, whatever the phone. */
+export const writingSize = (text: string) => questionSteps[text.length > 84 ? 3 : 2]!;
 
 // ── Lu à voix haute ────────────────────────────────────────────────────────
 

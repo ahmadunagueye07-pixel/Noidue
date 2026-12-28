@@ -10,6 +10,8 @@ import {
   fundPct,
   gestureBox,
   hasFund,
+  moodRow,
+  nextStepLine,
   ownerBadge,
   projectProgress,
   quandoText,
@@ -17,6 +19,7 @@ import {
   storyLine,
   storyNumbers,
   targetFromQuando,
+  weekHint,
   weekLetter,
 } from './noi';
 
@@ -75,7 +78,7 @@ describe('projectProgress', () => {
       done: 2,
       total: 9,
       pct: 22,
-      label: '2 di 9 tappe · 22%',
+      label: '2 di 9 tappe',
       current: 2,
     });
   });
@@ -92,7 +95,27 @@ describe('projectProgress', () => {
       current: -1,
     });
     const done = projectProgress(project({ steps: [step('a', true)] }));
-    expect(done).toMatchObject({ pct: 100, current: -1, label: '1 di 1 tappa · 100%' });
+    expect(done).toMatchObject({ pct: 100, current: -1, label: '1 di 1 tappa' });
+  });
+});
+
+describe('nextStepLine', () => {
+  it('names the first step still to do: the closed card says what comes next', () => {
+    const p = project({
+      steps: [
+        { ...step('a', true), title: 'Budget' },
+        { ...step('b', false), title: 'Mutuo' },
+        { ...step('c', false), title: 'Visite' },
+      ],
+    });
+    expect(nextStepLine(p)).toBe('Prossima tappa: Mutuo');
+  });
+
+  it('says it when everything is done, and nothing before the first step', () => {
+    expect(nextStepLine(project({ steps: [step('a', true)] }))).toBe(
+      'Tutte le tappe sono fatte. Che bello.',
+    );
+    expect(nextStepLine(project())).toBeNull();
   });
 });
 
@@ -159,6 +182,33 @@ describe('quando', () => {
     expect(quandoText(project({ targetLabel: 'estate 2028' }))).toBe('estate 2028');
     expect(quandoText(project({ targetDate: '2027-06-12' }))).toBe('12/06/2027');
     expect(quandoText(project())).toBe('');
+  });
+});
+
+describe('moodRow', () => {
+  it('one line a person: the mood, or that it is still to come', () => {
+    expect(moodRow('Marco', 'STANCO')).toEqual({
+      text: 'Stanco',
+      a11y: 'Marco, oggi: Stanco',
+    });
+    expect(moodRow('Marco', null)).toEqual({
+      text: 'Non ancora',
+      a11y: 'Marco, oggi: non ancora',
+    });
+  });
+});
+
+describe('weekHint', () => {
+  const today = day({ day: '2026-12-16', isToday: true, mine: 'SERENO' });
+  it('tells that a past day can be touched, once there is one to see again', () => {
+    expect(weekHint([day({ mine: 'FELICE' }), today])).toBe('Tocca un giorno per rivederlo.');
+    expect(weekHint([day({ partner: 'FELICE' }), today])).toBe('Tocca un giorno per rivederlo.');
+  });
+
+  it('stays quiet on a first day, or when the days behind are empty', () => {
+    expect(weekHint([today, day({ day: '2026-12-17' })])).toBeNull();
+    expect(weekHint([day({}), today])).toBeNull();
+    expect(weekHint([])).toBeNull();
   });
 });
 

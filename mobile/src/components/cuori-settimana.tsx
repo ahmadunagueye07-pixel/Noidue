@@ -8,6 +8,7 @@ import { bulletinLines, type DayButton, type EveningView } from '../lib/collezio
 import { messageFor } from '../lib/errors.it';
 import { HEART_BOX, threadAt, type Weave } from '../lib/filo';
 import { colors } from '../theme/colors';
+import { font, type } from '../theme/type';
 import { Cuore, cuoreHeight } from './filo';
 import { TextButton } from './ui';
 
@@ -167,8 +168,6 @@ export function BulletinCard({
   );
 }
 
-const BLUSH = '#f3d9d3';
-
 const styles = StyleSheet.create({
   days: {
     marginTop: 10,
@@ -185,9 +184,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
   },
-  dayOn: { backgroundColor: BLUSH },
-  letter: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, lineHeight: 18, color: colors.soft },
-  letterOff: { color: '#a99a8f' },
+  dayOn: { backgroundColor: colors.blushDeep },
+  letter: { ...type.textBold, color: colors.inkSoft },
+  // A day still to come: lighter in weight, never too pale to read.
+  letterOff: { fontFamily: font.text, color: colors.soft },
   dots: { flexDirection: 'row', gap: 3 },
   dot: {
     width: 9,
@@ -196,37 +196,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(80,35,30,.28)',
   },
-  evening: { marginTop: 12, padding: 16, borderRadius: 20, backgroundColor: BLUSH },
-  date: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, lineHeight: 20, color: colors.ink },
-  weather: {
-    marginTop: 2,
-    fontFamily: 'Nunito_600SemiBold',
-    fontSize: 14,
-    lineHeight: 19,
-    color: colors.inkSoft,
-  },
-  question: {
-    marginTop: 8,
-    marginBottom: 4,
-    fontFamily: 'CormorantGaramond_500Medium_Italic',
-    fontSize: 22,
-    lineHeight: 26,
-    color: colors.bordeaux,
-  },
-  answer: {
-    marginTop: 4,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 15,
-    lineHeight: 21,
-    color: colors.ink,
-  },
-  note: {
-    marginTop: 6,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.inkSoft,
-  },
+  evening: { marginTop: 12, padding: 16, borderRadius: 20, backgroundColor: colors.blushDeep },
+  date: { ...type.textBold, color: colors.ink },
+  weather: { ...type.small, marginTop: 2, color: colors.inkSoft },
+  question: { ...type.quote, marginTop: 8, marginBottom: 4, color: colors.bordeaux },
+  answer: { ...type.text, marginTop: 4, color: colors.ink },
+  note: { ...type.text, marginTop: 6, color: colors.inkSoft },
   // Its own height is for the finger: the card keeps the same space around it.
   open: { marginTop: 2, marginBottom: -10, marginLeft: -16, alignSelf: 'flex-start' },
   bulletin: {
@@ -237,18 +212,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(201,168,106,.4)',
   },
-  told: {
-    marginTop: 4,
-    fontFamily: 'CormorantGaramond_500Medium_Italic',
-    fontSize: 23,
-    lineHeight: 27,
-    color: colors.bordeaux,
-  },
-  line: {
-    marginTop: 8,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 15,
-    lineHeight: 21,
-    color: colors.inkSoft,
-  },
+  told: { ...type.quoteBig, marginTop: 4, color: colors.bordeaux },
+  line: { ...type.text, marginTop: 8, color: colors.inkSoft },
 });

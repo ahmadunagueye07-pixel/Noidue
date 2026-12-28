@@ -5,24 +5,23 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  Image,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import type { Icon } from 'phosphor-react-native';
 import { ApiError } from '../../api/client';
 import { settle } from '../../api/settle';
 import type { CoupleState } from '../../api/types';
 import { BellSimple, CheckCircle, EyeSlash, Users, WifiSlash } from '../../components/icons';
+import { PageFooter } from '../../components/header';
 import { StepHeader } from '../../components/inizio';
-import {
-  Eyebrow,
-  Field,
-  H1,
-  IconBubble,
-  Monogram,
-  Notice,
-  PrimaryButton,
-  Toggle,
-} from '../../components/ui';
+import { Eyebrow, Field, H1, IconBubble, Notice, PrimaryButton, Toggle } from '../../components/ui';
 import { localDay, longItalianDate } from '../../lib/dates';
 import { messageFor } from '../../lib/errors.it';
 import { eNome } from '../../lib/italian';
@@ -35,11 +34,11 @@ import { projectsLine } from '../../lib/projects';
 import { prefs } from '../../lib/storage';
 import { useCouple, useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
+import { type } from '../../theme/type';
 
 const RITUALS = ['20:00', '20:30', '21:00', '21:30'];
 
 export default function Privacy() {
-  const insets = useSafeAreaInsets();
   const { api, me, setOnboardingDone } = useSession();
   const qc = useQueryClient();
   const couple = useCouple().data;
@@ -116,7 +115,7 @@ export default function Privacy() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <H1>Tutto resta tra voi due.</H1>
+        <H1>{'Tutto resta tra voi\u00a0due.'}</H1>
         <View style={{ marginTop: 14 }}>
           <Pledge
             icon={Users}
@@ -250,17 +249,14 @@ export default function Privacy() {
           )}
         </View>
       </ScrollView>
-      <View
-        style={{
-          paddingTop: 12,
-          paddingHorizontal: 24,
-          paddingBottom: insets.bottom + 28,
-          gap: 10,
-        }}
-      >
-        {err ? <Notice icon={offline ? WifiSlash : undefined} text={err} /> : null}
+      <PageFooter>
+        {err ? (
+          <View style={{ marginBottom: 10 }}>
+            <Notice icon={offline ? WifiSlash : undefined} text={err} />
+          </View>
+        ) : null}
         <PrimaryButton label="Iniziamo" busy={busy} onPress={start} />
-      </View>
+      </PageFooter>
     </KeyboardAvoidingView>
   );
 }
@@ -303,9 +299,7 @@ function PushExample({ title, body }: { title: string; body: string }) {
       accessibilityLabel={`Un esempio di avviso. ${title}. ${body}`}
       style={styles.push}
     >
-      <View style={styles.pushIcon}>
-        <Monogram width={26} />
-      </View>
+      <Image source={require('../../../assets/icon.png')} style={styles.pushIcon} />
       <View style={{ flex: 1 }}>
         <Text style={styles.pushTitle}>{title}</Text>
         <Text style={styles.pushBody}>{body}</Text>
@@ -324,18 +318,12 @@ function Row({ label, value, last }: { label: string; value: string; last?: bool
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingTop: 20, paddingHorizontal: 24, paddingBottom: 16 },
+  scroll: { paddingTop: 20, paddingHorizontal: 24, paddingBottom: 28 },
   promise: { paddingVertical: 14 },
   promiseRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
   promiseLine: { borderBottomWidth: 1, borderBottomColor: 'rgba(201,168,106,.35)' },
-  promiseTitle: { fontFamily: 'Nunito_700Bold', fontSize: 16, color: colors.ink },
-  promiseText: {
-    marginTop: 3,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.soft,
-  },
+  promiseTitle: { ...type.bodyBold, color: colors.ink },
+  promiseText: { ...type.text, marginTop: 3, color: colors.soft },
   push: {
     marginTop: 12,
     // Under the text, past the icon.
@@ -350,16 +338,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(201,168,106,.45)',
   },
-  pushIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.cream,
-  },
-  pushTitle: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, lineHeight: 19, color: colors.ink },
-  pushBody: { fontFamily: 'Nunito_400Regular', fontSize: 13, lineHeight: 18, color: colors.ink },
+  pushIcon: { width: 40, height: 40, borderRadius: 10 },
+  pushTitle: { ...type.textBold, color: colors.ink },
+  pushBody: { ...type.text, color: colors.ink },
   sinceField: {
     paddingTop: 10,
     paddingBottom: 14,
@@ -389,27 +370,22 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(201,168,106,.25)',
   },
-  rowLabel: { fontFamily: 'Nunito_400Regular', fontSize: 14, color: colors.soft },
-  rowValue: { fontFamily: 'Nunito_700Bold', fontSize: 15, color: colors.ink },
-  change: { height: 48, paddingLeft: 10, paddingRight: 4, justifyContent: 'center' },
-  changeText: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 14,
-    color: colors.bordeaux,
-    textDecorationLine: 'underline',
-  },
+  rowLabel: { ...type.small, color: colors.soft },
+  rowValue: { ...type.textStrong, color: colors.ink },
+  change: { minHeight: 48, paddingLeft: 10, paddingRight: 4, justifyContent: 'center' },
+  changeText: { ...type.textBold, color: colors.bordeaux, textDecorationLine: 'underline' },
   options: { flexDirection: 'row', gap: 8, paddingBottom: 12 },
   option: {
     flex: 1,
-    height: 48,
+    minHeight: 48,
     borderRadius: 24,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  optionOn: { backgroundColor: colors.terracottaText, borderColor: colors.terracottaText },
+  optionOn: { backgroundColor: colors.bordeaux, borderColor: colors.bordeaux },
   optionOff: { backgroundColor: colors.white, borderColor: 'rgba(201,168,106,.55)' },
-  optionText: { fontFamily: 'Nunito_700Bold', fontSize: 15 },
+  optionText: { ...type.textStrong },
   success: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -419,11 +395,5 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: 'rgba(201,168,106,.25)',
   },
-  successText: {
-    flex: 1,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.ink,
-  },
+  successText: { ...type.text, flex: 1, color: colors.ink },
 });

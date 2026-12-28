@@ -19,7 +19,8 @@ import { useHearts } from '../../api/heart-hooks';
 import { useToday } from '../../api/hooks';
 import type { HeartDTO } from '../../api/types';
 import { MiniCuore } from '../../components/filo';
-import { CaretLeft, ImageSquare } from '../../components/icons';
+import { PageHeader } from '../../components/header';
+import { ImageSquare } from '../../components/icons';
 import { useReducedMotion } from '../../components/motion';
 import { Row, RowCard } from '../../components/rows';
 import { CuoriSkeleton } from '../../components/skeleton';
@@ -41,6 +42,7 @@ import { useFreshOnFocus, useShownError } from '../../state/live';
 import { useCouple } from '../../state/session';
 import { useTonight } from '../../state/tonight';
 import { colors } from '../../theme/colors';
+import { type } from '../../theme/type';
 
 const GAP = 8;
 
@@ -81,18 +83,11 @@ export default function Cuori() {
 
   const header = (
     <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Indietro"
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/oggi'))}
-        style={styles.back}
-      >
-        <CaretLeft size={22} color={colors.bordeaux} />
-      </Pressable>
-      <Text accessibilityRole="header" style={styles.title}>
-        I vostri cuori
-      </Text>
-      {head ? <Text style={styles.sub}>{collectionLine(head)}</Text> : null}
+      <PageHeader
+        title="I vostri cuori"
+        sub={head ? collectionLine(head) : null}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/oggi'))}
+      />
       {head && hasPoster({ today: head.today, items }) ? (
         <RowCard style={{ marginTop: 16 }}>
           <Row
@@ -217,23 +212,7 @@ const Tile = memo(function Tile({
 });
 
 const styles = StyleSheet.create({
-  back: {
-    marginLeft: -12,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    marginTop: 4,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 32,
-    lineHeight: 35,
-    color: colors.bordeaux,
-  },
-  sub: { marginTop: 6, fontFamily: 'Nunito_400Regular', fontSize: 14, color: colors.soft },
-  month: { marginTop: 20 },
-  label: { fontFamily: 'Nunito_700Bold', fontSize: 14, color: colors.soft },
+  month: { marginTop: 22 },
+  label: { ...type.card, color: colors.bordeaux },
   hearts: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: 12 },
 });

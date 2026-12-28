@@ -26,6 +26,11 @@ export function partnerReactionLine(partner: string, kind: ReactionKind | null):
   return kind ? `${partner} ha reagito: «${reactionLabel(kind)}»` : null;
 }
 
+/** Mine, under the partner's answer, when an evening is read again. */
+export function myReactionLine(kind: ReactionKind | null): string | null {
+  return kind ? `Hai reagito: «${reactionLabel(kind)}»` : null;
+}
+
 /** Header of the archive: questions answered together, and the series. */
 export function archiveHeader(stats: { together: number; streak: number }): {
   together: string | null;

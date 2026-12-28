@@ -8,6 +8,7 @@ import type { GameDTO, GiochiDTO } from '../api/types';
 import { messageFor } from '../lib/errors.it';
 import { partitaLine, type UnderWay } from '../lib/giochi';
 import { colors } from '../theme/colors';
+import { font, type } from '../theme/type';
 import {
   CaretRight,
   Check,
@@ -186,12 +187,12 @@ export function NoGames({ onRetry, busy }: { onRetry: () => void; busy: boolean 
 }
 
 const PLANS = [
-  { id: 'mensile', name: 'Mensile', price: '7,99 €', per: 'al mese', then: 'Poi, al mese' },
+  { id: 'mensile', name: 'Mensile', price: '7,99\u00a0€', per: 'al mese', then: 'Poi, al mese' },
   {
     id: 'annuale',
     name: 'Annuale',
-    price: '39,99 €',
-    per: "all'anno · 3,33 € al mese",
+    price: '39,99\u00a0€',
+    per: "all'anno · 3,33\u00a0€ al mese",
     then: "Poi, all'anno",
   },
 ] as const;
@@ -260,10 +261,11 @@ function CodeField({
           style={({ pressed }) => [
             styles.codeApply,
             pressed && { backgroundColor: 'rgba(110,36,52,.06)' },
-            busy && { opacity: 0.6 },
           ]}
         >
-          <Text style={styles.codeApplyText}>{busy ? 'Verifico…' : 'Applica'}</Text>
+          <Text style={[styles.codeApplyText, busy && { color: colors.soft }]}>
+            {busy ? 'Verifico…' : 'Applica'}
+          </Text>
         </Pressable>
       </View>
       {error ? (
@@ -363,7 +365,7 @@ export function PremiumSheet({
       <View style={styles.summary}>
         <View style={styles.sumRow}>
           <Text style={styles.sumLabel}>Oggi</Text>
-          <Text style={styles.sumBig}>0 €</Text>
+          <Text style={styles.sumBig}>{'0\u00a0€'}</Text>
         </View>
         <Text style={styles.sumNote}>Prova gratuita di 7 giorni</Text>
         <View style={styles.sumRule} />
@@ -394,28 +396,10 @@ export function PremiumSheet({
 }
 
 const styles = StyleSheet.create({
-  meta: { marginTop: 2, fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.soft },
-  rule: {
-    marginTop: 14,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 16,
-    lineHeight: 25,
-    color: colors.ink,
-  },
-  how: {
-    marginTop: 12,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors.soft,
-  },
-  note: {
-    marginTop: 12,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.bordeaux,
-  },
+  meta: { ...type.smallStrong, marginTop: 2, color: colors.soft },
+  rule: { ...type.body, marginTop: 14, color: colors.ink },
+  how: { ...type.text, marginTop: 12, color: colors.soft },
+  note: { ...type.textStrong, marginTop: 12, color: colors.bordeaux },
   rows: {
     marginTop: 18,
     paddingTop: 16,
@@ -426,14 +410,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(196,102,59,.45)',
   },
-  rowsLabel: {
-    marginBottom: 2,
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.bordeaux,
-  },
+  rowsLabel: { ...type.label, marginBottom: 2, color: colors.bordeaux },
   row: { minHeight: 68, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowRule: { borderTopWidth: 1, borderTopColor: 'rgba(201,168,106,.3)' },
   rowIcon: {
@@ -443,16 +420,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowName: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, lineHeight: 20, color: colors.ink },
-  rowLine: {
-    marginTop: 1,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.soft,
-  },
+  rowName: { ...type.textBold, color: colors.ink },
+  rowLine: { ...type.text, marginTop: 1, color: colors.soft },
   perk: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  perkText: { fontFamily: 'Nunito_400Regular', fontSize: 16, color: colors.ink },
+  perkText: { ...type.body, color: colors.ink },
   plans: { marginTop: 18, flexDirection: 'row', gap: 12 },
   plan: {
     flex: 1,
@@ -468,28 +439,18 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(196,102,59,.06)',
   },
   planHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  planName: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.ink },
+  planName: { ...type.textBold, color: colors.ink },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.soft },
   radioOn: { borderWidth: 6, borderColor: colors.terracottaText },
-  planPrice: {
-    marginTop: 10,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 28,
-    color: colors.bordeaux,
-  },
-  planPer: { fontFamily: 'Nunito_400Regular', fontSize: 13, color: colors.soft },
-  codeLink: { marginTop: 6, height: 48, alignSelf: 'flex-start', justifyContent: 'center' },
-  codeLinkText: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 15,
-    textDecorationLine: 'underline',
-    color: colors.bordeaux,
-  },
+  planPrice: { ...type.figure, marginTop: 10, color: colors.bordeaux },
+  planPer: { ...type.small, color: colors.soft },
+  codeLink: { marginTop: 6, minHeight: 48, alignSelf: 'flex-start', justifyContent: 'center' },
+  codeLinkText: { ...type.textBold, textDecorationLine: 'underline', color: colors.bordeaux },
   code: { marginTop: 14 },
   codeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  codeText: { fontFamily: 'Nunito_800ExtraBold', letterSpacing: 0.64 },
+  codeText: { fontFamily: font.bold },
   codeApply: {
-    height: 48,
+    minHeight: 48,
     paddingHorizontal: 18,
     borderRadius: 24,
     borderWidth: 1,
@@ -498,14 +459,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  codeApplyText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.bordeaux },
-  codeError: {
-    marginTop: 8,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.bordeaux,
-  },
+  codeApplyText: { ...type.textBold, color: colors.bordeaux },
+  codeError: { ...type.text, marginTop: 8, color: colors.bordeaux },
   summary: {
     marginTop: 14,
     padding: 18,
@@ -515,21 +470,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   sumRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  sumLabel: { fontFamily: 'Nunito_400Regular', fontSize: 16, color: colors.ink },
-  sumBig: { fontFamily: 'Nunito_800ExtraBold', fontSize: 18, color: colors.ink },
-  sumNote: { marginTop: 4, fontFamily: 'Nunito_400Regular', fontSize: 14, color: colors.soft },
+  sumLabel: { ...type.body, color: colors.ink },
+  sumBig: { ...type.button, color: colors.ink },
+  sumNote: { ...type.small, marginTop: 4, color: colors.soft },
   sumRule: { marginVertical: 14, height: 1, backgroundColor: 'rgba(201,168,106,.35)' },
-  sumPrice: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 28,
-    color: colors.bordeaux,
-  },
-  legal: {
-    marginTop: 10,
-    textAlign: 'center',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.soft,
-  },
+  sumPrice: { ...type.figure, color: colors.bordeaux },
+  legal: { ...type.small, marginTop: 10, textAlign: 'center', color: colors.soft },
 });

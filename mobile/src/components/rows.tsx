@@ -4,6 +4,7 @@ import type { Icon } from 'phosphor-react-native';
 import { Children, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme/colors';
+import { type } from '../theme/type';
 import { CaretRight } from './icons';
 
 const TINTS = {
@@ -12,10 +13,19 @@ const TINTS = {
   gold: 'rgba(201,168,106,.2)',
 } as const;
 
-export function RowCard({ children, style }: { children: ReactNode; style?: object }) {
+export function RowCard({
+  children,
+  accent,
+  style,
+}: {
+  children: ReactNode;
+  /** Something new: on rose, the only one of its page. */
+  accent?: boolean;
+  style?: object;
+}) {
   const rows = Children.toArray(children);
   return (
-    <View style={[styles.card, style]}>
+    <View style={[styles.card, accent && styles.accent, style]}>
       {rows.map((row, i) => (
         <View key={i}>
           {i > 0 ? <View style={styles.rule} /> : null}
@@ -33,27 +43,22 @@ export function Row({
   title,
   line,
   hint,
-  aside,
-  said,
   onPress,
 }: {
   icon: Icon;
   tint?: keyof typeof TINTS;
-  /** Small uppercase line above the title. */
+  /** Small line above the title. */
   label?: string;
   title: string;
   line?: string | null;
   /** What a touch does, for a screen reader. */
   hint?: string;
-  /** Something small at the end of the row, and how a screen reader says it. */
-  aside?: ReactNode;
-  said?: string | undefined;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[label, title, line, said]
+      accessibilityLabel={[label, title, line]
         .filter(Boolean)
         .join('. ')
         .replace(/([?.…])\. /g, '$1 ')}
@@ -66,16 +71,9 @@ export function Row({
       </View>
       <View style={{ flex: 1 }}>
         {label ? <Text style={styles.label}>{label}</Text> : null}
-        <Text style={styles.title} numberOfLines={3}>
-          {title}
-        </Text>
-        {line ? (
-          <Text style={styles.line} numberOfLines={3}>
-            {line}
-          </Text>
-        ) : null}
+        <Text style={styles.title}>{title}</Text>
+        {line ? <Text style={styles.line}>{line}</Text> : null}
       </View>
-      {aside}
       <CaretRight size={16} color={colors.bordeaux} />
     </Pressable>
   );
@@ -89,6 +87,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(201,168,106,.35)',
     overflow: 'hidden',
   },
+  accent: { backgroundColor: colors.blush, borderColor: 'rgba(110,36,52,.16)' },
   rule: { marginLeft: 72, height: 1, backgroundColor: 'rgba(201,168,106,.28)' },
   row: {
     minHeight: 72,
@@ -106,20 +105,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: {
-    marginBottom: 2,
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.soft,
-  },
-  title: { fontFamily: 'Nunito_800ExtraBold', fontSize: 16, lineHeight: 21, color: colors.ink },
-  line: {
-    marginTop: 1,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 19,
-    color: colors.soft,
-  },
+  label: { ...type.label, marginBottom: 2, color: colors.soft },
+  title: { ...type.bodyBold, color: colors.ink },
+  line: { ...type.text, marginTop: 1, color: colors.soft },
 });

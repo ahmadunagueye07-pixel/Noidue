@@ -5,7 +5,6 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import {
   Animated,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -18,14 +17,16 @@ import Svg, { Path } from 'react-native-svg';
 import { LEFT_HALF, RIGHT_HALF } from '../lib/cuori';
 import { HALF_MAX, oneLine, type WeekCard } from '../lib/frase';
 import { colors } from '../theme/colors';
+import { type } from '../theme/type';
+import { RoundButton } from './header';
 import { CaretLeft, ShareNetwork } from './icons';
+import { Press } from './press';
 import { TextButton } from './ui';
 
 // ── Le due metà ────────────────────────────────────────────────────────────
 
 /** The heart of lib/cuori.ts without the air around it. */
 const CROP = { x: 1.8, y: 3.2, width: 20.4, height: 18.2 } as const;
-const BLUSH = '#f3d9d3';
 const PETAL = '#f7ddd3';
 
 /** A heart in two: the beginning of the sentence on the left, its end on the right. */
@@ -171,14 +172,7 @@ export function WholeSentence({
           { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 28 },
         ]}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Indietro"
-          onPress={onBack}
-          style={styles.back}
-        >
-          <CaretLeft size={22} color={colors.cream} />
-        </Pressable>
+        <RoundButton icon={CaretLeft} label="Indietro" dark onPress={onBack} />
         <Animated.View
           pointerEvents={unveiled ? 'auto' : 'none'}
           style={{ flexGrow: 1, opacity: here }}
@@ -194,27 +188,19 @@ export function WholeSentence({
             </Text>
             <Text style={styles.signed}>{signed}</Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onKeep}
-            style={({ pressed }) => [styles.pill, styles.keep, pressed && { opacity: 0.88 }]}
-          >
+          <Press accessibilityRole="button" onPress={onKeep} style={[styles.pill, styles.keep]}>
             <Text style={[styles.pillText, { color: colors.bordeaux }]}>Tenetela</Text>
-          </Pressable>
-          <Pressable
+          </Press>
+          <Press
             accessibilityRole="button"
             accessibilityState={{ disabled: sharing, busy: sharing }}
             disabled={sharing}
             onPress={onShare}
-            style={({ pressed }) => [
-              styles.pill,
-              styles.share,
-              (pressed || sharing) && { opacity: 0.75 },
-            ]}
+            style={[styles.pill, styles.share]}
           >
             <ShareNetwork size={20} color={colors.cream} />
             <Text style={styles.pillText}>{sharing ? 'Un attimo…' : "Condividi l'immagine"}</Text>
-          </Pressable>
+          </Press>
         </Animated.View>
       </ScrollView>
     </View>
@@ -267,15 +253,9 @@ const styles = StyleSheet.create({
     paddingLeft: 14,
     paddingRight: 18,
     borderRadius: 24,
-    backgroundColor: BLUSH,
+    backgroundColor: colors.blushDeep,
   },
-  sealedText: {
-    flexShrink: 1,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 14,
-    lineHeight: 19,
-    color: colors.bordeaux,
-  },
+  sealedText: { ...type.textStrong, flexShrink: 1, color: colors.bordeaux },
   card: {
     marginTop: 18,
     paddingVertical: 16,
@@ -285,56 +265,24 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(201,168,106,.5)',
   },
-  starter: {
-    fontFamily: 'CormorantGaramond_500Medium_Italic',
-    fontSize: 24,
-    lineHeight: 29,
-    color: colors.soft,
-  },
-  words: {
-    marginTop: 4,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 24,
-    lineHeight: 29,
-    color: colors.ink,
-  },
+  starter: { ...type.quoteBig, color: colors.soft },
+  words: { ...type.card, marginTop: 4, color: colors.ink },
   input: {
     minHeight: 58,
     padding: 0,
     textAlignVertical: 'top',
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}),
   },
-  whole: { flexGrow: 1, paddingHorizontal: 24 },
+  whole: { flexGrow: 1, paddingHorizontal: 20 },
   wholeBody: { flexGrow: 1, justifyContent: 'center', paddingBottom: 28 },
-  back: {
-    marginLeft: -16,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  big: {
-    marginTop: 26,
-    textAlign: 'center',
-    fontFamily: 'CormorantGaramond_600SemiBold_Italic',
-    fontSize: 31,
-    lineHeight: 37,
-    color: colors.cream,
-  },
-  bigSmall: { fontSize: 27, lineHeight: 32 },
-  signed: {
-    marginTop: 18,
-    textAlign: 'center',
-    fontFamily: 'Nunito_600SemiBold',
-    fontSize: 15,
-    lineHeight: 21,
-    color: colors.rose,
-  },
+  big: { ...type.verse, marginTop: 26, textAlign: 'center', color: colors.cream },
+  bigSmall: type.quoteBig,
+  signed: { ...type.text, marginTop: 18, textAlign: 'center', color: colors.rose },
   pill: {
-    minHeight: 52,
+    minHeight: 56,
+    paddingVertical: 10,
     paddingHorizontal: 24,
-    borderRadius: 26,
+    borderRadius: 28,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -342,7 +290,7 @@ const styles = StyleSheet.create({
   },
   keep: { backgroundColor: PETAL },
   share: { marginTop: 12, borderWidth: 1, borderColor: '#d8a39b' },
-  pillText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 16, color: colors.cream },
+  pillText: { ...type.bodyBold, color: colors.cream },
   weekCard: {
     marginTop: 14,
     padding: 16,
@@ -351,26 +299,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(201,168,106,.4)',
   },
-  weekTitle: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 15,
-    lineHeight: 20,
-    color: colors.ink,
-  },
-  weekText: {
-    marginTop: 4,
-    fontFamily: 'CormorantGaramond_500Medium_Italic',
-    fontSize: 23,
-    lineHeight: 27,
-    color: colors.bordeaux,
-  },
-  weekLine: {
-    marginTop: 4,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.inkSoft,
-  },
+  weekTitle: { ...type.textBold, color: colors.ink },
+  weekText: { ...type.quoteBig, marginTop: 4, color: colors.bordeaux },
+  weekLine: { ...type.text, marginTop: 4, color: colors.inkSoft },
   // Its own height is for the finger: the card keeps the same space around it.
   weekButton: { marginTop: 2, marginBottom: -10, marginLeft: -16, alignSelf: 'flex-start' },
 });

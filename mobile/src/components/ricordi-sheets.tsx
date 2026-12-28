@@ -23,7 +23,9 @@ import {
 import { discardFiles, isWeb } from '../lib/media-files';
 import { MEDIA, captionForm, memoryForm } from '../lib/media-rules';
 import { colors } from '../theme/colors';
+import { type } from '../theme/type';
 import type { Icon } from 'phosphor-react-native';
+import { Chip, form, Hint } from './form';
 import { Camera, ImageSquare } from './icons';
 import { ArchFrame, PlayBadge } from './ricordi';
 import { Sheet, sheet } from './sheet';
@@ -105,14 +107,6 @@ export function useMediaDraft(allowVideo: boolean): MediaDraft {
 }
 
 // ── Briques ────────────────────────────────────────────────────────────────
-
-function Hint({ text }: { text: string }) {
-  return text ? (
-    <Text accessibilityRole="alert" style={m.hint}>
-      {text}
-    </Text>
-  ) : null;
-}
 
 /** The reason a choice failed, with the way to the phone's settings for the camera. */
 export function Problem({ code }: { code: string }) {
@@ -342,7 +336,7 @@ export function DailyPhotoSheet({
       {p ? (
         <>
           <Preview prepared={p} onChange={draft.clear} busy={busy} />
-          <View style={m.fields}>
+          <View style={form.fields}>
             <Field
               label="Due parole (facoltativo)"
               value={caption}
@@ -381,21 +375,6 @@ export function DailyPhotoSheet({
 }
 
 // ── Aggiungi un ricordo ────────────────────────────────────────────────────
-
-function ProjectChip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      onPress={onPress}
-      style={({ pressed }) => [m.chip, on && m.chipOn, pressed && !on && { opacity: 0.8 }]}
-    >
-      <Text style={[m.chipText, on && { color: colors.cream }]} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
 
 export function MemorySheet({
   open,
@@ -484,7 +463,7 @@ export function MemorySheet({
       {p ? (
         <>
           <Preview prepared={p} onChange={draft.clear} busy={busy} />
-          <View style={m.fields}>
+          <View style={form.fields}>
             <Field
               label="Titolo"
               value={title}
@@ -522,15 +501,15 @@ export function MemorySheet({
           </View>
           {projects.length > 0 ? (
             <>
-              <Text style={m.label}>Un progetto (facoltativo)</Text>
-              <View style={m.chips}>
-                <ProjectChip
+              <Text style={[form.label, { marginTop: 16 }]}>Un progetto (facoltativo)</Text>
+              <View style={form.chips}>
+                <Chip
                   label="Nessuno"
                   on={chosen === null}
                   onPress={() => !busy && setProject(null)}
                 />
                 {projects.map((pr) => (
-                  <ProjectChip
+                  <Chip
                     key={pr.id}
                     label={pr.title}
                     on={chosen === pr.id}
@@ -623,7 +602,7 @@ export function EditMemorySheet({
 
   return (
     <Sheet open={open} onClose={onClose} title="Modifica il ricordo">
-      <View style={m.fields}>
+      <View style={form.fields}>
         <Field
           label="Titolo"
           value={title}
@@ -657,11 +636,11 @@ export function EditMemorySheet({
       </View>
       {projects.length > 0 ? (
         <>
-          <Text style={m.label}>Un progetto (facoltativo)</Text>
-          <View style={m.chips}>
-            <ProjectChip label="Nessuno" on={choices === null} onPress={() => setProject(null)} />
+          <Text style={[form.label, { marginTop: 16 }]}>Un progetto (facoltativo)</Text>
+          <View style={form.chips}>
+            <Chip label="Nessuno" on={choices === null} onPress={() => setProject(null)} />
             {projects.map((pr) => (
-              <ProjectChip
+              <Chip
                 key={pr.id}
                 label={pr.title}
                 on={choices === pr.id}
@@ -704,14 +683,8 @@ const m = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sourceTitle: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.ink },
-  sourceLine: {
-    marginTop: 1,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.soft,
-  },
+  sourceTitle: { ...type.bodyBold, color: colors.ink },
+  sourceLine: { ...type.text, marginTop: 1, color: colors.soft },
   preparing: {
     marginTop: 16,
     minHeight: 138,
@@ -719,37 +692,8 @@ const m = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  preparingText: { fontFamily: 'Nunito_700Bold', fontSize: 14, color: colors.soft },
+  preparingText: { ...type.textStrong, color: colors.soft },
   preview: { marginTop: 16, alignItems: 'center' },
   previewPlay: { position: 'absolute', left: 0, right: 0, bottom: 12, alignItems: 'center' },
-  fields: { marginTop: 10, gap: 14 },
-  label: { marginTop: 16, fontFamily: 'Nunito_700Bold', fontSize: 14, color: colors.ink },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-  chip: {
-    minHeight: 44,
-    maxWidth: '100%',
-    paddingHorizontal: 14,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: 'rgba(201,168,106,.55)',
-    backgroundColor: colors.white,
-    justifyContent: 'center',
-  },
-  chipOn: { backgroundColor: colors.bordeaux, borderColor: colors.bordeaux },
-  chipText: { fontFamily: 'Nunito_700Bold', fontSize: 14, color: colors.bordeaux },
-  hint: {
-    marginTop: 12,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.bordeaux,
-  },
-  note: {
-    marginTop: 10,
-    textAlign: 'center',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.soft,
-  },
+  note: { ...type.small, marginTop: 10, textAlign: 'center', color: colors.soft },
 });

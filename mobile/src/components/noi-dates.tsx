@@ -2,7 +2,7 @@
 // dates du couple et les fêtes italiennes, les plus proches d'abord) et ses deux
 // feuilles. Les calculs et les saisies vivent dans lib/couple-dates.ts.
 import { useEffect, useState } from 'react';
-import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { DateBody } from '../api/couple-hooks';
 import type { CoupleDateDTO } from '../api/types';
 import { tileText } from '../lib/countdown';
@@ -18,16 +18,17 @@ import {
   type DateRow,
 } from '../lib/couple-dates';
 import { colors } from '../theme/colors';
-import { Cake, CaretRight, Trash } from './icons';
-import { useReducedMotion } from './motion';
-import { SectionHead } from './noi';
-import { Chip, ConfirmDelete, Hint, sheetForm as f } from './noi-sheets';
+import { type } from '../theme/type';
+import { Chip, ConfirmDelete, form, Hint } from './form';
+import { PillButton, SectionHead } from './header';
+import { Cake, CaretRight, Plus, Trash } from './icons';
+import { useFold } from './noi';
 import { COUNT_ICONS } from './oggi';
 import { Sheet, sheet } from './sheet';
 import { Field, PrimaryButton, TextButton } from './ui';
 
 /** Rows shown before « Mostra tutte ». */
-export const DATES_FIRST = 5;
+export const DATES_FIRST = 3;
 
 const SHADOW = {
   shadowColor: colors.ink,
@@ -123,19 +124,19 @@ export function DatesCard({
   onBirthday: () => void;
 }) {
   const [all, setAll] = useState(false);
-  const reduceMotion = useReducedMotion();
+  const fold = useFold();
   const shown = all ? rows : rows.slice(0, DATES_FIRST);
   const toggle = () => {
-    if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    fold();
     setAll(!all);
   };
   return (
     <>
-      <SectionHead
-        title="Le vostre date"
-        addLabel="Aggiungi una data"
-        onAdd={canAdd ? onAdd : null}
-      />
+      <SectionHead title="Le vostre date">
+        {canAdd ? (
+          <PillButton icon={Plus} label="Aggiungi" a11y="Aggiungi una data" onPress={onAdd} />
+        ) : null}
+      </SectionHead>
       <View style={d.card}>
         <View style={d.inner}>
           {shown.map((r, i) => (
@@ -232,7 +233,7 @@ export function DateSheet({
         {date ? 'Solo per voi due.' : 'Solo per voi due, con un promemoria il giorno prima.'}
       </Text>
       {!date ? (
-        <View style={f.chips}>
+        <View style={form.chips}>
           {DATE_IDEAS.map((idea) => (
             <Chip
               key={idea}
@@ -246,7 +247,7 @@ export function DateSheet({
           ))}
         </View>
       ) : null}
-      <View style={f.fields}>
+      <View style={form.fields}>
         <Field
           label="Che cosa festeggiate"
           value={title}
@@ -268,7 +269,7 @@ export function DateSheet({
           keyboardType="numbers-and-punctuation"
           maxLength={10}
         />
-        <Text style={f.note}>{"L'anno è facoltativo."}</Text>
+        <Text style={form.note}>{"L'anno è facoltativo."}</Text>
       </View>
       <Hint text={hint} />
       <PrimaryButton
@@ -327,7 +328,7 @@ export function BirthdaySheet({
       <Text style={sheet.sub}>
         {`Solo giorno e mese, mai l'anno. Lo vede anche ${partnerName}, con un promemoria il giorno prima.`}
       </Text>
-      <View style={f.fields}>
+      <View style={form.fields}>
         <Field
           label="Giorno e mese"
           value={text}
@@ -347,7 +348,7 @@ export function BirthdaySheet({
           label="Rimuovi il compleanno"
           icon={Trash}
           onPress={onRemove}
-          style={f.delete}
+          style={form.delete}
         />
       ) : null}
     </Sheet>
@@ -389,29 +390,13 @@ const d = StyleSheet.create({
     backgroundColor: colors.creamWarm,
   },
   text: { flex: 1, minWidth: 0 },
-  label: { fontFamily: 'Nunito_700Bold', fontSize: 15, lineHeight: 20, color: colors.ink },
-  askLabel: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 15,
-    lineHeight: 20,
-    color: colors.bordeaux,
-  },
-  when: {
-    marginTop: 1,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 12,
-    lineHeight: 17,
-    color: colors.soft,
-  },
+  label: { ...type.textBold, color: colors.ink },
+  askLabel: { ...type.textBold, color: colors.bordeaux },
+  when: { ...type.small, marginTop: 1, color: colors.soft },
   count: { minWidth: 44, alignItems: 'flex-end' },
-  countBig: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 26,
-    lineHeight: 28,
-    color: colors.bordeaux,
-  },
-  countUnit: { fontFamily: 'Nunito_700Bold', fontSize: 12, lineHeight: 15, color: colors.soft },
+  countBig: { ...type.title, color: colors.bordeaux },
+  countUnit: { ...type.meta, color: colors.soft },
   caret: { width: 14, alignItems: 'center' },
   more: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  moreText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.bordeaux },
+  moreText: { ...type.textBold, color: colors.bordeaux },
 });

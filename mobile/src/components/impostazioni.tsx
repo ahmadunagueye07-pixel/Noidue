@@ -2,55 +2,16 @@
 // interrupteurs terracotta. L'écran rend ; les textes vivent dans lib/impostazioni.ts.
 import type { Icon } from 'phosphor-react-native';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { photoLink } from '../lib/impostazioni';
 import { colors } from '../theme/colors';
-import { FaceImage, useProfilePhoto, type Who } from './avatar';
-import { Camera, CaretLeft, CaretRight, Check } from './icons';
+import { type } from '../theme/type';
+import { Avatar, useProfilePhoto } from './avatar';
+import { Camera, CaretRight, Check } from './icons';
 import { Knob, TextButton } from './ui';
 
 const GOLD = 'rgba(201,168,106,.4)';
 const DIVIDER = 'rgba(201,168,106,.3)';
-
-export function BackLink({
-  label,
-  onPress,
-  a11y = `Torna a ${label}`,
-}: {
-  label: string;
-  onPress: () => void;
-  a11y?: string;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={a11y}
-      onPress={onPress}
-      style={({ pressed }) => [st.back, pressed && st.pressedSoft]}
-    >
-      <CaretLeft size={22} color={colors.bordeaux} />
-      <Text style={st.backText}>{label}</Text>
-    </Pressable>
-  );
-}
-
-export function PageTitle({ children }: { children: string }) {
-  return (
-    <Text style={st.pageTitle} accessibilityRole="header">
-      {children}
-    </Text>
-  );
-}
-
-function Initial({ name, who, second }: { name: string; who: Who; second?: boolean }) {
-  const photo = useProfilePhoto(who);
-  return (
-    <View style={[st.avatar, second ? st.avatarSecond : st.avatarFirst]}>
-      <Text style={st.avatarText}>{(name.trim()[0] ?? '·').toUpperCase()}</Text>
-      <FaceImage photo={photo} />
-    </View>
-  );
-}
 
 /**
  * The two rounds (profile photos, or initials), the names, the couple's
@@ -68,8 +29,11 @@ export function CoupleCard({
   onPhoto?: (() => void) | undefined;
 }) {
   const mine = useProfilePhoto('me');
+  const { fontScale } = useWindowDimensions();
+  // Larger text: the names take the whole width, under the two faces.
+  const stacked = fontScale > 1.15;
   return (
-    <View style={[st.card, st.coupleCard]}>
+    <View style={[st.card, st.coupleCard, stacked && st.coupleStacked]}>
       <View style={st.avatars}>
         {onPhoto ? (
           <Pressable
@@ -79,18 +43,19 @@ export function CoupleCard({
             hitSlop={8}
             onPress={onPhoto}
           >
-            <Initial name={me} who="me" />
+            <Avatar name={me} who="me" size={44} />
           </Pressable>
         ) : (
-          <Initial name={me} who="me" />
+          <Avatar name={me} who="me" size={44} />
         )}
-        {partner !== null ? <Initial name={partner} who="partner" second /> : null}
+        {partner !== null ? (
+          <Avatar name={partner} who="partner" size={44} style={st.second} />
+        ) : null}
       </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={st.coupleNames} numberOfLines={2}>
-          {partner !== null ? `${me} & ${partner}` : me}
-        </Text>
-        {line ? <Text style={st.coupleLine}>{line}</Text> : null}
+      <View style={stacked ? null : { flex: 1, minWidth: 0 }}>
+        <Text style={st.coupleNames}>{partner !== null ? `${me} & ${partner}` : me}</Text>
+        {/* The city on its own line: beside the faces, both rarely fit on one. */}
+        {line ? <Text style={st.coupleLine}>{line.replace(' · ', '\n')}</Text> : null}
         {onPhoto ? (
           <TextButton
             label={photoLink(!!mine)}
@@ -116,12 +81,12 @@ export function SettingsCard({ children }: { children: ReactNode }) {
   return <View style={[st.card, { paddingHorizontal: 16 }]}>{children}</View>;
 }
 
-function RowKnob({ on }: { on: boolean }) {
+function RowKnob({ on, resting }: { on: boolean; resting: boolean }) {
   const x = useRef(new Animated.Value(on ? 18 : 0)).current;
   useEffect(() => {
     Animated.timing(x, { toValue: on ? 18 : 0, duration: 250, useNativeDriver: true }).start();
   }, [on, x]);
-  return <Knob on={on} x={x} />;
+  return <Knob on={on} x={x} resting={resting} />;
 }
 
 /**
@@ -158,9 +123,15 @@ export function SettingsRow({
   const isSwitch = switchOn !== undefined;
   const body = (
     <>
-      <I size={22} color={colors.bordeaux} style={disabled ? st.dim : undefined} />
-      <View style={[{ flex: 1, minWidth: 0 }, disabled && st.dim]}>
-        <Text style={[st.rowTitle, tone === 'bordeaux' && { color: colors.bordeaux }]}>
+      <I size={22} color={disabled ? colors.soft : colors.bordeaux} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text
+          style={[
+            st.rowTitle,
+            tone === 'bordeaux' && { color: colors.bordeaux },
+            disabled && { color: colors.soft },
+          ]}
+        >
           {title}
         </Text>
         {sub ? <Text style={st.rowSub}>{sub}</Text> : null}
@@ -173,11 +144,7 @@ export function SettingsRow({
           style={expanded ? { transform: [{ rotate: '90deg' }] } : undefined}
         />
       ) : null}
-      {isSwitch ? (
-        <View style={disabled ? st.dim : undefined}>
-          <RowKnob on={!!switchOn} />
-        </View>
-      ) : null}
+      {isSwitch ? <RowKnob on={!!switchOn} resting={!!disabled} /> : null}
     </>
   );
   const style = [st.row, divider && st.divider];
@@ -229,7 +196,7 @@ export function TimeChips({
             style={({ pressed }) => [
               st.chip,
               on ? st.chipOn : st.chipOff,
-              pressed && !on && { backgroundColor: 'rgba(196,102,59,.08)' },
+              pressed && !on && st.pressedSoft,
             ]}
           >
             <Text style={[st.chipText, { color: on ? colors.cream : colors.bordeaux }]}>{t}</Text>
@@ -283,10 +250,12 @@ export function SheetLink({
       accessibilityState={{ busy: !!busy }}
       disabled={busy}
       onPress={onPress}
-      style={({ pressed }) => [st.sheetLink, pressed && st.pressedSoft, busy && st.dim]}
+      style={({ pressed }) => [st.sheetLink, pressed && st.pressedSoft]}
     >
-      <I size={20} color={colors.bordeaux} />
-      <Text style={st.sheetLinkText}>{busy ? 'Un attimo…' : label}</Text>
+      <I size={20} color={busy ? colors.soft : colors.bordeaux} />
+      <Text style={[st.sheetLinkText, busy && { color: colors.soft }]}>
+        {busy ? 'Un attimo…' : label}
+      </Text>
     </Pressable>
   );
 }
@@ -318,26 +287,7 @@ export function SettingsFooter({
 }
 
 const st = StyleSheet.create({
-  back: {
-    alignSelf: 'flex-start',
-    height: 48,
-    marginLeft: -12,
-    paddingLeft: 8,
-    paddingRight: 12,
-    borderRadius: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  backText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.bordeaux },
   pressedSoft: { backgroundColor: 'rgba(110,36,52,.06)' },
-  pageTitle: {
-    marginTop: 6,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 34,
-    lineHeight: 37,
-    color: colors.bordeaux,
-  },
   card: {
     borderRadius: 20,
     backgroundColor: colors.white,
@@ -350,39 +300,18 @@ const st = StyleSheet.create({
     elevation: 1,
   },
   coupleCard: { marginTop: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  coupleStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 10 },
   avatars: { flexDirection: 'row' },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   // Lined up with the names: the button keeps its 48 pt height and padding.
   photoLink: { alignSelf: 'flex-start', marginLeft: -16, marginTop: 2, marginBottom: -8 },
-  avatarFirst: { backgroundColor: colors.terracottaText },
-  avatarSecond: {
-    marginLeft: -10,
-    borderWidth: 2,
-    borderColor: colors.white,
-    backgroundColor: colors.bordeaux,
-  },
-  avatarText: { fontFamily: 'CormorantGaramond_700Bold', fontSize: 21, color: colors.cream },
-  coupleNames: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 24,
-    lineHeight: 27,
-    color: colors.bordeaux,
-  },
-  coupleLine: { marginTop: 2, fontFamily: 'Nunito_400Regular', fontSize: 13, color: colors.soft },
+  second: { marginLeft: -10, borderWidth: 2, borderColor: colors.white },
+  coupleNames: { ...type.card, color: colors.bordeaux },
+  coupleLine: { ...type.small, marginTop: 2, color: colors.soft },
   section: {
+    ...type.label,
     marginTop: 24,
     marginBottom: 8,
     marginHorizontal: 4,
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
     color: colors.bordeaux,
   },
   row: {
@@ -394,28 +323,21 @@ const st = StyleSheet.create({
   },
   divider: { borderTopWidth: 1, borderTopColor: DIVIDER },
   pressedRow: { opacity: 0.7 },
-  dim: { opacity: 0.45 },
-  rowTitle: { fontFamily: 'Nunito_700Bold', fontSize: 16, color: colors.ink },
-  rowSub: {
-    marginTop: 2,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.soft,
-  },
-  rowValue: { fontFamily: 'Nunito_800ExtraBold', fontSize: 16, color: colors.bordeaux },
+  rowTitle: { ...type.bodyBold, color: colors.ink },
+  rowSub: { ...type.small, marginTop: 2, color: colors.soft },
+  rowValue: { ...type.bodyBold, color: colors.bordeaux },
   chips: { flexDirection: 'row', gap: 8, paddingBottom: 14 },
   chip: {
     flex: 1,
-    height: 48,
+    minHeight: 48,
     borderRadius: 24,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipOn: { backgroundColor: colors.terracottaText, borderColor: colors.terracottaText },
+  chipOn: { backgroundColor: colors.bordeaux, borderColor: colors.bordeaux },
   chipOff: { backgroundColor: colors.white, borderColor: 'rgba(201,168,106,.55)' },
-  chipText: { fontFamily: 'Nunito_700Bold', fontSize: 15 },
+  chipText: { ...type.textStrong },
   check: { marginTop: 14, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 },
   box: {
     width: 24,
@@ -427,7 +349,7 @@ const st = StyleSheet.create({
   },
   boxOn: { backgroundColor: colors.bordeaux, borderColor: colors.bordeaux },
   boxOff: { backgroundColor: colors.white, borderColor: colors.soft },
-  checkLabel: { flex: 1, fontFamily: 'Nunito_700Bold', fontSize: 15, color: colors.ink },
+  checkLabel: { ...type.textStrong, flex: 1, color: colors.ink },
   sheetLink: {
     marginTop: 12,
     minHeight: 48,
@@ -440,19 +362,10 @@ const st = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  sheetLinkText: { flex: 1, fontFamily: 'Nunito_700Bold', fontSize: 15, color: colors.bordeaux },
-  footerTitle: {
-    fontFamily: 'CormorantGaramond_600SemiBold_Italic',
-    fontSize: 18,
-    color: colors.bordeaux,
-  },
-  footerLine: { marginTop: 2, fontFamily: 'Nunito_400Regular', fontSize: 13, color: colors.soft },
+  sheetLinkText: { ...type.textBold, flex: 1, color: colors.bordeaux },
+  footerTitle: { ...type.quote, color: colors.bordeaux },
+  footerLine: { ...type.small, marginTop: 2, color: colors.soft },
   legal: { marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 4 },
   legalLink: { minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' },
-  legalText: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 13,
-    color: colors.bordeaux,
-    textDecorationLine: 'underline',
-  },
+  legalText: { ...type.smallStrong, color: colors.bordeaux, textDecorationLine: 'underline' },
 });

@@ -13,7 +13,7 @@ import { PushHandlers } from '../push/PushHandlers';
 import { salute, watchHealth } from '../state/salute';
 import { SessionProvider, useSession } from '../state/session';
 import { colors } from '../theme/colors';
-import { fontAssets } from '../theme/type';
+import { fontAssets } from '../theme/fonts';
 
 export { BrokenScreen as ErrorBoundary } from '../components/states';
 
@@ -54,8 +54,11 @@ function Root() {
             animation: 'fade',
           }}
         >
-          {/* Settings, memories, hearts and the sentence slide in and back, as pages you came from. */}
+          {/* Settings, past evenings, memories, hearts and the sentence slide in and back, as
+              pages you came from. */}
           <Stack.Screen name="impostazioni" options={{ animation: slide }} />
+          <Stack.Screen name="domanda/archivio" options={{ animation: slide }} />
+          <Stack.Screen name="domanda/[day]" options={{ animation: slide }} />
           <Stack.Screen name="cuori/index" options={{ animation: slide }} />
           <Stack.Screen name="cuori/[week]" options={{ animation: slide }} />
           <Stack.Screen name="cuori/poster" options={{ animation: slide }} />

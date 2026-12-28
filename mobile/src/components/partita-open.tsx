@@ -14,6 +14,7 @@ import {
   sameAt,
 } from '../lib/partita';
 import { colors } from '../theme/colors';
+import { font, type } from '../theme/type';
 import { Drawing } from './drawing';
 import { CheckCircle, HourglassMedium, LockSimple, MaskHappy } from './icons';
 import {
@@ -213,7 +214,7 @@ function Sentences({
           <View key={i} style={st.sentence}>
             <I size={20} color={isLie ? colors.bordeaux : colors.sage} />
             <View style={{ flex: 1 }}>
-              <Text style={[t.small, isLie && { fontFamily: 'Nunito_800ExtraBold' }]}>{text}</Text>
+              <Text style={[t.small, isLie && { fontFamily: font.bold }]}>{text}</Text>
               <Text style={st.tag}>
                 {isLie
                   ? guess === i
@@ -565,15 +566,9 @@ export function Cards({
 
 const st = StyleSheet.create({
   title: { marginTop: 18 },
-  met: {
-    marginTop: 12,
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 18,
-    lineHeight: 26,
-    color: colors.ink,
-  },
+  met: { ...type.button, marginTop: 12, color: colors.ink },
   sentence: { marginTop: 14, flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  tag: { marginTop: 2, fontFamily: 'Nunito_700Bold', fontSize: 13, color: colors.soft },
+  tag: { ...type.smallStrong, marginTop: 2, color: colors.soft },
   round: {
     paddingVertical: 12,
     flexDirection: 'row',
@@ -582,13 +577,7 @@ const st = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: 'rgba(201,168,106,.3)',
   },
-  roundTitle: {
-    marginBottom: 3,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.bordeaux,
-  },
+  roundTitle: { ...type.textStrong, marginBottom: 3, color: colors.bordeaux },
   card: {
     minHeight: 260,
     paddingVertical: 28,

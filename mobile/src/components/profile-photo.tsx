@@ -16,6 +16,7 @@ import {
 } from '../lib/media';
 import { discardFiles } from '../lib/media-files';
 import { colors } from '../theme/colors';
+import { initial, type } from '../theme/type';
 import { FaceImage, useProfilePhoto } from './avatar';
 import { Trash } from './icons';
 import { Problem, SourceChoice } from './ricordi-sheets';
@@ -124,7 +125,9 @@ export function ProfilePhotoSheet({
           accessibilityLabel={photo ? 'La tua foto del profilo' : 'Ancora nessuna foto'}
           style={st.round}
         >
-          <Text style={st.initial}>{(myName.trim()[0] ?? '·').toUpperCase()}</Text>
+          <Text allowFontScaling={false} style={st.initial}>
+            {(myName.trim()[0] ?? '·').toUpperCase()}
+          </Text>
           <FaceImage photo={photo} full />
         </View>
         <Text style={st.seen}>{who.seen}</Text>
@@ -155,17 +158,7 @@ const st = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.terracottaText,
   },
-  initial: { fontFamily: 'CormorantGaramond_700Bold', fontSize: 46, color: colors.cream },
-  seen: {
-    fontFamily: 'Nunito_600SemiBold',
-    fontSize: 14,
-    color: colors.ink,
-    textAlign: 'center',
-  },
-  other: {
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    color: colors.soft,
-    textAlign: 'center',
-  },
+  initial: { ...initial(92), color: colors.cream },
+  seen: { ...type.textStrong, color: colors.ink, textAlign: 'center' },
+  other: { ...type.small, color: colors.soft, textAlign: 'center' },
 });

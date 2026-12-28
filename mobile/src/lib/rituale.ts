@@ -31,6 +31,18 @@ export interface RitualFacts {
   tomorrow?: string | undefined;
 }
 
+/** « N° 4 · Ricordi »: the same wherever a question is met again. */
+export const questionMeta = (q: { numero: number; tema: string }) => `N° ${q.numero} · ${q.tema}`;
+
+/** On the page of the question, that is where one is: the weather can wait for later. */
+export function onQuestion(steps: RitualView['steps']): RitualView['steps'] {
+  const at = steps.find((s) => s.key === 'domanda')!.state;
+  if (at !== 'next') return steps;
+  return steps.map((s): RitualView['steps'][number] =>
+    s.key === 'domanda' ? { ...s, state: 'now' } : s.state === 'now' ? { ...s, state: 'next' } : s,
+  );
+}
+
 export function ritualView(t: TodayDTO, partner: string, f: RitualFacts): RitualView {
   const mood = !!t.mood?.mine;
   const evening = !!t.question;
@@ -69,7 +81,7 @@ export function ritualView(t: TodayDTO, partner: string, f: RitualFacts): Ritual
     return view({
       title: t.question!.testo,
       question: true,
-      meta: `N° ${t.question!.numero} · ${t.question!.tema}`,
+      meta: questionMeta(t.question!),
       line: t.partner.hasAnswered
         ? `${partner} ha già risposto: il suo filo ti aspetta.`
         : 'Una risposta a testa, in segreto. Poi si aprono insieme.',
@@ -105,7 +117,7 @@ export function ritualView(t: TodayDTO, partner: string, f: RitualFacts): Ritual
   return f.played
     ? view({
         title: 'Per stasera è tutto.',
-        line: `Domani alle ${f.tomorrow ?? t.ritualTime}, un'altra domanda.`,
+        line: tomorrowLine(f.tomorrow ?? t.ritualTime),
         steps: steps('done'),
         cta: { label: 'Rileggete le risposte', action: 'REREAD', quiet: true },
       })
@@ -118,6 +130,9 @@ export function ritualView(t: TodayDTO, partner: string, f: RitualFacts): Ritual
 }
 
 // ── La fin de la soirée ────────────────────────────────────────────────────
+
+/** What makes one come back: the next question already has its hour. */
+export const tomorrowLine = (hour: string) => `Domani alle ${hour} vi aspetta un'altra domanda.`;
 
 export function flameLine(t: Pick<TodayDTO, 'flame'>): string {
   const days = t.flame?.days ?? 0;

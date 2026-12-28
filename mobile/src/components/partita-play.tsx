@@ -25,7 +25,8 @@ import {
   type PartDraft,
 } from '../lib/partita';
 import { colors } from '../theme/colors';
-import { Dot } from './domanda';
+import { type } from '../theme/type';
+import { Avatar } from './avatar';
 import { DrawingPad } from './drawing';
 import { ArrowCounterClockwise, CaretLeft, MaskHappy, PencilSimple, Trash } from './icons';
 import { ChoiceRow, FadeIn, GameFrame, Option, partitaText as t, type Names } from './partita';
@@ -130,9 +131,9 @@ function PlayChoices({ p, names, draft, onDraft, onSeal, sealing, notice, onClos
       <FadeIn key={round}>
         {r.about ? (
           <View style={st.about}>
-            <Dot
-              letter={r.about === 'ME' ? names.me : names.partner}
-              me={r.about === 'ME'}
+            <Avatar
+              name={r.about === 'ME' ? names.me : names.partner}
+              who={r.about === 'ME' ? 'me' : 'partner'}
               size={24}
             />
             <Text style={st.aboutText}>
@@ -252,7 +253,7 @@ function PlayLines({ p, names, draft, onDraft, onSeal, sealing, notice, onClose 
               />
               {left <= 20 && !oneLine ? (
                 <Text accessibilityLiveRegion="polite" style={st.left}>
-                  {left === 1 ? 'Ancora 1 lettera' : `Ancora ${left} lettere`}
+                  {left === 1 ? 'Ancora 1 carattere' : `Ancora ${left} caratteri`}
                 </Text>
               ) : null}
               {p.kind === 'lie' ? (
@@ -333,7 +334,7 @@ function PlayDrawing({ p, names, draft, onDraft, onSeal, sealing, notice, onClos
       }
     >
       {notice}
-      <Text accessibilityRole="header" style={[t.question, { fontSize: 26, lineHeight: 30 }]}>
+      <Text accessibilityRole="header" style={[t.question, type.title]}>
         {p.rounds[0]!.text}
       </Text>
       <View style={st.drawHead}>
@@ -376,7 +377,7 @@ function PlayDrawing({ p, names, draft, onDraft, onSeal, sealing, notice, onClos
               setTorn(null);
             } else onDraft({ drawing: strokes.slice(0, -1) });
           }}
-          style={!torn && empty ? { opacity: 0.4 } : null}
+          dimmed={!torn && empty}
         />
         <TextButton
           label="Ricomincia"
@@ -387,7 +388,7 @@ function PlayDrawing({ p, names, draft, onDraft, onSeal, sealing, notice, onClos
             setTorn(strokes);
             onDraft({ drawing: [] });
           }}
-          style={empty ? { opacity: 0.4 } : null}
+          dimmed={empty}
         />
       </View>
       <ConfirmSheet
@@ -406,7 +407,7 @@ function PlayDrawing({ p, names, draft, onDraft, onSeal, sealing, notice, onClos
 
 const st = StyleSheet.create({
   about: { marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  aboutText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.ink },
+  aboutText: { ...type.textBold, color: colors.ink },
   tile: {
     marginTop: 12,
     minHeight: 116,
@@ -420,13 +421,7 @@ const st = StyleSheet.create({
   },
   pressed: { backgroundColor: 'rgba(196,102,59,.08)' },
   tileOn: { borderColor: colors.terracottaText, backgroundColor: 'rgba(196,102,59,.08)' },
-  tileText: {
-    textAlign: 'center',
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 27,
-    lineHeight: 32,
-    color: colors.ink,
-  },
+  tileText: { ...type.title, textAlign: 'center', color: colors.ink },
   field: {
     paddingVertical: 14,
     paddingHorizontal: 16,
@@ -437,19 +432,17 @@ const st = StyleSheet.create({
   },
   fieldLie: { borderColor: colors.bordeaux },
   input: {
+    ...type.lead,
     minHeight: 52,
     padding: 0,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 17,
-    lineHeight: 24,
     color: colors.ink,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}),
   },
-  left: { marginTop: 6, fontFamily: 'Nunito_700Bold', fontSize: 12, color: colors.soft },
+  left: { ...type.meta, marginTop: 6, color: colors.soft },
   lie: {
     marginTop: 8,
     alignSelf: 'flex-start',
-    height: 44,
+    minHeight: 44,
     paddingHorizontal: 14,
     borderRadius: 22,
     borderWidth: 1,
@@ -459,7 +452,7 @@ const st = StyleSheet.create({
     gap: 8,
   },
   lieOn: { backgroundColor: colors.bordeaux, borderColor: colors.bordeaux },
-  lieText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.bordeaux },
+  lieText: { ...type.textBold, color: colors.bordeaux },
   drawHead: { marginVertical: 12, alignItems: 'center' },
   tools: { marginTop: 6, flexDirection: 'row', justifyContent: 'center' },
 });

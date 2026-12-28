@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   archiveHeader,
+  myReactionLine,
   nextReaction,
   partnerReactionLine,
   pastEvening,
@@ -22,6 +23,11 @@ describe('reazioni', () => {
   it("the partner's reaction, under my answer", () => {
     expect(partnerReactionLine('Marco', 'ANCHIO')).toBe("Marco ha reagito: «Anch'io»");
     expect(partnerReactionLine('Marco', null)).toBeNull();
+  });
+
+  it('mine, under theirs, when an evening is read again', () => {
+    expect(myReactionLine('CUORE')).toBe('Hai reagito: «Che bello»');
+    expect(myReactionLine(null)).toBeNull();
   });
 });
 

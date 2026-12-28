@@ -13,6 +13,7 @@ import { messageFor } from '../lib/errors.it';
 import { openLegal } from '../lib/legal';
 import { useSession } from '../state/session';
 import { colors } from '../theme/colors';
+import { type } from '../theme/type';
 import { AppleLogo, GoogleLogo, WifiSlash } from './icons';
 import { Field, Notice, PrimaryButton, SocialButton, TextButton } from './ui';
 
@@ -179,15 +180,15 @@ export function SignInButtons({
 }
 
 /** « Nessuna password… Continuando accetti i Termini e l'Informativa privacy. » */
-export function LegalLine({ lead }: { lead: string }) {
+export function LegalLine() {
   return (
     <Text style={styles.legal}>
-      {lead}
+      Nessuna password da ricordare.
       {'\n'}Continuando accetti i{' '}
       <Text style={styles.link} accessibilityRole="link" onPress={() => openLegal('termini')}>
         Termini
-      </Text>{' '}
-      e l'
+      </Text>
+      {'\n'}e l'
       <Text style={styles.link} accessibilityRole="link" onPress={() => openLegal('privacy')}>
         Informativa privacy
       </Text>
@@ -197,14 +198,7 @@ export function LegalLine({ lead }: { lead: string }) {
 }
 
 const styles = StyleSheet.create({
-  legal: {
-    marginTop: 4,
-    textAlign: 'center',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 20,
-    color: colors.soft,
-  },
+  legal: { ...type.text, marginTop: 4, textAlign: 'center', color: colors.soft },
   link: { color: colors.bordeaux, textDecorationLine: 'underline' },
   dev: {
     gap: 12,

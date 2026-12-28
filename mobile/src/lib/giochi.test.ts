@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { GiochiDTO, PartitaState } from '../api/types';
 import {
+  FILTERS,
+  gameMeta,
   gamesFor,
+  gridTitle,
   heroFor,
   isLocked,
   partitaBadge,
@@ -121,6 +124,20 @@ describe('« Stasera vi consigliamo »', () => {
 });
 
 describe('the games on screen', () => {
+  it('a card says how long: « 2 · 5 min » read as a sum', () => {
+    expect(gameMeta(game('quanto', []))).toBe('10 min');
+  });
+
+  it('the grid has a title that follows the mood', () => {
+    expect(FILTERS.map(gridTitle)).toEqual([
+      'Tutti i giochi',
+      'I giochi dolci',
+      'I giochi divertenti',
+      'I giochi profondi',
+      'I giochi torridi',
+    ]);
+  });
+
   it('filters keep the games of that mood, Torridi never empty', () => {
     expect(gamesFor(giochi(), 'Dolci').map((g) => g.id)).toEqual(['casa', 'ricordi']);
     expect(gamesFor(giochi(), 'Torridi').map((g) => g.id)).toEqual(['desideri']);

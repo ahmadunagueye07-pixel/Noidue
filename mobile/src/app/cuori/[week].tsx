@@ -2,7 +2,7 @@
 // revient ; une fois fini, il raconte sa semaine et rejoint les autres.
 import { Redirect, router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import { useHeart, useShareHeart, useShareSentence } from '../../api/heart-hooks';
@@ -16,7 +16,8 @@ import {
 } from '../../components/cuori-settimana';
 import { beatHeart } from '../../components/filo';
 import { SentenceCard } from '../../components/frase';
-import { CaretLeft, Heart, ShareNetwork } from '../../components/icons';
+import { PageHeader } from '../../components/header';
+import { Heart, ShareNetwork } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import { Row, RowCard } from '../../components/rows';
 import { Bone, Pulse } from '../../components/skeleton';
@@ -34,6 +35,7 @@ import { useFreshOnFocus, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { useTonight } from '../../state/tonight';
 import { colors } from '../../theme/colors';
+import { type } from '../../theme/type';
 
 const BARE: Weave = { left: [], right: [], hem: false };
 /** Before a heart seen for the first time weaves itself, or a finished one beats. */
@@ -145,7 +147,7 @@ export default function CuoreDellaSettimana() {
     const drawn = visit === 'again' || unveiled ? weave : undefined;
     body = (
       <>
-        <View style={{ marginTop: 14 }}>
+        <View style={{ marginTop: 24 }}>
           <TouchHeart
             // A heart already seen is simply there when it arrives.
             key={visit === 'first' || drawn ? 'cuore' : 'telaio'}
@@ -248,18 +250,11 @@ export default function CuoreDellaSettimana() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Indietro"
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/oggi'))}
-          style={styles.back}
-        >
-          <CaretLeft size={22} color={colors.bordeaux} />
-        </Pressable>
-        <Text accessibilityRole="header" style={styles.title}>
-          Il cuore della settimana
-        </Text>
-        <Text style={styles.range}>{weekRange(week)}</Text>
+        <PageHeader
+          title="Il cuore della settimana"
+          sub={weekRange(week)}
+          onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/oggi'))}
+        />
         {body}
       </ScrollView>
       {toast.node}
@@ -268,33 +263,5 @@ export default function CuoreDellaSettimana() {
 }
 
 const styles = StyleSheet.create({
-  back: {
-    marginLeft: -12,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    textAlign: 'center',
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 30,
-    lineHeight: 33,
-    color: colors.bordeaux,
-  },
-  range: {
-    marginTop: 4,
-    textAlign: 'center',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    color: colors.soft,
-  },
-  hint: {
-    marginTop: 12,
-    textAlign: 'center',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    color: colors.soft,
-  },
+  hint: { ...type.text, marginTop: 12, textAlign: 'center', color: colors.soft },
 });

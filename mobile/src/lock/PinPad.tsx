@@ -16,7 +16,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Backspace, LockSimple } from '../components/icons';
 import { PIN_LENGTH } from '../lib/pin';
-import { colors } from '../theme/colors';
+import { colors, off } from '../theme/colors';
+import { type } from '../theme/type';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'] as const;
 
@@ -159,11 +160,14 @@ export function PinScreen({
                 st.key,
                 st.digit,
                 { width: key, height: key, borderRadius: key / 2 },
-                disabled && { opacity: 0.4 },
+                disabled && { backgroundColor: off.fill, borderColor: off.fill },
                 pressed && st.pressed,
               ]}
             >
-              <Text maxFontSizeMultiplier={1.2} style={st.digitText}>
+              <Text
+                maxFontSizeMultiplier={1.2}
+                style={[st.digitText, disabled && { color: off.text }]}
+              >
                 {k}
               </Text>
             </Pressable>
@@ -193,38 +197,21 @@ const st = StyleSheet.create({
   cancel: {
     position: 'absolute',
     left: 12,
-    height: 48,
+    minHeight: 48,
     paddingHorizontal: 12,
     borderRadius: 24,
     justifyContent: 'center',
   },
-  cancelText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.bordeaux },
-  title: {
-    marginTop: 14,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 30,
-    lineHeight: 33,
-    color: colors.bordeaux,
-    textAlign: 'center',
-  },
-  sub: {
-    marginTop: 8,
-    maxWidth: 320,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.soft,
-    textAlign: 'center',
-  },
+  cancelText: { ...type.textBold, color: colors.bordeaux },
+  title: { ...type.page, marginTop: 14, color: colors.bordeaux, textAlign: 'center' },
+  sub: { ...type.body, marginTop: 8, maxWidth: 320, color: colors.soft, textAlign: 'center' },
   dots: { flexDirection: 'row', gap: 18 },
   dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5 },
   notice: {
+    ...type.text,
     marginTop: 14,
     minHeight: 20,
     maxWidth: 320,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
     color: colors.bordeaux,
     textAlign: 'center',
   },
@@ -237,13 +224,7 @@ const st = StyleSheet.create({
   },
   del: { backgroundColor: 'transparent' },
   pressed: { backgroundColor: 'rgba(196,102,59,.08)' },
-  // Lining figures: in Cormorant the default « 1 » reads as an « I », the « 0 » as an « o ».
-  digitText: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 30,
-    color: colors.bordeaux,
-    fontVariant: ['lining-nums'],
-  },
+  digitText: { ...type.figure, color: colors.bordeaux },
   footer: {
     marginTop: 'auto',
     paddingTop: 16,
@@ -252,6 +233,6 @@ const st = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  link: { height: 48, paddingHorizontal: 14, borderRadius: 24, justifyContent: 'center' },
-  linkText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: colors.bordeaux },
+  link: { minHeight: 48, paddingHorizontal: 14, borderRadius: 24, justifyContent: 'center' },
+  linkText: { ...type.textBold, color: colors.bordeaux },
 });

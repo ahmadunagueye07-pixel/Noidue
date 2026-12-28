@@ -11,7 +11,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../../api/client';
 import { useDeleteMemory, useMemory } from '../../api/memory-hooks';
 import type { MemoryDTO } from '../../api/types';
-import { CaretLeft, PencilSimple, ShareNetwork, Trash } from '../../components/icons';
+import { PageHeader } from '../../components/header';
+import { PencilSimple, ShareNetwork, Trash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import { MemoryImage } from '../../components/ricordi';
 import { EditMemorySheet } from '../../components/ricordi-sheets';
@@ -23,6 +24,7 @@ import { downloadForShare } from '../../lib/media';
 import { dailyLine, dayLabel, memoryLine, whoLine } from '../../lib/ricordi';
 import { useCouple } from '../../state/session';
 import { colors } from '../../theme/colors';
+import { type } from '../../theme/type';
 
 const codeOf = (e: unknown) => (e instanceof ApiError ? e.code : 'UNKNOWN');
 
@@ -156,20 +158,9 @@ export default function Ricordo() {
     }
   };
 
-  const top = (
-    <View style={st.top}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Indietro"
-        onPress={back}
-        style={({ pressed }) => [st.round, pressed && st.pressed]}
-      >
-        <CaretLeft size={22} color={colors.bordeaux} />
-      </Pressable>
-    </View>
-  );
-
   const data = detail.data;
+  let title: string | null = null;
+  let line: string | null = null;
   let body: ReactNode;
   if (!data) {
     body = detail.error ? (
@@ -189,18 +180,14 @@ export default function Ricordo() {
     // A pair reads as on Noi: the partner's photo first, then mine.
     const blocks = [m, ...data.pair].sort((a, b) => Number(a.mine) - Number(b.mine));
     const project = m.projectId ? projects.find((p) => p.id === m.projectId) : undefined;
-    const title = m.daily ? 'Foto del giorno' : (m.title ?? 'Un ricordo');
-    const line = m.daily
+    title = m.daily ? 'Foto del giorno' : (m.title ?? 'Un ricordo');
+    line = m.daily
       ? data.pair.length
         ? dailyLine(m.day, today)
         : dayLabel(m.day, today)
       : memoryLine(m);
     body = (
       <>
-        <Text accessibilityRole="header" style={st.title}>
-          {title}
-        </Text>
-        <Text style={st.line}>{line}</Text>
         {m.daily ? null : (
           <Text style={st.by}>{m.mine ? 'Aggiunto da te' : `Aggiunto da ${partnerName}`}</Text>
         )}
@@ -266,7 +253,7 @@ export default function Ricordo() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        {top}
+        <PageHeader title={title} sub={line} onBack={back} />
         {body}
       </ScrollView>
 
@@ -276,7 +263,7 @@ export default function Ricordo() {
         title={mineToDelete?.daily ? 'Eliminare la tua foto?' : 'Eliminare questo ricordo?'}
         text={
           !mineToDelete?.daily
-            ? 'Sparisce da entrambi i telefoni, foto o video compreso. Non si può annullare.'
+            ? 'Sparisce da entrambi i telefoni, insieme alla foto o al video. Non si può annullare.'
             : mineToDelete.day === today
               ? "Sparisce da entrambi i telefoni. Oggi potrai condividerne un'altra."
               : 'Sparisce da entrambi i telefoni, e quel giorno esce dai vostri ricordi. Non si può annullare.'
@@ -317,37 +304,7 @@ export default function Ricordo() {
 }
 
 const st = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  round: {
-    marginLeft: -12,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: { backgroundColor: 'rgba(110,36,52,.06)' },
-  title: {
-    marginTop: 4,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 32,
-    lineHeight: 35,
-    color: colors.bordeaux,
-  },
-  line: {
-    marginTop: 6,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.inkSoft,
-  },
-  by: {
-    marginTop: 2,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.soft,
-  },
+  by: { ...type.small, marginTop: 2, color: colors.soft },
   // A 32-point pill in a 44-point touch area.
   projectHit: {
     marginTop: 4,
@@ -363,7 +320,7 @@ const st = StyleSheet.create({
     backgroundColor: 'rgba(126,143,110,.17)',
     justifyContent: 'center',
   },
-  projectText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 12, color: colors.ink },
+  projectText: { ...type.label, color: colors.ink },
   frame: {
     width: '100%',
     borderRadius: 20,
@@ -373,13 +330,8 @@ const st = StyleSheet.create({
     overflow: 'hidden',
   },
   ghost: { backgroundColor: 'rgba(237,227,213,.6)' },
-  who: { marginTop: 8, fontFamily: 'Nunito_800ExtraBold', fontSize: 14, color: colors.ink },
+  who: { ...type.textBold, marginTop: 8, color: colors.ink },
   // The words that go with a memory read like the answers: Cormorant italic.
-  caption: {
-    fontFamily: 'CormorantGaramond_500Medium_Italic',
-    fontSize: 19,
-    lineHeight: 25,
-    color: colors.inkSoft,
-  },
+  caption: { ...type.quote, color: colors.inkSoft },
   actions: { marginTop: 18, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
 });

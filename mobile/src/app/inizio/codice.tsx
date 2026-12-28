@@ -3,25 +3,39 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  KeyboardAvoidingView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { ApiError } from '../../api/client';
 import { settle } from '../../api/settle';
 import type { CoupleState } from '../../api/types';
+import { PageFooter, useOverflow } from '../../components/header';
 import { ClipboardText, Users } from '../../components/icons';
-import { CodeInput, StepHeader } from '../../components/inizio';
-import { H1, IconBubble, Lead, PrimaryButton, TextButton } from '../../components/ui';
+import { CodeInput, StateView, StepHeader } from '../../components/inizio';
+import { useTyping } from '../../components/typing';
+import { H1, Lead, PrimaryButton, TextButton } from '../../components/ui';
 import { messageFor } from '../../lib/errors.it';
 import { normalizeCodeInput } from '../../lib/invite';
 import { useSession } from '../../state/session';
 import { colors } from '../../theme/colors';
+import { type } from '../../theme/type';
+
+/** Under this height, the keyboard leaves room for the title and the cells only. */
+const SHORT = 700;
 
 export default function Codice() {
-  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const { api, signedIn } = useSession();
   const qc = useQueryClient();
   const [code, setCode] = useState('');
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  const { typing, onFocus, onBlur } = useTyping(true);
+  const { over, ...fit } = useOverflow();
 
   const joined = async (state: CoupleState) => {
     await settle(qc, ['couple'], state);
@@ -58,20 +72,16 @@ export default function Codice() {
     return (
       <View style={{ flex: 1, backgroundColor: colors.cream }}>
         <StepHeader step={2} />
-        <View style={[styles.body, { paddingBottom: insets.bottom + 28 }]}>
-          <View style={{ flex: 1 }}>
-            <IconBubble icon={Users} size={56} bg="rgba(233,195,192,.4)" />
-            <H1 style={{ marginTop: 20 }}>Questo spazio è già al completo</H1>
-            <Lead>
-              Ogni spazio di Noidue è per due persone soltanto. Controlla il codice con chi te l'ha
-              mandato, oppure torna al tuo.
-            </Lead>
-          </View>
+        <StateView
+          icon={Users}
+          title="Questo spazio è già al completo"
+          lead="Ogni spazio di Noidue è per due persone soltanto. Controlla il codice con chi te l'ha mandato, oppure torna al tuo."
+        >
           <PrimaryButton
             label="Torna al tuo spazio"
             onPress={() => router.replace('/inizio/collega')}
           />
-        </View>
+        </StateView>
       </View>
     );
   }
@@ -79,63 +89,66 @@ export default function Codice() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.cream }} behavior="padding">
       <StepHeader step={2} />
-      <View style={[styles.body, { paddingBottom: insets.bottom + 28 }]}>
-        <View style={{ flex: 1 }}>
-          <H1>Hai già un codice?</H1>
+      <ScrollView
+        {...fit}
+        contentContainerStyle={styles.body}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <H1>Hai già un codice?</H1>
+        {typing && height < SHORT ? null : (
           <Lead>Scrivi il codice che ti ha mandato il tuo partner: vi colleghiamo subito.</Lead>
-          <CodeInput
-            value={code}
-            onChange={(v) => {
-              setCode(v);
+        )}
+        <CodeInput
+          value={code}
+          onChange={(v) => {
+            setCode(v);
+            setErrorCode(null);
+          }}
+          error={!!errorCode}
+          onSubmit={submit}
+          onFocus={onFocus}
+          onBlur={onBlur}
+        />
+        <TextButton
+          label="Incolla il codice"
+          icon={ClipboardText}
+          onPress={async () => {
+            const t = normalizeCodeInput(await Clipboard.getStringAsync());
+            if (t) {
+              setCode(t);
               setErrorCode(null);
-            }}
-            error={!!errorCode}
-            onSubmit={submit}
-          />
-          {errorCode ? (
-            <Text accessibilityRole="alert" style={styles.error}>
-              {messageFor(errorCode)}
-            </Text>
-          ) : null}
-          <View style={{ alignItems: 'center', marginTop: 10 }}>
-            <TextButton
-              label="Incolla il codice"
-              icon={ClipboardText}
-              onPress={async () => {
-                const t = normalizeCodeInput(await Clipboard.getStringAsync());
-                if (t) {
-                  setCode(t);
-                  setErrorCode(null);
-                }
-              }}
-            />
-          </View>
-        </View>
-        <View style={{ gap: 4 }}>
-          <PrimaryButton
-            label="Collegati"
-            busy={join.isPending}
-            dimmed={code.length < 6}
-            onPress={submit}
-          />
+            }
+          }}
+          style={{ marginTop: 12, alignSelf: 'center' }}
+        />
+      </ScrollView>
+      <PageFooter plain={!over}>
+        {/* Beside the button that can be touched again, above the keyboard. */}
+        {errorCode ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {messageFor(errorCode)}
+          </Text>
+        ) : null}
+        <PrimaryButton
+          label="Collegati"
+          busy={join.isPending}
+          dimmed={code.length < 6}
+          onPress={submit}
+        />
+        {typing ? null : (
           <TextButton
             label="Torna all'invito"
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/inizio/collega'))}
+            style={{ marginTop: 4 }}
           />
-        </View>
-      </View>
+        )}
+      </PageFooter>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { flex: 1, paddingHorizontal: 24, paddingTop: 20 },
-  error: {
-    marginTop: 14,
-    textAlign: 'center',
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.bordeaux,
-  },
+  body: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 12 },
+  error: { ...type.text, marginBottom: 12, textAlign: 'center', color: colors.bordeaux },
 });

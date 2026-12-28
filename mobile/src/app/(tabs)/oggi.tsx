@@ -1,5 +1,5 @@
-// Oggi — « qu'est-ce qu'on fait, nous deux, ce soir ? » en trois secondes : le
-// cœur de la semaine et le rituel, avec un seul bouton ; puis les trois piliers.
+// Oggi — « qu'est-ce qu'on fait, nous deux, ce soir ? » en trois secondes : la
+// question et le cœur de la semaine, avec un seul bouton ; puis le reste du jour.
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -24,22 +24,23 @@ import {
 } from '../../api/hooks';
 import type { Mood } from '../../api/types';
 import { HeartButton, HeartsDrift } from '../../components/cuori';
+import { SectionHead } from '../../components/header';
 import { Heart, Needle, WifiSlash } from '../../components/icons';
 import { useToast } from '../../components/inizio';
 import {
   GentleActions,
   isPartnerLow,
   MoodSheet,
-  PillarsCard,
   SweetSheet,
+  TodayCard,
 } from '../../components/oggi';
-import { JourneyCard, JourneySheet } from '../../components/percorso';
-import { RitualHero, useHomeSpacing } from '../../components/rituale';
+import { JourneySheet } from '../../components/percorso';
+import { FlameCount, RitualHero, useHomeSpacing } from '../../components/rituale';
 import { Row, RowCard } from '../../components/rows';
 import { OggiSkeleton } from '../../components/skeleton';
 import { OfflineState } from '../../components/states';
 import { WaitingPartner } from '../../components/waiting';
-import { Monogram, Notice } from '../../components/ui';
+import { Notice } from '../../components/ui';
 import { weekRange } from '../../lib/collezione';
 import { heartLine } from '../../lib/cuori';
 import { formatItalianDate, greeting } from '../../lib/dates';
@@ -48,16 +49,18 @@ import { invitation } from '../../lib/frase';
 import { tick } from '../../lib/haptics';
 import { buildRow, listenRow, playRow } from '../../lib/pilastri';
 import { ritualView, type RitualAction, type RitualStep } from '../../lib/rituale';
+import { greetingSize } from '../../lib/settimana';
 import { useReadyHeart, useReveal, useSentenceRead, useWeekHeart } from '../../state/fili';
 import { useFreshOnFocus, usePull, useShownError } from '../../state/live';
 import { useCouple, useSession } from '../../state/session';
 import { useSendTiPenso } from '../../state/ti-penso';
 import { useTonight } from '../../state/tonight';
 import { colors } from '../../theme/colors';
+import { type } from '../../theme/type';
 
 export default function Oggi() {
   const insets = useSafeAreaInsets();
-  const small = useWindowDimensions().width < 350;
+  const { width } = useWindowDimensions();
   const { top } = useHomeSpacing();
   const { me, queue } = useSession();
   const qc = useQueryClient();
@@ -137,18 +140,21 @@ export default function Oggi() {
     else toGames();
   };
 
-  const hour = new Date().getHours();
+  const together = couple?.status === 'COMPLETE';
+  const hello = `${greeting(new Date().getHours())}${myName ? `, ${myName}` : ''}`;
+  // What the page leaves to it: its margins, then the heart beside it.
+  const room = Math.min(width, 640) - 2 * SIDE - (together ? 60 : 0);
   const header = (
     <View style={styles.header}>
-      <Monogram width={46} />
       <View style={{ flex: 1 }}>
-        <Text style={[styles.greeting, small && styles.greetingSmall]} numberOfLines={3}>
-          {`${greeting(hour)}${myName ? `, ${myName}` : ''}`}
+        {/* Its line is kept while the day is on its way. */}
+        <Text style={styles.date}>{t ? formatItalianDate(t.day) : ' '}</Text>
+        <Text accessibilityRole="header" style={[styles.greeting, greetingSize(hello, room)]}>
+          {hello}
         </Text>
-        {t ? <Text style={styles.date}>{formatItalianDate(t.day)}</Text> : null}
         {t?.tiPenso ? <Text style={styles.heart}>{heartLine(partner, t.tiPenso)}</Text> : null}
       </View>
-      {couple?.status === 'COMPLETE' ? <HeartButton onPress={tiPenso.send} /> : null}
+      {together ? <HeartButton onPress={tiPenso.send} /> : null}
     </View>
   );
 
@@ -184,7 +190,6 @@ export default function Oggi() {
             me: !!(flame?.mePresent || mood?.mine || t.mine),
             partner: !!(flame?.partnerPresent || mood?.partner || t.partner.hasAnswered),
           }}
-          mood={mood?.mine ?? null}
           busy={tiPenso.busy}
           onHeart={() => openHeart(t.week[0]!.day)}
           onAction={act}
@@ -200,7 +205,7 @@ export default function Oggi() {
         ) : null}
         {/* One thing at a time: the sentence of these evenings, then the finished heart. */}
         {invite ? (
-          <RowCard style={{ marginTop: 14 }}>
+          <RowCard accent style={{ marginTop: 14 }}>
             <Row
               icon={Needle}
               tint="gold"
@@ -210,7 +215,7 @@ export default function Oggi() {
             />
           </RowCard>
         ) : ready.week ? (
-          <RowCard style={{ marginTop: 14 }}>
+          <RowCard accent style={{ marginTop: 14 }}>
             <Row
               icon={Heart}
               title="Il cuore della settimana è pronto"
@@ -219,17 +224,18 @@ export default function Oggi() {
             />
           </RowCard>
         ) : null}
-        <JourneyCard
-          today={t}
-          onOpen={() => {
-            markJourney.reset();
-            setPathOpen(true);
-          }}
-        />
-        <PillarsCard
+        <SectionHead title="Per voi, oggi">
+          <FlameCount today={t} />
+        </SectionHead>
+        <TodayCard
+          journey={t.journey}
           listen={listenRow(mood, partner)}
           play={playRow(giochi, partner)}
           build={buildRow(couple ?? undefined, t.day)}
+          onJourney={() => {
+            markJourney.reset();
+            setPathOpen(true);
+          }}
           onListen={() => chooseMood(false)}
           onPlay={toGames}
           onBuild={() => router.push('/(tabs)/noi')}
@@ -310,29 +316,13 @@ export default function Oggi() {
   );
 }
 
+/** The margins of the page. */
+const SIDE = 20;
+
 const styles = StyleSheet.create({
-  scroll: { paddingHorizontal: 20, paddingBottom: 28 },
+  scroll: { paddingHorizontal: SIDE, paddingBottom: 28 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  greeting: {
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 28,
-    lineHeight: 31,
-    color: colors.bordeaux,
-  },
-  // A long first name keeps to one line, whole, on the narrowest phones.
-  greetingSmall: { fontSize: 23, lineHeight: 26 },
-  date: {
-    marginTop: 3,
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: colors.soft,
-  },
-  heart: {
-    marginTop: 4,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 13,
-    color: colors.terracottaText,
-  },
+  date: { ...type.small, color: colors.soft },
+  greeting: { ...type.page, marginTop: 2, color: colors.bordeaux },
+  heart: { ...type.smallStrong, marginTop: 2, color: colors.terracottaText },
 });

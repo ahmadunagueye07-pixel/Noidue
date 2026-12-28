@@ -1,18 +1,32 @@
 // Passo 1 · Accedi — Apple ou Google, sans mot de passe.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LockSimple } from '../../components/icons';
 import { StepHeader } from '../../components/inizio';
 import { LegalLine, SignInButtons } from '../../components/sign-in';
 import { Arch } from '../../components/ui';
+import { archFor } from '../../lib/arch';
 import { messageFor } from '../../lib/errors.it';
 import { prefs } from '../../lib/storage';
 import { colors } from '../../theme/colors';
+import { type } from '../../theme/type';
+
+/** Header, margins and buttons; then the words, which grow with the phone's text. */
+const AROUND = 260;
+const WORDS = 222;
 
 export default function Accedi() {
   const insets = useSafeAreaInsets();
+  const { height, fontScale } = useWindowDimensions();
   const [notice, setNotice] = useState<string | null>(null);
 
   // The lock signed this phone out (too many wrong codes, or a forgotten one): say why, once.
@@ -37,9 +51,10 @@ export default function Accedi() {
       <ScrollView
         contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 28 }]}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
         <View style={styles.hero}>
-          <Arch />
+          <Arch {...archFor(height - insets.top - insets.bottom - AROUND - WORDS * fontScale)} />
           <Text style={styles.brand}>Noidue</Text>
           <Text style={styles.tagline}>Noi due, una storia</Text>
           <Text style={styles.promise}>Il vostro spazio, solo per voi due.</Text>
@@ -50,7 +65,7 @@ export default function Accedi() {
             onSignedIn={() => void next()}
             notice={notice ? { icon: LockSimple, text: messageFor(notice) } : null}
           />
-          <LegalLine lead="Nessuna password da inventare né da ricordare." />
+          <LegalLine />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -60,25 +75,7 @@ export default function Accedi() {
 const styles = StyleSheet.create({
   body: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 8 },
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 16 },
-  brand: {
-    marginTop: 22,
-    fontFamily: 'CormorantGaramond_600SemiBold',
-    fontSize: 46,
-    lineHeight: 50,
-    color: colors.bordeaux,
-  },
-  tagline: {
-    marginTop: 8,
-    fontFamily: 'CormorantGaramond_600SemiBold_Italic',
-    fontSize: 21,
-    letterSpacing: 0.6,
-    color: colors.terracottaText,
-  },
-  promise: {
-    marginTop: 18,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 16,
-    lineHeight: 24,
-    color: colors.ink,
-  },
+  brand: { ...type.display, marginTop: 22, color: colors.bordeaux },
+  tagline: { ...type.quote, marginTop: 8, color: colors.terracottaText },
+  promise: { ...type.body, marginTop: 18, textAlign: 'center', color: colors.ink },
 });
